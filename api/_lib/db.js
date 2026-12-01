@@ -48,6 +48,28 @@ export function ensureSchema() {
         consents jsonb not null default '[]'::jsonb
       )`;
       await q`alter table rs_subscribers add column if not exists games boolean not null default false`;
+      // Weekly polls (api/polls.js). The poll itself is a document at polls/<id> in rs_docs.
+      // voter: a scrambled form of the browser's random voting ID; ip: a scrambled form of the
+      // connection's address, kept only to slow down mass voting. Neither can be turned back into either.
+      await q`create table if not exists rs_poll_votes (
+        poll_id text not null,
+        voter text not null,
+        picks jsonb not null,
+        ip text,
+        at timestamptz not null default now(),
+        primary key (poll_id, voter)
+      )`;
+      await q`create index if not exists rs_poll_votes_ip on rs_poll_votes (poll_id, ip, at)`;
+      await q`create table if not exists rs_poll_writeins (
+        poll_id text not null,
+        key text not null,
+        title text not null,
+        artist text not null default '',
+        status text not null default 'pending',
+        merged_into text,
+        first_at timestamptz not null default now(),
+        primary key (poll_id, key)
+      )`;
       const seeded = await q`select 1 as ok from rs_docs where path = 'meta/seeded'`;
       if (!seeded.length) {
         for (const op of SEED) {

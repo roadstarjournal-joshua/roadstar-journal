@@ -2,6 +2,7 @@
 // db.js runs each update once, in order, and records it at meta/update-<id>.
 // Every step is also safe to repeat, in case two servers start at the same moment.
 import { WELCOME_OLD_LINE, WELCOME_NEW_LINE, NEWS } from './content-2026-11-14.js';
+import { FIRST_POLL_ID, firstPoll } from './poll-first.js';
 
 export const UPDATES = [
   {
@@ -24,4 +25,32 @@ export const UPDATES = [
       }
     },
   },
+  {
+    id: '2026-11-15-first-poll',
+    async run(q) {
+      // The first weekly poll, "Pick the three songs you drive fast to", open from now until Sunday night.
+      await q`insert into rs_docs (path, parent, data) values (${'polls/' + FIRST_POLL_ID}, 'polls', ${JSON.stringify(firstPoll(Date.now()))}::jsonb)
+              on conflict (path) do nothing`;
+    },
+  },
+  {
+    id: '2026-11-30-remove-test-stories',
+    async run(q) {
+      // The owner asked to remove every test story and keep only the stories staff have written.
+      // These are exactly the 13 stories the site was seeded with (8 samples and the 5 Nov 14 news
+      // stories, published or draft). Anything a writer made in the desk has a different address and
+      // is left alone.
+      for (const path of TEST_STORIES) {
+        await q`delete from rs_docs where path = ${path} or path like ${path + '/%'}`;
+      }
+    },
+  },
+];
+
+export const TEST_STORIES = [
+  'posts/welcome-to-roadstar', 'posts/lancia-stratos-three-titles', 'posts/ten-tenths-is-overrated',
+  'posts/buyers-guide-honda-nsx', 'posts/mustang-invented-the-pony-car', 'posts/delorean-belfast-to-hollywood',
+  'posts/in-praise-of-the-boring-car', 'posts/mini-sideways-idea',
+  'posts/scion-returns-kei-01-mini-truck', 'posts/horse-powertrain-w40-hybrid-v8-lotus', 'posts/polestar-formula-2030-concept',
+  'posts/average-new-car-price-record-october-2026', 'posts/stellantis-sells-brampton-plant-roshel',
 ];

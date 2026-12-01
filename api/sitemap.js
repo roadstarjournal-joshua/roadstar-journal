@@ -2,9 +2,10 @@
 // Built from the database each time, so new stories appear without any extra step.
 // Only published stories are listed; drafts, scheduled stories and staff pages never are.
 import { sql, ensureSchema } from './_lib/db.js';
+import { pollState } from './_lib/poll-core.js';
 
-const PAGES = ['/', '/news', '/reviews', '/opinion', '/features', '/ten-tenths', '/crossword',
-  '/newsletter', '/newsletter-builder', '/about', '/contact', '/terms', '/privacy', '/credits'];
+const PAGES = ['/', '/news', '/reviews', '/opinion', '/features', '/polls', '/tools/safe-pricing',
+  '/sign-up', '/about', '/contact', '/terms', '/privacy', '/credits'];
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = ms => new Date(ms).toISOString().slice(0, 10);
 
@@ -23,6 +24,11 @@ export default {
       for (const p of stories) {
         urls.push('  <url><loc>' + xmlEsc(origin + '/story/' + encodeURIComponent(p.id)) + '</loc><lastmod>' +
           day(Math.max(p.d.updated || 0, p.d.published)) + '</lastmod></url>');
+      }
+      const polls = await sql()`select path, data from rs_docs where parent = 'polls'`;
+      for (const r of polls) {
+        const st = pollState(r.data || {});
+        if (st === 'open' || st === 'closed') urls.push('  <url><loc>' + xmlEsc(origin + '/poll/' + encodeURIComponent(String(r.path).slice(6))) + '</loc><lastmod>' + day(Math.min(Date.now(), Math.max(r.data.updated || 0, r.data.opens || 0))) + '</lastmod></url>');
       }
       const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>\n';
       return new Response(xml, { headers: {

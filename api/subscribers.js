@@ -3,8 +3,10 @@
 //   GET  /api/subscribers?format=csv          -> CSV of everyone still subscribed, ready to import into Mailchimp
 //   POST /api/subscribers { action: 'unsubscribe', email }   stop emailing them (keeps the record)
 //   POST /api/subscribers { action: 'delete', email }        remove the address completely (deletion request)
+//   POST /api/subscribers { action: 'test-alert' }           send a test new-sign-up alert, to check the setup
 import { sql, ensureSchema, json, fail, httpError } from './_lib/db.js';
 import { context } from './_lib/auth.js';
+import { alertSetup, sendAlert } from './_lib/alerts.js';
 
 const iso = d => d ? new Date(d).toISOString().replace('T', ' ').slice(0, 16) : '';
 const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -38,11 +40,18 @@ export default {
           accounts: subscribed.filter(r => r.accounts).length,
           games: subscribed.filter(r => r.games).length,
           unsubscribed: rows.length - subscribed.length,
+          alerts: alertSetup(),
           people: rows.slice(0, 500).map(r => ({ email: r.email, newsletter: r.newsletter, accounts: r.accounts, games: r.games, status: r.status, first: r.first_at, updated: r.updated_at })),
         });
       }
       if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
       const b = await req.json().catch(() => ({}));
+      if (b.action === 'test-alert') {
+        const setup = alertSetup();
+        if (!setup.email && !setup.discord) throw httpError(400, 'Alerts aren’t set up yet. Add RESEND_API_KEY or SIGNUP_DISCORD_WEBHOOK in Vercel, then redeploy.', 'no-alerts');
+        const sent = await sendAlert({ subject: 'Test: RoadStar sign-up alerts work', text: 'This is a test from the writer’s desk. From now on you’ll get a message like this each time someone signs up for RoadStar updates.' });
+        return json({ ok: true, setup, sent });
+      }
       const email = String(b.email || '').trim().toLowerCase();
       if (!email) throw httpError(400, 'Which email address?');
       if (b.action === 'unsubscribe') {

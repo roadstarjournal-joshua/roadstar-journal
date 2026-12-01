@@ -10,6 +10,8 @@ const WANTED = [
   ['NEON_AUTH_BASE_URL',    ['NEON_AUTH_BASE_URL', 'NEON_AUTH_URL', 'VITE_NEON_AUTH_URL'], v => /^https?:\/\//i.test(v)],
   ['BLOB_READ_WRITE_TOKEN', ['BLOB_READ_WRITE_TOKEN', 'READ_WRITE_TOKEN'],    v => /^vercel_blob_rw_/i.test(v)],
   ['BLOB_STORE_ID',         ['BLOB_STORE_ID', 'STORE_ID'],                    v => /^(store_)?[a-z0-9]+$/i.test(v)],
+  ['RESEND_API_KEY',        ['RESEND_API_KEY'],                               v => /^re_\w+/.test(v)],
+  ['SIGNUP_DISCORD_WEBHOOK', ['SIGNUP_DISCORD_WEBHOOK', 'DISCORD_WEBHOOK_URL'], v => /^https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\//i.test(v)],
 ];
 
 export const found = {};

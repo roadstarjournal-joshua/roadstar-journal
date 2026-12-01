@@ -1,6 +1,6 @@
 // GET /feed.xml (vercel.json sends it here): RoadStar's latest published stories as an RSS feed, with each
 // story's full text. Feed readers use it, and so can AI assistants that can't run the site's JavaScript,
-// which is why the newsletter builder's prompt points them here first.
+// so AI assistants and feed readers can read the stories without running the site's JavaScript.
 import { sql, ensureSchema } from './_lib/db.js';
 
 const SECTIONS = { news: 'News', reviews: 'Reviews', opinion: 'Opinion', features: 'Features' };

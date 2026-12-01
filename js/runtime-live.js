@@ -143,8 +143,40 @@
 
   // ---------- sign-in (used by the staff page) ----------
   function auth(path, body) { return post(API + '/auth?p=' + encodeURIComponent(path), body); }
-  // Email sign-up (newsletter and reader-account news): saves the address and the reader's choices.
+  // Sign up for updates: saves the address with a record of consent, and the server alerts the owner.
   window.RS_SUBSCRIBE = function (d) { return post(API + '/subscribe', d); };
+
+  // Weekly polls. Each browser keeps a random voting ID, so readers vote without an account and
+  // get one vote per poll. The server only keeps a scrambled form of it.
+  var voterMem = null;
+  function voterId() {
+    var v = null;
+    try { v = localStorage.getItem('rs-voter'); } catch (e) {}
+    if (v && /^[A-Za-z0-9_-]{16,64}$/.test(v)) return v;
+    var a = new Uint8Array(18); (window.crypto || window.msCrypto).getRandomValues(a);
+    v = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try { localStorage.setItem('rs-voter', v); } catch (e) { v = voterMem || (voterMem = v); }
+    return v;
+  }
+  function pollGet(q) { return fetchJSON(API + '/polls?' + q, { headers: { 'x-rs-voter': voterId() } }); }
+  window.RS_POLLS = {
+    current: function () { return pollGet('op=current'); },
+    get: function (id) { return pollGet('op=get&id=' + encodeURIComponent(id)); },
+    list: function () { return fetchJSON(API + '/polls?op=list'); },
+    vote: function (id, picks, writeins, website) {
+      return fetchJSON(API + '/polls', { method: 'POST', headers: { 'content-type': 'application/json', 'x-rs-voter': voterId() },
+        body: JSON.stringify({ op: 'vote', id: id, picks: picks, writeins: writeins, website: website || '' }) })
+        .catch(function (e) { if (e.status === 409 && e.body && e.body.poll) return e.body; throw e; });
+    },
+    admin: {
+      list: function () { return fetchJSON(API + '/polls?op=admin&fresh=' + Date.now()); },
+      get: function (id) { return fetchJSON(API + '/polls?op=admin&id=' + encodeURIComponent(id) + '&fresh=' + Date.now()); },
+      save: function (id, poll) { return post(API + '/polls', { op: 'save', id: id || null, poll: poll }); },
+      remove: function (id) { return post(API + '/polls', { op: 'delete', id: id }); },
+      writein: function (id, key, action, into) { return post(API + '/polls', { op: 'writein', id: id, key: key, action: action, into: into || null }); },
+      csvUrl: function (id) { return API + '/polls?op=export&id=' + encodeURIComponent(id); }
+    }
+  };
   window.RS_AUTH = {
     now: function () { return state; },
     state: function () { return statePromise; },
@@ -159,7 +191,8 @@
       list: function () { return fetchJSON(API + '/subscribers?fresh=' + Date.now()); },
       csvUrl: API + '/subscribers?format=csv',
       unsubscribe: function (email) { return post(API + '/subscribers', { action: 'unsubscribe', email: email }); },
-      remove: function (email) { return post(API + '/subscribers', { action: 'delete', email: email }); }
+      remove: function (email) { return post(API + '/subscribers', { action: 'delete', email: email }); },
+      testAlert: function () { return post(API + '/subscribers', { action: 'test-alert' }); }
     },
     team: {
       list: function () { return fetchJSON(API + '/team?fresh=' + Date.now()); },

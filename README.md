@@ -1,6 +1,6 @@
 # RoadStar Journal (live version)
 
-roadstarjournal.com: news, reviews and opinion, the Ten Tenth's daily car game, and the writer's desk.
+roadstarjournal.com: news, reviews and opinion, the Automotive Safe Pricing Tool, weekly polls, sign-ups for updates, and the writer's desk.
 
 This version is connected for real. Nothing is stored in the visitor's browser and there is no Test version button.
 
@@ -53,16 +53,16 @@ New accounts are **switched off on the site**: the sign-in page has no "Create a
 
 ## Page addresses
 
-Pages have real addresses: `/story/<slug>`, `/news`, `/reviews`, `/opinion`, `/features`, `/ten-tenths`, `/staff`, `/desk`. Old `#` links still work and move to the new address. `vercel.json` sends every address that isn't a file to the site.
+Pages have real addresses: `/story/<slug>`, `/news`, `/reviews`, `/opinion`, `/features`, `/polls`, `/tools/safe-pricing`, `/sign-up`, `/staff`, `/desk`. Old `#` links still work and move to the new address. `vercel.json` sends every address that isn't a file to the site.
 
 ## Folder
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `css/`, `js/` | The site. `js/runtime-live.js` connects it to the server functions |
-| `api/` | Server functions: `db` (stories and profiles), `auth` (sign-in), `me` (who's signed in), `team` (owner's staff access), `upload` (photos), `health` (connection check) |
+| `api/` | Server functions: `db` (stories and profiles), `auth` (sign-in), `me` (who's signed in), `team` (owner's staff access), `upload` (photos), `health` (connection check), `polls` (weekly polls), `subscribe` and `subscribers` (email sign-ups), `feed` and `sitemap`. That's 11; Vercel's free Hobby plan allows 12 per project, so add at most one more before moving to a paid plan. |
 | `api/_lib/` | Shared server code: database, sign-in checks, access rules, sample stories |
-| `brand/`, `news/`, `photos/` | Logos, sample story photos, Ten Tenth's photos |
+| `brand/`, `news/`, `photos/` | Logos and the library photos writers can pick in the desk |
 | `parked/meets/` | The Meets section, kept for later; not loaded |
 | `package.json` | The two libraries Vercel installs: Neon's database driver and Vercel Blob |
 | `vercel.json` | Page addresses, and `noindex` until launch |
@@ -80,10 +80,52 @@ Search engines are still told not to index the site (`noindex` in `index.html` a
 - The site is open to search engines. Staff pages (`/staff`, `/desk`, the editor, profiles) send a `noindex` header so they're never listed.
 - `/sitemap.xml` (www.roadstarjournal.com/sitemap.xml) lists the public pages and every published story, built fresh from the database. Submit it once in Google Search Console.
 - `robots.txt` points search engines to the sitemap and keeps them out of `/api/`.
-- `/feed.xml` is an RSS feed of the latest 30 stories with their full text, for feed readers and for the AI assistants the newsletter builder's prompt sends to RoadStar first.
+- `/feed.xml` is an RSS feed of the latest 30 stories with their full text, for feed readers and AI assistants.
 
-## Email sign-ups
+## Sign up for updates
 
-- Readers sign up on the Newsletter page, in the newsletter builder and in the Sign in menu. Each sign-up saves the email, the boxes ticked and a record of the consent wording (`api/_lib/consent.js`).
-- The owner sees the list in **Writer's desk, Team, Email sign-ups**, with **Download CSV for Mailchimp**, Unsubscribe and Delete.
+- Readers sign up on the **Get updates** page (`/sign-up`) and in the box at the end of the front page and of every story. Each sign-up saves the email and a record of the consent wording (`api/_lib/consent.js`).
+- The owner sees everyone in **Writer's desk, Sign-ups**, with **Download CSV**, Unsubscribe and Delete.
 - Before sending any email: add a mailing address (a P.O. box works) to the emails, and honor unsubscribes within 10 business days.
+
+### Get an alert for each new sign-up (optional)
+
+Sign-ups are saved either way. To be told the moment someone signs up, set up one or both of these, then redeploy:
+
+1. **Email (Resend).**
+   - Make a free account at resend.com with **roadstarjournal@gmail.com**. Until you verify a domain, Resend only delivers to the email you signed up with, which is all an alert needs.
+   - Under API Keys, create a key with sending access.
+   - In Vercel, under Settings, Environment Variables, add `RESEND_API_KEY` with that key.
+   - To send alerts to a different address, also add `SIGNUP_ALERT_EMAIL`. It has to be the email on the Resend account, unless you verify roadstarjournal.com in Resend and set `SIGNUP_ALERT_FROM` to an address there.
+2. **Discord.**
+   - In a private channel on your server, open Edit Channel, then Integrations, then Webhooks, then New Webhook, and Copy Webhook URL.
+   - In Vercel, add it as `SIGNUP_DISCORD_WEBHOOK`.
+
+Then open **Writer's desk, Sign-ups**. It says whether alerts are on and has **Send a test alert**.
+
+## Removed for now
+
+- **Ten Tenth's and the crossword:** removed from the site on 30 Nov 2026. Old links (`/ten-tenths`, `/crossword`) go to the front page. The old `js/game.js` is no longer used, and you can delete it from GitHub.
+- **The Newsletter page and newsletter builder:** replaced by Sign up for updates. Old links (`/newsletter`, `/newsletter-builder`) go to `/sign-up`.
+- **The Sign in button:** hidden until reader accounts are designed. Staff still sign in at `/staff`, or from the © in the footer.
+- **Test stories:** the 13 sample and test stories are deleted once, automatically, after this upload (update `2026-11-30-remove-test-stories` in `api/_lib/updates.js`). Stories written in the desk are not touched.
+
+## Weekly polls
+
+The Polls tab (`/polls`) runs one question a week. Readers pick their choices without an account, lock them in, and then see how many voters picked the exact same set, where their taste lands among everyone who voted, and the full standings. Each poll also has its own page at `/poll/<id>` for sharing, and past polls stay listed with their winners.
+
+- **The first poll**, "Pick the three songs you drive fast to", opens automatically after this upload and closes the following Sunday at 11:59 p.m. Central time.
+- **Make the next one** in the writer's desk, under Polls (editors and the owner). A new poll starts the minute the last one closes. Choose Songs to get the Spotify tools, set how many each voter picks, and paste a list of choices if that's quicker.
+- **Reader suggestions** count from the moment they're made, but other readers only see them once you approve them (Results, then Reader suggestions). You can also add one to the list, merge it with a choice it duplicates, or hide it.
+- **Spotify playlist:** in Results, Copy song list gives the songs ranked by votes. Paste it into a playlist converter such as TuneMyMusic or Soundiiz (text in, Spotify out), or use the Spotify search links. Then paste the playlist's link into the poll (Edit) and readers get a Listen on Spotify button.
+- **One vote per browser.** The browser keeps a random voting ID; the server stores only a scrambled form of it, plus a scrambled form of the connection's address to limit any one connection to 40 votes an hour per poll. Optional setting: `POLL_SALT`, any long random text, for that scrambling (otherwise the database setting is used).
+- Votes are in the `rs_poll_votes` table and suggestions in `rs_poll_writeins`; both are created automatically.
+
+## Automotive Safe Pricing Tool
+
+The car affordability calculator lives at `/tools/safe-pricing` (also reachable as `/safe-pricing`), in the **Tools** menu. It runs entirely in the reader's browser, so it uses no server function and no database.
+
+- Its files are `js/safe-pricing.js` and `css/safe-pricing.css`, kept exactly as handed over. To update the tool, replace those two files with new versions.
+- Shared links carry the numbers in the address, for example `/tools/safe-pricing?p=48000&d=8000&n=72`. Add `&video=1` for a clean filming view, or `&math=1` to open with all the math showing.
+- The state tax table inside the tool was checked in November 2026. Re-check it once a year.
+
