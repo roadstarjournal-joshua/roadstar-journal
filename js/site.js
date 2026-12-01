@@ -612,13 +612,557 @@ function renderSafePricing(){
   const host = $('stb-host');
   if (window.RSSafePricing) {
     // Safe to call on every visit: the first call builds the tool, later calls reuse it.
-    try { const old = host.querySelector('.n-empty'); if (old) old.remove(); window.RSSafePricing.mount(host); return; } catch (e) { console.error(e); }
+    try { const old = host.querySelector('.n-empty'); if (old) old.remove(); window.RSSafePricing.mount(host); } catch (e) { console.error(e); }
+    // tools_viz.js: the interest figures move into "The Loan"; then Every Loan, Every Budget.
+    try { toolLoanInterest(); } catch (e) { console.error(e); }
+    try { waysMount(); } catch (e) { console.error(e); }
+    if (host.querySelector('.stb')) return;
   }
   if (host.querySelector('.n-empty') || host.querySelector('.stb')) return;
   const d = el('div', 'n-empty');
   d.appendChild(el('h2', 'h2', 'The pricing tool didn’t load'));
   d.appendChild(el('p', '', 'Reload the page to try again. If it still doesn’t show, clear this site’s cached files and reload.'));
   host.appendChild(d);
+}
+
+// ---------- tools: "Every Loan, Every Budget" ----------
+// A section the site adds to the pricing tool, under "Interest Over the Life of the Loan". It uses the
+// tool's own math (RSSafePricing.instance.read / calc), so its numbers always match the results panel,
+// and shows the car across every loan length (up and down) and share of income (left and right), four
+// ways: a grid, a compass, yearly bars and an income curve. Tapping any option sets the tool to it.
+// It lives in the site rather than in safe-pricing.js, so a new copy of the tool doesn't remove it.
+const WAYS_TERMS = [36, 48, 60, 72, 84];
+const WAYS_VIEWS = [['grid', 'Grid'], ['compass', 'Compass'], ['bars', 'Bars'], ['curve', 'Curve']];
+// Only the grid is shown for now (owner's choice, 1 Dec 2026). Add 'compass', 'bars' or 'curve' here to bring
+// them back; with more than one, tabs appear above the view.
+const WAYS_ON = ['grid'];
+const WAYS_COLS = [5, 8, 10, 12, 15, 20];
+const WAYS_STEP = 2;  // the compass moves 2 points of income share at a time (10% → 12%)
+const WY = { black: '#000000', steel: '#6B6E73', chrome: '#C9CBD0', grid: '#E2E3E6', smoke: '#F2F2F4', red: '#AD0304', white: '#FFFFFF', rampLo: [242, 242, 244], rampHi: [171, 174, 180] };
+let waysView = 'grid', waysRaf = 0, waysHooked = false;
+const waysShown = () => WAYS_VIEWS.filter(x => WAYS_ON.indexOf(x[0]) >= 0);
+try { const s = localStorage.getItem('rs-ways-view'); if (waysShown().some(x => x[0] === s)) waysView = s; } catch (e) {}
+if (WAYS_ON.indexOf(waysView) < 0) waysView = WAYS_ON[0];
+
+function wyEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function wySvg(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+const wyMoney = n => '$' + Math.round(n).toLocaleString('en-US');
+function wyK(n) {
+  n = Math.round(n);
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e4) return '$' + Math.round(n / 1000) + 'K';
+  if (n >= 1e3) return '$' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return '$' + n;
+}
+// A money amount written out in full, with a shorter form that phones show instead.
+function wyAmt(n, suffixFull, suffixShort) {
+  const s = wyEl('span', 'wy-amt');
+  s.appendChild(wyEl('span', 'wy-full', wyMoney(n) + (suffixFull || '')));
+  s.appendChild(wyEl('span', 'wy-short', wyK(n) + (suffixShort == null ? (suffixFull || '') : suffixShort)));
+  return s;
+}
+const wyMonths = n => n + ' months';
+const wyYears = n => (n % 12 ? (n / 12).toFixed(1) : n / 12) + ' years';
+
+function waysData() {
+  const api = window.RSSafePricing && window.RSSafePricing.instance;
+  if (!api || !api.read || !api.calc) return null;
+  const v = api.read();
+  const memo = {};
+  const at = (term, pct) => { const k = term + ':' + pct; return memo[k] || (memo[k] = api.calc(Object.assign({}, v, { term: term, pct: pct }))); };
+  const base = at(v.term, v.pct);
+  const payOnly = v.basis === 'payment';
+  return { v: v, at: at, base: base, salary: v.income > 0 ? v.income : 0, payOnly: payOnly, costWord: payOnly ? 'in payments' : 'to own' };
+}
+// The share-of-income columns: 5, 8, 10, 12, 15 and 20%, with your own share swapped in when it's another number.
+function waysCols(pct) {
+  const cols = WAYS_COLS.slice();
+  if (cols.indexOf(pct) < 0) {
+    let best = 1;
+    [1, 3, 4].forEach(i => { if (Math.abs(cols[i] - pct) < Math.abs(cols[best] - pct)) best = i; });
+    cols[best] = pct; cols.sort((a, b) => a - b);
+  }
+  return cols;
+}
+const wyShareTag = p => p === 10 ? 'safe' : p === 15 ? 'stretch' : '';
+
+// Point the tool at a loan length and/or share; the tool re-renders and so does this section.
+function waysSet(term, pct) {
+  if (pct != null) {
+    const r = document.getElementById('stb-pct');
+    if (r && +r.value !== pct) { r.value = pct; r.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+  if (term != null) {
+    const b = document.querySelector('#stb-term button[data-v="' + term + '"]');
+    if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  }
+  waysSchedule();
+}
+function waysSchedule() { if (!waysRaf) waysRaf = requestAnimationFrame(waysRender); }
+
+function waysMount() {
+  const root = document.getElementById('stb');
+  if (!root || !window.RSSafePricing || !window.RSSafePricing.instance) return;
+  let sec = document.getElementById('stb-sec-ways');
+  if (!sec) {
+    // after the interest section, or after "The Income You Need" when phones show it there (toolOrder)
+    const after = document.getElementById('stb-sec-earn') || document.getElementById('stb-sec-interest'); if (!after) return;
+    sec = wyEl('section', 'stb-sec wy'); sec.id = 'stb-sec-ways'; sec.setAttribute('aria-labelledby', 'stb-g-ways');
+    const wrap = wyEl('div', 'stb-wrap'); sec.appendChild(wrap);
+    const h = wyEl('h2', 'stb-h2 num'); h.id = 'stb-g-ways'; h.appendChild(wyEl('span')); h.appendChild(document.createTextNode('Every Loan, Every Budget')); wrap.appendChild(h);
+    wrap.appendChild(wyEl('p', 'stb-sec-intro', 'Your car across every loan length and share of your income. Up and down changes the loan. Left and right changes how much of your income it takes.'));
+    const tabs = wyEl('div', 'stb-seg stb-seg--small wy-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Ways to see it');
+    if (waysShown().length < 2) tabs.hidden = true;
+    waysShown().forEach(([k, label]) => {
+      const b = wyEl('button', '', label); b.type = 'button'; b.id = 'wy-tab-' + k; b.dataset.view = k;
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'wy-panel');
+      b.addEventListener('click', () => { waysView = k; try { localStorage.setItem('rs-ways-view', k); } catch (e) {} waysSchedule(); });
+      tabs.appendChild(b);
+    });
+    tabs.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const vs = waysShown(), i = vs.findIndex(x => x[0] === waysView), n = vs.length;
+      waysView = vs[(i + (e.key === 'ArrowRight' ? 1 : n - 1)) % n][0];
+      try { localStorage.setItem('rs-ways-view', waysView); } catch (err) {}
+      waysRender(); const t = document.getElementById('wy-tab-' + waysView); if (t) t.focus();
+    });
+    wrap.appendChild(tabs);
+    const panel = wyEl('div', 'wy-panel'); panel.id = 'wy-panel'; if (waysShown().length > 1) panel.setAttribute('role', 'tabpanel'); wrap.appendChild(panel);
+    after.after(sec);
+  }
+  if (!waysHooked) {
+    waysHooked = true;
+    // The tool re-renders on these; ours follows a frame later so it reads the new values.
+    ['input', 'change', 'click', 'focusout'].forEach(t => root.addEventListener(t, waysSchedule));
+    window.addEventListener('resize', waysSchedule);
+  }
+  waysRender();
+}
+
+function waysRender() {
+  waysRaf = 0;
+  toolMeterLabels();
+  toolCostMix();
+  const sec = document.getElementById('stb-sec-ways');
+  if (!sec || sec.offsetParent === null) return;
+  const panel = document.getElementById('wy-panel');
+  const a = document.activeElement, fk = a && panel.contains(a) ? a.getAttribute('data-k') : null;
+  sec.querySelectorAll('.wy-tabs button').forEach(b => { const on = b.dataset.view === waysView; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+  if (waysShown().length > 1) panel.setAttribute('aria-labelledby', 'wy-tab-' + waysView);
+  panel.textContent = '';
+  const d = waysData();
+  if (!d || !(d.base.counted > 0)) { panel.appendChild(wyEl('p', 'wy-empty', 'Enter the car’s price above to compare every way to pay for it.')); return; }
+  ({ grid: waysGrid, compass: waysCompass, bars: waysBars, curve: waysCurve })[waysView](panel, d);
+  if (fk) {
+    // keep the keyboard where it was; in the compass, fall back to the compass itself so the arrow keys keep working
+    const n = panel.querySelector('[data-k="' + fk + '"]') || (fk.indexOf('c-') === 0 ? panel.querySelector('.wy-compass') : null);
+    if (n) n.focus({ preventScroll: true });
+  }
+}
+
+// Tooltip inside the panel. Values lead; every value is also on the page (the grid holds them all).
+function wyTip(panel, x, y, head, rows, yBelow) {
+  let t = panel.querySelector('.wy-tip');
+  if (!t) { t = wyEl('div', 'wy-tip'); t.setAttribute('aria-hidden', 'true'); panel.appendChild(t); }
+  t.textContent = '';
+  if (head) t.appendChild(wyEl('div', 'wy-tip-h', head));
+  rows.forEach(r => {
+    const row = wyEl('div', 'wy-tip-r' + (r.on ? ' is-on' : ''));
+    if (r.key) { const k = wyEl('i', 'wy-tip-key'); k.style.background = r.key; row.appendChild(k); }
+    row.appendChild(wyEl('b', '', r.v)); if (r.k) row.appendChild(wyEl('span', '', r.k));
+    t.appendChild(row);
+  });
+  t.hidden = false;
+  const pw = panel.clientWidth, tw = t.offsetWidth, th = t.offsetHeight;
+  let left = Math.max(0, Math.min(pw - tw, x - tw / 2)), top = y - th - 12;
+  // no room above (near the top of the page): show it under the mark instead
+  if (top < -40 || (panel.getBoundingClientRect().top + top < 80)) top = (yBelow != null ? yBelow : y) + 12;
+  t.style.left = left + 'px'; t.style.top = top + 'px';
+}
+function wyKeyFocus(el) { try { return el.matches(':focus-visible'); } catch (e) { return true; } }
+function wyHideTip(panel) { const t = panel.querySelector('.wy-tip'); if (t) t.hidden = true; }
+function wyRel(panel, el) { const p = panel.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - p.left + r.width / 2, y: r.top - p.top, b: r.bottom - p.top, r: r }; }
+function wyVerdict(d, need) {
+  if (!d.salary) return '';
+  return need <= d.salary ? 'Your salary covers it' : wyMoney(need - d.salary) + ' more than your salary';
+}
+function wyLegend(items) {
+  const l = wyEl('div', 'wy-legend');
+  items.forEach(it => { if (!it) return; const s = wyEl('span', 'wy-li'); if (it.node) s.appendChild(it.node); s.appendChild(document.createTextNode(it.text)); l.appendChild(s); });
+  return l;
+}
+function wyKey(color, line) { const k = wyEl('i', 'wy-key' + (line ? ' wy-key--line' : '')); k.style.background = color; return k; }
+function wyRamp(t) { return 'rgb(' + WY.rampLo.map((lo, i) => Math.round(lo + (WY.rampHi[i] - lo) * t)).join(',') + ')'; }
+
+/* The tool's salary meter labels its 10% tick and your limit's tick. When the limit is 11–13% the two
+   labels run into each other, so the 10% one is hidden until they're apart again. */
+function toolMeterLabels() {
+  document.querySelectorAll('#stb .stb-meter').forEach(m => {
+    const labels = [...m.querySelectorAll('.stb-meter-tick:not([hidden]) span')];
+    labels.forEach(l => { l.style.visibility = ''; });
+    for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
+      const a = labels[i].getBoundingClientRect(), b = labels[j].getBoundingClientRect();
+      if (a.width && b.width && a.left < b.right + 4 && b.left < a.right + 4) (/limit/i.test(labels[i].textContent) ? labels[j] : labels[i]).style.visibility = 'hidden';
+    }
+  });
+}
+
+/* Monthly costs: the tool draws a small bar beside each cost. The site hides those (css) and draws one 100%
+   bar under the four costs, above "Total cost to own", showing each one's share of the total. Each cost's
+   name gets a swatch in its color, so the rows above work as the bar's legend. */
+const TOOL_MIX = [['pay', 'Car payment', '#000000', '#FFFFFF'], ['gas', 'Gas', '#6B6E73', '#FFFFFF'], ['ins', 'Insurance', '#A1A4AA', '#000000'], ['maint', 'Maintenance', '#D3D5D9', '#000000']];
+function toolCostMix() {
+  const api = window.RSSafePricing && window.RSSafePricing.instance;
+  const total = document.querySelector('#stb-results .stb-row--total');
+  if (!api || !api.read || !total) return;
+  const dl = total.parentElement;
+  let row = dl.querySelector('.wy-mix-row');
+  if (!row) {
+    row = wyEl('div', 'stb-row wy-mix-row');
+    row.appendChild(wyEl('dt', 'wy-mix-k', 'Share of the total'));
+    const dd = wyEl('dd', 'wy-mix'); dd.setAttribute('role', 'img'); row.appendChild(dd);
+    dl.insertBefore(row, total);
+    TOOL_MIX.forEach(([k, , color]) => {
+      const v = document.getElementById('stb-r-row-' + k), dt = v && v.parentElement.querySelector('dt');
+      if (dt && !dt.querySelector('.wy-sw')) { const sw = wyEl('i', 'wy-sw'); sw.style.background = color; sw.setAttribute('aria-hidden', 'true'); dt.insertBefore(sw, dt.firstChild); }
+    });
+  }
+  const v = api.read(), c = api.calc(v);
+  const parts = [c.pay, c.gas, v.ins, v.maint].map(x => Math.max(0, +x || 0)), sum = parts.reduce((a, b) => a + b, 0);
+  const bar = row.querySelector('.wy-mix'); bar.textContent = '';
+  if (!(sum > 0)) { row.hidden = true; return; }
+  row.hidden = false;
+  // whole percentages that add up to 100
+  const raw = parts.map(x => x / sum * 100), pct = raw.map(Math.floor);
+  let left = 100 - pct.reduce((a, b) => a + b, 0);
+  raw.map((x, i) => [x - pct[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && parts[i] > 0) { pct[i]++; left--; } });
+  TOOL_MIX.forEach(([, name, color, ink], i) => {
+    if (!(parts[i] > 0)) return;
+    const s = wyEl('span', 'wy-mix-part'); s.style.flexGrow = parts[i]; s.style.background = color; s.style.color = ink;
+    s.appendChild(wyEl('b', '', pct[i] + '%')); bar.appendChild(s);
+  });
+  bar.setAttribute('aria-label', 'Share of the total cost to own: ' + TOOL_MIX.map(([, name], i) => name + ' ' + pct[i] + '%').join(', '));
+  // a share too narrow for its number shows none (the numbers are in the rows above)
+  bar.querySelectorAll('.wy-mix-part').forEach(s => { const b = s.firstChild; b.style.visibility = b.offsetWidth + 10 > s.clientWidth ? 'hidden' : ''; });
+}
+
+/* ---------- Interest inside "The Loan" ----------
+   The interest figures used to be their own section under the calculator. They now sit in "The Loan",
+   right under the rate and loan length that drive them (owner's request, 1 Dec 2026): total interest, the
+   borrowed-vs-interest bar, then three dropdowns (more interest figures, compare loan lengths, year by year).
+   These are the tool's own elements, moved; the tool finds them by id, so they keep updating, and the
+   printed report is built from the numbers, not the page, so it still has all of it. */
+function toolLoanInterest() {
+  const sec = document.getElementById('stb-sec-interest');
+  const fields = document.querySelector('#stb [aria-labelledby="stb-g2"] .stb-fields');
+  if (!sec || !fields) return;
+  if (document.getElementById('wy-loan-interest')) { sec.hidden = true; return; }
+  const left = sec.querySelector('.stb-int > div:first-child'), right = sec.querySelector('.stb-int > div:nth-child(2)');
+  const compare = document.getElementById('stb-i-compare'), years = document.getElementById('stb-i-years');
+  if (!left || !right || !compare || !years) return;
+  const box = wyEl('div', 'stb-field stb-field--full wy-loanint'); box.id = 'wy-loan-interest';
+  ['.stb-k-row', '#stb-i-total', '#stb-i-sub', '.stb-split', '.stb-split-key', '#stb-m-interest'].forEach(sel => { const n = left.querySelector(':scope > ' + sel); if (n) box.appendChild(n); });
+  const dd = (title, nodes) => { const d = wyEl('details', 'wy-dd'); d.appendChild(wyEl('summary', '', title)); nodes.forEach(n => { if (n) d.appendChild(n); }); box.appendChild(d); };
+  dd('More interest figures', [left.querySelector(':scope > .stb-rows')]);
+  dd('Compare loan lengths', [compare, right.querySelector(':scope > .stb-hint')]);
+  dd('See it year by year', [years]);
+  fields.appendChild(box);
+  sec.hidden = true;
+}
+
+/* ---------- Order on phones and tablets (switched off) ----------
+   Not used since the interest moved into "The Loan" (1 Dec 2026): on phones it now comes before the
+   results anyway. Kept in case the interest goes back to its own section; call toolOrder() to use it. 
+   Where the results panel sits under the inputs (1000px and narrower, the tool's own breakpoint), the
+   income figures move below the interest breakdown, into their own "The Income You Need" section, so you
+   pick the loan and see its interest first. On desktop they stay in the side panel, in view while you
+   change the numbers. The tool finds its parts by id, so moving them doesn't change how it works. */
+const TOOL_STACKED = '(max-width:1000px)';
+const TOOL_EARN_PARTS = ['stb-share', 'stb-earn', 'stb-check'];
+let toolOrderMq = null;
+function toolOrder() {
+  const aside = document.getElementById('stb-results'), interest = document.getElementById('stb-sec-interest');
+  if (!aside || !interest || !window.matchMedia) return;
+  let sec = document.getElementById('stb-sec-earn');
+  if (!sec) {
+    sec = wyEl('section', 'stb-sec wy-earn-sec'); sec.id = 'stb-sec-earn'; sec.hidden = true;
+    sec.setAttribute('data-show', 'earn'); sec.setAttribute('aria-labelledby', 'stb-g-earn');
+    const wrap = wyEl('div', 'stb-wrap'); sec.appendChild(wrap);
+    const h = wyEl('h2', 'stb-h2 num'); h.id = 'stb-g-earn'; h.appendChild(wyEl('span')); h.appendChild(document.createTextNode('The Income You Need')); wrap.appendChild(h);
+    const panel = wyEl('div', 'stb-results wy-earn-panel'); panel.id = 'stb-results-earn'; panel.setAttribute('aria-label', 'The income you need'); wrap.appendChild(panel);
+    interest.after(sec);
+  }
+  if (!toolOrderMq) { toolOrderMq = window.matchMedia(TOOL_STACKED); const f = () => { toolOrder(); waysSchedule(); }; if (toolOrderMq.addEventListener) toolOrderMq.addEventListener('change', f); else toolOrderMq.addListener(f); }
+  const panel = document.getElementById('stb-results-earn');
+  if (toolOrderMq.matches) {
+    TOOL_EARN_PARTS.forEach(c => { const n = aside.querySelector(':scope > .' + c); if (n) panel.appendChild(n); });
+    sec.hidden = false;
+  } else {
+    const anchor = aside.querySelector(':scope > .stb-meta');
+    TOOL_EARN_PARTS.forEach(c => { const n = panel.querySelector(':scope > .' + c); if (n) aside.insertBefore(n, anchor); });
+    sec.hidden = true;
+  }
+}
+
+/* ---------- Grid: loan length down the side, share of income across the top ---------- */
+function waysGrid(panel, d) {
+  // Read-only (owner's choice, 1 Dec 2026): the grid only shows the figures. Your pick follows the loan
+  // length and share chosen above; nothing in the grid can be clicked.
+  const cols = waysCols(d.v.pct), rows = WAYS_TERMS;
+  const cell = (n, p) => d.at(n, p), pick = d.base.needYearly;
+  let lo = Infinity, hi = 0;
+  rows.forEach(n => cols.forEach(p => { const x = cell(n, p).needYearly; lo = Math.min(lo, x); hi = Math.max(hi, x); }));
+  const covered = (n, p) => d.salary > 0 && cell(n, p).needYearly <= d.salary;
+  const g = wyEl('div', 'wy-grid'); g.style.setProperty('--cols', cols.length); g.setAttribute('aria-hidden', 'true');
+  // Titles sit with the figures they describe: "Share of your income" above the percentages, "Loan length"
+  // beside the loan lengths (on phones, where there's no room beside them, above them instead).
+  g.appendChild(wyEl('div', 'wy-gutter')); g.appendChild(wyEl('div', 'wy-gap'));
+  g.appendChild(wyEl('div', 'wy-st', 'Share of your income'));
+  g.appendChild(wyEl('div', 'wy-gutter'));
+  const corner = wyEl('div', 'wy-corner'); corner.appendChild(wyEl('span', 'wy-ll', 'Loan length')); g.appendChild(corner);
+  const side = wyEl('div', 'wy-lt'); side.appendChild(wyEl('span', '', 'Loan length')); side.style.gridRow = '3 / span ' + rows.length; g.appendChild(side);
+  cols.forEach(p => {
+    const h = wyEl('div', 'wy-ch' + (p === d.v.pct ? ' is-on' : ''), p + '%');
+    const tag = wyShareTag(p); if (tag) h.appendChild(wyEl('small', '', tag));
+    g.appendChild(h);
+  });
+  // the same figures as a plain table for screen readers
+  // (wrapped in a div: browsers don't clip a table itself, so the hiding goes on the wrapper)
+  const srBox = wyEl('div', 'stb-sr'); const tbl = wyEl('table'); srBox.appendChild(tbl);
+  tbl.appendChild(wyEl('caption', '', 'Yearly income it takes, by loan length and share of income. Your pick is ' + wyMonths(d.v.term) + ' at ' + d.v.pct + '%.'));
+  const thr = wyEl('tr'); thr.appendChild(wyEl('th', '', 'Loan length')); cols.forEach(p => { const th = wyEl('th', '', p + '%'); th.scope = 'col'; thr.appendChild(th); });
+  const thead = wyEl('thead'); thead.appendChild(thr); tbl.appendChild(thead); const tbody = wyEl('tbody'); tbl.appendChild(tbody);
+  rows.forEach((n, ri) => {
+    const rc = cell(n, d.v.pct), rh = wyEl('div', 'wy-rh' + (n === d.v.term ? ' is-on' : ''));
+    const b = wyEl('b'); b.appendChild(wyEl('span', 'wy-full', wyMonths(n))); b.appendChild(wyEl('span', 'wy-short', n + ' mo')); rh.appendChild(b);
+    const sm = wyEl('small'); sm.appendChild(wyAmt(rc.counted * 12, ' a year', '/yr')); rh.appendChild(sm);
+    g.appendChild(rh);
+    const tr = wyEl('tr'); const rth = wyEl('th', '', wyMonths(n) + ', ' + wyMoney(rc.counted * 12) + ' a year ' + d.costWord); rth.scope = 'row'; tr.appendChild(rth);
+    cols.forEach((p, ci) => {
+      const c = cell(n, p), sel = n === d.v.term && p === d.v.pct, diff = c.needYearly - pick;
+      const box = wyEl('div', 'wy-cell' + (sel ? ' is-sel' : ''));
+      if (!sel) box.style.background = wyRamp(hi > lo ? (c.needYearly - lo) / (hi - lo) : 0);
+      const v = wyEl('span', 'wy-v'); v.appendChild(wyAmt(c.needYearly)); box.appendChild(v);
+      // how much more or less income than your pick
+      const dl = wyEl('span', 'wy-d');
+      if (sel) { dl.appendChild(wyEl('span', 'wy-full', 'Your pick')); dl.appendChild(wyEl('span', 'wy-short', 'Yours')); }
+      else { const sign = diff > 0 ? '+' : diff < 0 ? '−' : '±'; dl.appendChild(wyEl('span', 'wy-full', sign + wyMoney(Math.abs(diff)))); dl.appendChild(wyEl('span', 'wy-short', sign + wyK(Math.abs(diff)))); }
+      box.appendChild(dl);
+      // the red line: drawn on the edges where your salary stops covering it
+      if (covered(n, p)) {
+        const sh = [];
+        if (ri > 0 && !covered(rows[ri - 1], p)) sh.push('inset 0 3px 0 ' + WY.red);
+        if (ci > 0 && !covered(n, cols[ci - 1])) sh.push('inset 3px 0 0 ' + WY.red);
+        if (ri < rows.length - 1 && !covered(rows[ri + 1], p)) sh.push('inset 0 -3px 0 ' + WY.red);
+        if (ci < cols.length - 1 && !covered(n, cols[ci + 1])) sh.push('inset -3px 0 0 ' + WY.red);
+        if (sh.length) box.style.boxShadow = sh.join(',');
+      }
+      g.appendChild(box);
+      const verdict = wyVerdict(d, c.needYearly);
+      tr.appendChild(wyEl('td', '', wyMoney(c.needYearly) + (sel ? ' (your pick)' : ' (' + (diff >= 0 ? wyMoney(diff) + ' more' : wyMoney(-diff) + ' less') + ' than your pick)') + (verdict ? '. ' + verdict : '')));
+    });
+    tbody.appendChild(tr);
+  });
+  panel.appendChild(g); panel.appendChild(srBox);
+  const allIn = rows.every(n => cols.every(p => covered(n, p))), noneIn = rows.every(n => cols.every(p => !covered(n, p)));
+  const ramp = wyEl('i', 'wy-ramp');
+  panel.appendChild(wyLegend([
+    { node: wyKey(WY.black), text: 'Your pick' },
+    { node: ramp, text: 'Darker squares need more income' },
+    d.salary && !allIn && !noneIn ? { node: wyKey(WY.red, true), text: 'Inside the red line, your ' + wyMoney(d.salary) + ' salary covers it' } : null
+  ]));
+  let note = 'Each square is the yearly income, before taxes, it takes to keep the car at that share, and under it how much more (+) or less (−) that is than your pick. Under each loan length is what the car costs you a year ' + d.costWord + '. Your pick follows the loan length and share you choose above.';
+  if (d.salary && allIn) note += ' Your ' + wyMoney(d.salary) + ' salary covers every square.';
+  else if (d.salary && noneIn) note += ' Your ' + wyMoney(d.salary) + ' salary doesn’t cover any of these. A lower price or a bigger down payment would help.';
+  else if (!d.salary) note += ' Add your salary under “Check your own salary” to see which ones it covers.';
+  panel.appendChild(wyEl('p', 'wy-note', note));
+}
+
+/* ---------- Compass: one step in each direction from your pick ---------- */
+function waysCompass(panel, d) {
+  const n = d.v.term, p = d.v.pct, i = WAYS_TERMS.indexOf(n);
+  const left = Math.max(5, p - WAYS_STEP), right = Math.min(20, p + WAYS_STEP);
+  const moves = {
+    up: i > 0 ? { n: WAYS_TERMS[i - 1], p: p, dir: '↑ Shorter loan' } : null,
+    down: i < WAYS_TERMS.length - 1 ? { n: WAYS_TERMS[i + 1], p: p, dir: '↓ Longer loan' } : null,
+    left: left < p ? { n: n, p: left, dir: '← Less of your income' } : null,
+    right: right > p ? { n: n, p: right, dir: 'More of your income →' } : null
+  };
+  const off = { up: 'This is the shortest loan', down: 'This is the longest loan', left: '5% is the lowest share', right: '20% is the highest share' };
+  const box = wyEl('div', 'wy-compass'); box.tabIndex = -1; box.dataset.k = 'c-box';
+  box.setAttribute('aria-label', 'Your pick and one step in each direction. Use the arrow keys to move.');
+  const base = d.base;
+  ['up', 'left', 'mid', 'right', 'down'].forEach(k => {
+    if (k === 'mid') {
+      const m = wyEl('div', 'wy-c wy-c--mid'); m.style.gridArea = 'mid';
+      m.appendChild(wyEl('span', 'wy-c-dir', 'Your pick'));
+      m.appendChild(wyEl('span', 'wy-c-what', wyMonths(n) + ' · ' + p + '%'));
+      const val = wyEl('span', 'wy-c-val'); val.appendChild(wyAmt(base.needYearly)); m.appendChild(val);
+      m.appendChild(wyEl('span', 'wy-c-unit', 'a year to earn'));
+      const cost = wyEl('span', 'wy-c-note'); cost.appendChild(wyAmt(base.counted * 12, ' a year ' + d.costWord, '/yr ' + d.costWord)); m.appendChild(cost);
+      const vd = wyVerdict(d, base.needYearly); if (vd) m.appendChild(wyEl('span', 'wy-c-verdict' + (base.needYearly <= d.salary ? '' : ' is-over'), vd));
+      box.appendChild(m); return;
+    }
+    const mv = moves[k];
+    if (!mv) { const o = wyEl('div', 'wy-c wy-c--off', off[k]); o.style.gridArea = k; box.appendChild(o); return; }
+    const c = d.at(mv.n, mv.p), diff = c.needYearly - base.needYearly;
+    const b = wyEl('button', 'wy-c'); b.type = 'button'; b.dataset.k = 'c-' + k; b.style.gridArea = k;
+    b.appendChild(wyEl('span', 'wy-c-dir', mv.dir));
+    b.appendChild(wyEl('span', 'wy-c-what', wyMonths(mv.n) + ' · ' + mv.p + '%'));
+    const val = wyEl('span', 'wy-c-val'); val.appendChild(wyAmt(c.needYearly)); b.appendChild(val);
+    const dl = wyEl('span', 'wy-c-delta'); dl.appendChild(wyAmt(Math.abs(diff), diff >= 0 ? ' more' : ' less')); b.appendChild(dl);
+    let extra;
+    if (k === 'up' || k === 'down') {
+      const di = c.interest - base.interest;
+      extra = wyMoney(c.counted) + ' a month ' + d.costWord + ' · ' + (di <= 0 ? wyMoney(-di) + ' less interest' : wyMoney(di) + ' more interest');
+    } else extra = 'Same ' + wyMonths(n) + ', ' + mv.p + '% of your income';
+    b.appendChild(wyEl('span', 'wy-c-note', extra));
+    const vd = wyVerdict(d, c.needYearly); if (vd) b.appendChild(wyEl('span', 'wy-c-verdict' + (c.needYearly <= d.salary ? '' : ' is-over'), vd));
+    b.setAttribute('aria-label', mv.dir.replace(/[↑↓←→]/g, '').trim() + ': ' + wyMonths(mv.n) + ' at ' + mv.p + '% needs ' + wyMoney(c.needYearly) + ' a year, ' + wyMoney(Math.abs(diff)) + (diff >= 0 ? ' more' : ' less') + ' than your pick. ' + extra + '.' + (vd ? ' ' + vd + '.' : ''));
+    b.addEventListener('click', () => waysSet(mv.n, mv.p));
+    box.appendChild(b);
+  });
+  box.addEventListener('keydown', e => {
+    const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }[e.key]; if (!k) return;
+    e.preventDefault();
+    const mv = moves[k]; if (!mv) return;
+    waysSet(mv.n, mv.p);
+    // keep the keyboard on the same direction so repeated presses keep moving
+    requestAnimationFrame(() => requestAnimationFrame(() => { const t = panel.querySelector('[data-k="c-' + k + '"]') || panel.querySelector('.wy-c[data-k]'); if (t) t.focus({ preventScroll: true }); }));
+  });
+  panel.appendChild(box);
+  panel.appendChild(wyEl('p', 'wy-note', 'The big number is the yearly income, before taxes, each option takes. Up and down changes the loan length. Left and right changes the share of your income by ' + WAYS_STEP + ' points. Tap a card, or use the arrow keys, to move there.'));
+}
+
+/* ---------- Bars: what the car costs you each year, by loan length ---------- */
+function waysBars(panel, d) {
+  const rows = WAYS_TERMS.map(n => {
+    const c = d.at(n, d.v.pct), yrs = n / 12;
+    const interest = c.interest / yrs, toward = Math.max(0, c.pay * 12 - interest), running = d.payOnly ? 0 : c.running * 12;
+    return { n: n, c: c, toward: toward, interest: interest, running: running, total: c.counted * 12 };
+  });
+  const budget = d.salary ? d.salary * d.v.pct / 100 : 0;
+  const scale = Math.max(budget, ...rows.map(r => r.total)) * 1.06;
+  const pct = x => (x / scale * 100).toFixed(3) + '%';
+  const wrap = wyEl('div', 'wy-bars');
+  if (budget) {
+    // a row of space above the bars for the budget line's label
+    const head = wyEl('div', 'wy-brow wy-brow--head'); head.setAttribute('aria-hidden', 'true');
+    head.appendChild(wyEl('span')); head.appendChild(wyEl('div', 'wy-track wy-track--head')); head.appendChild(wyEl('span')); wrap.appendChild(head);
+  }
+  rows.forEach(r => {
+    const sel = r.n === d.v.term;
+    const b = wyEl('button', 'wy-brow' + (sel ? ' is-sel' : '')); b.type = 'button'; b.dataset.k = 'b-' + r.n;
+    const l = wyEl('span', 'wy-bl');
+    const lb = wyEl('b', '', wyMonths(r.n)); if (sel) lb.appendChild(wyEl('em', 'wy-yours', 'Yours')); l.appendChild(lb);
+    l.appendChild(wyEl('small', '', wyYears(r.n) + ' · ' + wyMoney(r.c.interest) + ' interest'));
+    b.appendChild(l);
+    const tr = wyEl('span', 'wy-track');
+    [['wy-seg-p', r.toward], ['wy-seg-i', r.interest], ['wy-seg-r', r.running]].forEach(([cls, val]) => { if (val > 0) { const s = wyEl('i', cls); s.style.width = pct(val); tr.appendChild(s); } });
+    b.appendChild(tr);
+    const val = wyEl('span', 'wy-bv'); val.appendChild(wyAmt(r.total, '', '')); val.appendChild(wyEl('small', '', 'a year ' + d.costWord)); b.appendChild(val);
+    const over = budget && r.total > budget ? wyMoney(r.total - budget) + ' over your budget' : budget ? 'Within your budget' : '';
+    b.setAttribute('aria-label', wyMonths(r.n) + ': ' + wyMoney(r.total) + ' a year ' + d.costWord + ' for ' + wyYears(r.n) + ', ' + wyMoney(r.c.interest) + ' interest in all.' + (over ? ' ' + over + '.' : '') + (sel ? ' Your pick.' : ''));
+    b.addEventListener('click', () => waysSet(r.n, null));
+    const tip = () => { const q = wyRel(panel, tr); wyTip(panel, q.x, q.y, wyMonths(r.n) + ', each year', [{ key: WY.black, v: wyMoney(r.toward), k: 'toward the car' }, { key: WY.red, v: wyMoney(r.interest), k: 'interest' }].concat(r.running ? [{ key: WY.chrome, v: wyMoney(r.running), k: 'gas, insurance, upkeep' }] : []).concat([{ v: wyMoney(r.total), k: 'a year in all' }]).concat(over ? [{ v: over }] : []), q.b); };
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') tip(); }); b.addEventListener('focus', () => { if (wyKeyFocus(b)) tip(); });
+    b.addEventListener('pointerleave', () => wyHideTip(panel)); b.addEventListener('blur', () => wyHideTip(panel));
+    wrap.appendChild(b);
+  });
+  panel.appendChild(wrap);
+  if (budget) {
+    // one budget line down through every bar, placed once the rows are laid out
+    const tracks = wrap.querySelectorAll('.wy-brow:not(.wy-brow--head) .wy-track'), first = tracks[0], last = tracks[tracks.length - 1];
+    const wr = wrap.getBoundingClientRect(), fr = first.getBoundingClientRect(), lr = last.getBoundingClientRect();
+    const head = wrap.querySelector('.wy-track--head').getBoundingClientRect();
+    const xp = fr.left - wr.left + fr.width * budget / scale, frac = budget / scale * 100;
+    const mark = (top, h) => { const line = wyEl('i', 'wy-budget'); line.setAttribute('aria-hidden', 'true'); line.style.left = xp + 'px'; line.style.top = top + 'px'; line.style.height = h + 'px'; wrap.appendChild(line); };
+    if (fr.left - wr.left > 4) mark(head.bottom - wr.top, lr.bottom - head.bottom + 8);
+    // on phones each bar sits under its label, so the line is drawn through the bars only
+    else tracks.forEach(t => { const r = t.getBoundingClientRect(); mark(r.top - wr.top - 5, r.height + 10); });
+    const tag = wyEl('span', 'wy-budget-tag', 'Your budget at ' + d.v.pct + '%'); tag.setAttribute('aria-hidden', 'true');
+    tag.style.left = xp + 'px'; tag.style.top = (head.top - wr.top) + 'px';
+    tag.style.transform = frac > 78 ? 'translateX(-100%)' : frac < 22 ? 'none' : 'translateX(-50%)';
+    wrap.appendChild(tag);
+  }
+  panel.appendChild(wyLegend([
+    { node: wyKey(WY.black), text: 'Toward the car' },
+    { node: wyKey(WY.red), text: 'Interest' },
+    d.payOnly ? null : { node: wyKey(WY.chrome), text: 'Gas, insurance, upkeep' },
+    budget ? { node: wyKey(WY.red, true), text: 'Your budget: ' + d.v.pct + '% of ' + wyMoney(d.salary) + ' is ' + wyMoney(budget) + ' a year' } : null
+  ]));
+  panel.appendChild(wyEl('p', 'wy-note', 'Shorter loans cost more each year but less in all, because you pay less interest. Tap a row to switch.' + (budget ? '' : ' Add your salary under “Check your own salary” to see your budget line.')));
+}
+
+/* ---------- Curve: the income it takes as the share of income changes ---------- */
+function waysCurve(panel, d) {
+  const W = Math.max(280, panel.clientWidth), phone = W < 560, H = phone ? 270 : 360;
+  const m = { l: phone ? 46 : 64, r: phone ? 10 : 16, t: 18, b: 46 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const yearly = {}; WAYS_TERMS.forEach(n => { yearly[n] = d.at(n, d.v.pct).counted * 12; });
+  const need = (n, p) => d.at(n, p).needYearly;
+  let top = Math.max(...WAYS_TERMS.map(n => need(n, 5)), d.salary * 1.08);
+  const steps = [10e3, 20e3, 25e3, 50e3, 100e3, 200e3, 250e3, 500e3, 1e6, 2e6, 5e6];
+  const step = steps.find(s => top / s <= 5) || steps[steps.length - 1];
+  const yMax = Math.ceil(top / step) * step;
+  const x = p => m.l + (p - 5) / 15 * pw, y = val => m.t + (1 - val / yMax) * ph;
+  const svg = wySvg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', class: 'wy-svg' });
+  svg.setAttribute('aria-label', 'The yearly income it takes for each loan length as the share of your income goes from 5% to 20%. At your pick, ' + wyMonths(d.v.term) + ' and ' + d.v.pct + '%, it’s ' + wyMoney(d.base.needYearly) + ' a year. The grid shows every number.');
+  for (let t = 0; t <= yMax + 1; t += step) {
+    svg.appendChild(wySvg('line', { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: t === 0 ? WY.steel : WY.grid, 'stroke-width': 1, 'shape-rendering': 'crispEdges' }));
+    const lab = wySvg('text', { x: m.l - 8, y: y(t) + 4, 'text-anchor': 'end', class: 'wy-ax' }); lab.textContent = wyK(t); svg.appendChild(lab);
+  }
+  [5, 10, 15, 20].forEach(p => {
+    const lab = wySvg('text', { x: x(p), y: H - m.b + 18, 'text-anchor': p === 5 ? 'start' : p === 20 ? 'end' : 'middle', class: 'wy-ax' + (p === d.v.pct ? ' is-on' : '') }); lab.textContent = p + '%'; svg.appendChild(lab);
+    const tag = wyShareTag(p); if (tag) { const s = wySvg('text', { x: x(p), y: H - m.b + 33, 'text-anchor': 'middle', class: 'wy-ax wy-ax--sm' }); s.textContent = tag; svg.appendChild(s); }
+  });
+  if ([5, 10, 15, 20].indexOf(d.v.pct) < 0) {
+    const lab = wySvg('text', { x: x(d.v.pct), y: H - m.b + 18, 'text-anchor': 'middle', class: 'wy-ax is-on' }); lab.textContent = d.v.pct + '%'; svg.appendChild(lab);
+  }
+  // salary line
+  if (d.salary && d.salary <= yMax) {
+    svg.appendChild(wySvg('line', { x1: m.l, x2: W - m.r, y1: y(d.salary), y2: y(d.salary), stroke: WY.red, 'stroke-width': 2 }));
+  }
+  const path = n => { let s = ''; for (let p = 5; p <= 20.0001; p += 0.25) { const v = yearly[n] * 100 / p; s += (s ? 'L' : 'M') + x(p).toFixed(1) + ' ' + y(v).toFixed(1); } return s; };
+  WAYS_TERMS.filter(n => n !== d.v.term).forEach(n => svg.appendChild(wySvg('path', { d: path(n), fill: 'none', stroke: WY.chrome, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' })));
+  svg.appendChild(wySvg('path', { d: path(d.v.term), fill: 'none', stroke: WY.black, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  // label the line you picked at its left end
+  const y5 = y(yearly[d.v.term] * 100 / 5);
+  const ll = wySvg('text', { x: x(5) + 10, y: Math.max(m.t + 10, y5 - 8), class: 'wy-lab' }); ll.textContent = wyMonths(d.v.term); svg.appendChild(ll);
+  // your pick
+  const px = x(d.v.pct), py = y(d.base.needYearly);
+  const cross = wySvg('line', { x1: px, x2: px, y1: m.t, y2: H - m.b, stroke: WY.steel, 'stroke-width': 1, 'shape-rendering': 'crispEdges', visibility: 'hidden' }); svg.appendChild(cross);
+  const hov = wySvg('circle', { r: 5, fill: WY.white, stroke: WY.black, 'stroke-width': 2, visibility: 'hidden' }); svg.appendChild(hov);
+  svg.appendChild(wySvg('circle', { cx: px, cy: py, r: 6, fill: WY.black, stroke: WY.white, 'stroke-width': 2 }));
+  const pl = wySvg('text', { x: px + (px > W - 150 ? -12 : 12), y: py - 12, 'text-anchor': px > W - 150 ? 'end' : 'start', class: 'wy-lab wy-lab--big' });
+  pl.textContent = (phone ? wyK(d.base.needYearly) : wyMoney(d.base.needYearly)) + ' a year'; svg.appendChild(pl);
+  // hover: snap to the nearest whole percent; the tooltip lists every loan length there
+  const hit = wySvg('rect', { x: m.l, y: m.t, width: pw, height: ph, fill: 'transparent', class: 'wy-hit' }); svg.appendChild(hit);
+  const at = e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * W / r.width, sy = (e.clientY - r.top) * H / r.height;
+    const p = Math.max(5, Math.min(20, Math.round(5 + (sx - m.l) / pw * 15)));
+    let best = d.v.term, bd = Infinity;
+    WAYS_TERMS.forEach(n => { const dd = Math.abs(y(yearly[n] * 100 / p) - sy); if (dd < bd) { bd = dd; best = n; } });
+    return { p: p, n: best };
+  };
+  hit.addEventListener('pointermove', e => {
+    const h = at(e); cross.setAttribute('x1', x(h.p)); cross.setAttribute('x2', x(h.p)); cross.setAttribute('visibility', 'visible');
+    hov.setAttribute('cx', x(h.p)); hov.setAttribute('cy', y(yearly[h.n] * 100 / h.p)); hov.setAttribute('visibility', 'visible');
+    const r = svg.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+    wyTip(panel, x(h.p) * r.width / W + r.left - pr.left, m.t * r.height / H + r.top - pr.top + 4, 'At ' + h.p + '% of your income',
+      WAYS_TERMS.map(n => ({ key: n === d.v.term ? WY.white : WY.steel, v: wyMoney(d.at(n, h.p).needYearly), k: wyMonths(n) + (n === d.v.term ? ' (yours)' : ''), on: n === h.n })).concat(d.salary ? [{ key: WY.red, v: wyMoney(d.salary), k: 'your salary' }] : []));
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hov.setAttribute('visibility', 'hidden'); wyHideTip(panel); });
+  hit.addEventListener('click', e => { const h = at(e); waysSet(h.n, h.p); });
+  const box = wyEl('div', 'wy-curve'); box.appendChild(svg); panel.appendChild(box);
+  const others = WAYS_TERMS.filter(n => n !== d.v.term).join(', ');
+  panel.appendChild(wyLegend([
+    { node: wyKey(WY.black, true), text: 'Your ' + d.v.term + '-month loan' },
+    { node: wyKey(WY.chrome, true), text: others.replace(/, (\d+)$/, ' and $1') + ' months' },
+    d.salary ? { node: wyKey(WY.red, true), text: 'Your salary, ' + wyMoney(d.salary) } : null
+  ]));
+  panel.appendChild(wyEl('p', 'wy-note', 'Moving right, a bigger share of your income, lowers the income it takes. Lower lines are longer loans. ' + (phone ? 'Tap the chart to pick a loan length and share there.' : 'Point at the chart to see every loan length at that share, and click to pick it.') + (d.salary ? ' Where a line drops under the red line, your salary covers it.' : '')));
 }
 
 

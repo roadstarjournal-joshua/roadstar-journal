@@ -497,6 +497,170 @@ main{flex:1}
 @media (max-width:420px){.n-join-row{flex-direction:column}.n-join-row input[type=email]{flex:none}.n-join .n-join-row .rs-btn{width:100%}}
 /* tools: the pricing tool's own styles are in css/safe-pricing.css; these fit it to the site */
 #pg-safe-pricing{--stb-sticky-top:97px}
+/* pricing tool: monthly costs as one 100% bar (tools_viz.js toolCostMix) instead of a bar beside each cost */
+#pg-safe-pricing #stb-results .stb-mbar{display:none}
+.stb .wy-sw{display:inline-block;width:10px;height:10px;margin-right:10px;vertical-align:0}
+.stb .wy-mix-row{flex-direction:column;align-items:stretch;gap:8px;padding:14px 0 16px}
+.stb .wy-mix-row[hidden]{display:none}
+.stb .wy-mix-row + .stb-row--total{border-top:0;padding-top:4px}
+/* no visible title on the bar (owner's choice); screen readers still hear it */
+.stb .wy-mix-k{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.stb .wy-mix{display:flex;gap:2px;height:28px;margin:0;font-weight:700}
+.stb .wy-mix-part{display:flex;align-items:center;flex-basis:0;min-width:2px;padding-left:7px;overflow:hidden}
+.stb .wy-mix-part b{font-size:12px;line-height:1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* pricing tool: interest inside "The Loan" (tools_viz.js toolLoanInterest) */
+.stb #stb-sec-interest[hidden]{display:none}
+.stb .wy-loanint{margin-top:14px;padding-top:22px;border-top:1px solid var(--chrome)}
+.stb .wy-loanint .stb-int-big{margin:6px 0 4px;font-size:36px}
+.stb .wy-loanint .stb-split{margin-top:16px}
+.stb .wy-loanint > .stb-math{margin-top:12px}
+.stb .wy-loanint .wy-dd:first-of-type{margin-top:22px}
+.stb .wy-dd{border-top:1px solid var(--chrome)}
+.stb .wy-dd:last-child{border-bottom:1px solid var(--chrome)}
+.stb .wy-dd summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;font-size:14px;line-height:20px;font-weight:700;cursor:pointer;list-style:none}
+.stb .wy-dd summary::-webkit-details-marker{display:none}
+.stb .wy-dd summary::after{content:"+";font-size:18px;line-height:1;font-weight:600}
+.stb .wy-dd[open] summary::after{content:"\2212"}
+.stb .wy-dd summary:hover{color:var(--steel)}
+.stb .wy-dd summary:focus-visible{outline:2px solid var(--black);outline-offset:2px}
+.stb .wy-dd > :not(summary){margin-bottom:16px}
+.stb .wy-dd > .stb-rows{margin-top:0}
+.stb .wy-dd > .stb-table{margin-top:0!important}
+.stb .wy-dd > .stb-hint{margin-top:-6px}
+/* pricing tool: Every Loan, Every Budget (tools_viz.js) */
+.stb .wy-earn-sec[hidden]{display:none}
+.stb .wy-earn-panel{margin-top:24px}
+.stb .wy-earn-panel > .stb-share:first-child{margin-top:0;padding-top:0;border-top:0}
+.stb .wy-tabs[hidden]{display:none}
+.stb .wy-tabs{max-width:520px;margin:0 0 28px}
+.stb .wy-tabs button[aria-selected="true"]{background:var(--black);color:var(--white)}
+.stb .wy-tabs button[aria-selected="true"]::before,.stb .wy-tabs button[aria-selected="true"] + button::before{display:none}
+.stb .wy-panel{position:relative}
+.stb .wy-empty{margin:0;font-size:16px;line-height:26px;color:var(--steel)}
+.stb .wy-short{display:none}
+.stb .wy-legend{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:18px;font-size:13px;line-height:20px;color:var(--steel)}
+.stb .wy-li{display:inline-flex;align-items:center}
+.stb .wy-key{display:inline-block;flex:none;width:12px;height:12px;margin-right:8px}
+.stb .wy-key--line{width:18px;height:3px}
+.stb .wy-ramp{display:inline-block;flex:none;width:64px;height:12px;margin-right:8px;background:linear-gradient(90deg,#F2F2F4,#ABAEB4)}
+.stb .wy-note{margin:12px 0 0;max-width:780px;font-size:13px;line-height:20px;color:var(--steel)}
+.stb .wy-tip{position:absolute;z-index:20;min-width:180px;max-width:280px;padding:10px 12px;background:var(--black);color:var(--white);font-size:13px;line-height:20px;pointer-events:none;font-variant-numeric:tabular-nums}
+.stb .wy-tip[hidden]{display:none}
+.stb .wy-tip-h{margin-bottom:4px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--chrome)}
+.stb .wy-tip-r{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.stb .wy-tip-r b{font-weight:800}
+.stb .wy-tip-r span{color:var(--chrome)}
+.stb .wy-tip-r.is-on span{color:var(--white);font-weight:700}
+.stb .wy-tip-key{flex:none;width:12px;height:3px}
+/* grid */
+.stb .wy-grid{display:grid;grid-template-columns:22px minmax(120px,170px) repeat(var(--cols),minmax(0,1fr));gap:2px;font-variant-numeric:tabular-nums}
+.stb .wy-st{grid-column:3 / -1;padding:0 0 8px;text-align:center;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--black)}
+.stb .wy-lt{grid-column:1;display:flex;align-items:center;justify-content:center;border-right:2px solid var(--chrome)}
+.stb .wy-lt span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--black);white-space:nowrap}
+.stb .wy-ll{display:none}
+.stb .wy-corner{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:0 8px 10px 0;font-size:11px;line-height:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
+.stb .wy-ch{align-self:end;padding:0 2px 10px;border-bottom:2px solid var(--chrome);text-align:center;font-size:15px;line-height:20px;font-weight:700;color:var(--steel)}
+.stb .wy-ch small{display:block;font-size:11px;line-height:14px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.stb .wy-ch.is-on{border-bottom-color:var(--black);color:var(--black)}
+.stb .wy-rh{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:0 10px 0 10px;color:var(--steel)}
+.stb .wy-rh b{font-size:15px;line-height:20px;font-weight:700}
+.stb .wy-rh small{font-size:12px;line-height:16px;font-weight:600}
+.stb .wy-rh.is-on{color:var(--black)}
+.stb .wy-rh.is-on b{font-weight:800}
+.stb .wy-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:64px;padding:0 4px;background:var(--smoke);color:var(--black);font-size:16px;line-height:20px;font-weight:700;text-align:center;white-space:nowrap}
+.stb .wy-d{font-size:12px;line-height:16px;font-weight:600;color:var(--steel)}
+.stb .wy-cell.is-sel .wy-d{color:var(--chrome);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.stb .wy-cell.is-sel{background:var(--black);color:var(--white);font-weight:800}
+/* compass */
+.stb .wy-compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:". up ." "left mid right" ". down .";gap:12px;max-width:960px;font-variant-numeric:tabular-nums}
+.stb .wy-c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;min-height:168px;padding:16px 18px;background:var(--white);box-shadow:inset 0 0 0 1px var(--steel);color:var(--black);text-align:left;cursor:pointer}
+.stb button.wy-c:hover{background:var(--smoke);box-shadow:inset 0 0 0 2px var(--black)}
+.stb button.wy-c:focus-visible{outline:2px solid var(--black);outline-offset:3px}
+.stb .wy-c-dir{margin-bottom:6px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
+.stb .wy-c-what{font-size:15px;line-height:22px;font-weight:700}
+.stb .wy-c-val{margin-top:4px;font-size:26px;line-height:1.1;font-weight:900;font-style:italic;letter-spacing:-.02em}
+.stb .wy-c-unit{font-size:13px;line-height:18px;font-weight:600;color:var(--chrome)}
+.stb .wy-c-delta{font-size:14px;line-height:20px;font-weight:700}
+.stb .wy-c-note{margin-top:auto;padding-top:6px;font-size:12px;line-height:18px;font-weight:600;color:var(--steel)}
+.stb .wy-c-verdict{margin-top:6px;padding:2px 8px;background:var(--smoke);font-size:12px;line-height:18px;font-weight:700;color:var(--black)}
+.stb .wy-c-verdict.is-over{background:var(--white);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
+.stb .wy-c--mid{background:var(--black);box-shadow:none;color:var(--white);cursor:default}
+.stb .wy-c--mid .wy-c-dir,.stb .wy-c--mid .wy-c-note{color:var(--chrome)}
+.stb .wy-c--mid .wy-c-val{font-size:40px}
+.stb .wy-c--mid .wy-c-verdict{background:var(--white);color:var(--black)}
+.stb .wy-c--mid .wy-c-verdict.is-over{box-shadow:none;color:var(--red)}
+.stb .wy-c--off{justify-content:center;box-shadow:inset 0 0 0 1px var(--chrome);color:var(--steel);font-size:13px;line-height:20px;font-weight:600;cursor:default}
+/* bars */
+.stb .wy-bars{position:relative;display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.stb .wy-brow{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr) 128px;align-items:center;gap:20px;width:100%;padding:12px 0;color:var(--steel);text-align:left;cursor:pointer}
+.stb .wy-brow:hover .wy-track,.stb .wy-brow:focus-visible .wy-track{opacity:1}
+.stb .wy-brow:focus-visible{outline:2px solid var(--black);outline-offset:2px}
+.stb .wy-brow.is-sel{color:var(--black)}
+.stb .wy-brow--head{padding:0;cursor:default}
+.stb .wy-bl{min-width:0}
+.stb .wy-bl b{display:flex;align-items:center;gap:8px;font-size:15px;line-height:22px;font-weight:700;color:inherit}
+.stb .wy-bl small{display:block;font-size:12px;line-height:18px;font-weight:600;color:var(--steel)}
+.stb .wy-yours{padding:0 6px;background:var(--black);color:var(--white);font-size:10px;line-height:18px;font-style:normal;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.stb .wy-track{position:relative;display:flex;gap:2px;height:24px;opacity:.38}
+.stb .wy-brow.is-sel .wy-track{opacity:1}
+.stb .wy-track--head{height:20px;opacity:1}
+.stb .wy-track i{display:block;flex:none;height:100%}
+.stb .wy-seg-p{background:var(--black)}
+.stb .wy-seg-i{background:var(--red)}
+.stb .wy-seg-r{background:var(--chrome)}
+.stb .wy-budget{position:absolute;z-index:1;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
+.stb .wy-budget-tag{position:absolute;z-index:1;pointer-events:none;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--black);white-space:nowrap}
+.stb .wy-bv{text-align:right;font-size:17px;line-height:22px;font-weight:800;color:inherit}
+.stb .wy-bv small{display:block;font-size:12px;line-height:16px;font-weight:600;color:var(--steel)}
+/* curve */
+.stb .wy-curve{position:relative}
+.stb .wy-svg{display:block;width:100%;height:auto;overflow:visible;font-variant-numeric:tabular-nums}
+.stb .wy-ax{font-size:12px;font-weight:600;fill:#6B6E73}
+.stb .wy-ax.is-on{font-weight:800;fill:#000}
+.stb .wy-ax--sm{font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.stb .wy-lab{font-size:12px;font-weight:800;fill:#000;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.stb .wy-lab--big{font-size:15px;font-style:italic;font-weight:900}
+.stb .wy-hit{cursor:crosshair}
+@media (max-width:860px){
+  .stb .wy-brow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";gap:6px 12px}
+  .stb .wy-brow .wy-bl{grid-area:l}.stb .wy-brow .wy-bv{grid-area:v}.stb .wy-brow .wy-track{grid-area:t}
+  .stb .wy-brow--head{grid-template-areas:"t t";padding-top:4px}
+  .stb .wy-brow--head > span{display:none}
+  .stb .wy-bv small{display:inline;margin-left:4px}
+}
+@media (max-width:560px){
+  .stb .wy-full{display:none}.stb .wy-short{display:inline}
+  .stb .wy-tabs{max-width:none}
+  .stb .wy-grid{grid-template-columns:62px repeat(var(--cols),minmax(0,1fr))}
+  .stb .wy-gutter,.stb .wy-lt{display:none}
+  .stb .wy-st{grid-column:2 / -1;font-size:10px;letter-spacing:.04em}
+  .stb .wy-ll{display:block;font-size:9px;line-height:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--black)}
+  .stb .wy-corner{font-size:9px;line-height:12px;letter-spacing:.03em;padding-right:4px}
+  .stb .wy-ch{font-size:13px}.stb .wy-ch small{font-size:9px;letter-spacing:.02em}
+  .stb .wy-rh{padding:0 4px 0 0}.stb .wy-rh b{font-size:13px;line-height:18px}.stb .wy-rh small{font-size:10px;line-height:14px}
+  .stb .wy-cell{height:54px;padding:0 1px;font-size:13px;line-height:16px}
+  .stb .wy-d{font-size:10px;line-height:13px}
+  .stb .wy-cell.is-sel .wy-d{font-size:8px;letter-spacing:.02em}
+  .stb .wy-compass{gap:6px}
+  .stb .wy-c{min-height:0;padding:10px}
+  .stb button.wy-c .wy-c-note{display:none}
+  .stb .wy-c-dir{font-size:9px;line-height:13px;letter-spacing:.03em}
+  .stb .wy-c-what{font-size:12px;line-height:17px}
+  .stb .wy-c-val{font-size:20px}
+  .stb .wy-c--mid .wy-c-val{font-size:24px}
+  .stb .wy-c-unit,.stb .wy-c-delta{font-size:11px;line-height:16px}
+  .stb .wy-c-note{font-size:10px;line-height:14px}
+  .stb .wy-c-verdict{font-size:10px;line-height:14px;padding:2px 5px}
+  .stb .wy-c--off{font-size:11px;line-height:16px}
+  .stb .wy-ax{font-size:11px}
+}
+@media (max-width:374px){
+  .stb .wy-grid{grid-template-columns:50px repeat(var(--cols),minmax(0,1fr))}
+  .stb .wy-cell{font-size:11px;letter-spacing:-.01em}
+  .stb .wy-d{font-size:9px;letter-spacing:-.02em}
+  .stb .wy-ch{font-size:12px}.stb .wy-ch small{display:none}
+  .stb .wy-rh b{font-size:12px}.stb .wy-rh small{font-size:9px}
+}
 /* the tool's style reset makes buttons inherit left alignment; center the segmented choices (loan length, count against income, $/%) and buttons */
 #pg-safe-pricing .stb-seg button,#pg-safe-pricing .stb-btn{text-align:center}
 /* phones: the tool's own phone rules assume wider page margins than the site's, so keep it inside the screen */
