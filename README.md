@@ -1,6 +1,6 @@
 # RoadStar Journal (live version)
 
-roadstarjournal.com: news, reviews and opinion, the Automotive Safe Pricing Tool, weekly polls, sign-ups for updates, and the writer's desk.
+roadstarjournal.com: news, reviews and opinion, the Automotive Safe Pricing Tool, sign-ups for updates, and the writer's desk.
 
 This version is connected for real. Nothing is stored in the visitor's browser and there is no Test version button.
 
@@ -53,14 +53,14 @@ New accounts are **switched off on the site**: the sign-in page has no "Create a
 
 ## Page addresses
 
-Pages have real addresses: `/story/<slug>`, `/news`, `/reviews`, `/opinion`, `/features`, `/polls`, `/tools/safe-pricing`, `/sign-up`, `/staff`, `/desk`. Old `#` links still work and move to the new address. `vercel.json` sends every address that isn't a file to the site.
+Pages have real addresses: `/story/<slug>`, `/news`, `/reviews`, `/opinion`, `/features`, `/tools/safe-pricing`, `/sign-up`, `/staff`, `/desk`. Old `#` links still work and move to the new address. `vercel.json` sends every address that isn't a file to the site.
 
 ## Folder
 
 | Path | What it is |
 | --- | --- |
 | `index.html`, `css/`, `js/` | The site. `js/runtime-live.js` connects it to the server functions |
-| `api/` | Server functions: `db` (stories and profiles), `auth` (sign-in), `me` (who's signed in), `team` (owner's staff access), `upload` (photos), `health` (connection check), `polls` (weekly polls), `subscribe` and `subscribers` (email sign-ups), `feed` and `sitemap`. That's 11; Vercel's free Hobby plan allows 12 per project, so add at most one more before moving to a paid plan. |
+| `api/` | Server functions: `db` (stories and profiles), `auth` (sign-in), `me` (who's signed in), `team` (owner's staff access), `upload` (photos), `health` (connection check), `polls` (weekly polls, switched off for now), `subscribe` and `subscribers` (email sign-ups), `feed` and `sitemap`. That's 11; Vercel's free Hobby plan allows 12 per project, so add at most one more before moving to a paid plan. |
 | `api/_lib/` | Shared server code: database, sign-in checks, access rules, sample stories |
 | `brand/`, `news/`, `photos/` | Logos and the library photos writers can pick in the desk |
 | `parked/meets/` | The Meets section, kept for later; not loaded |
@@ -107,14 +107,16 @@ Then open **Writer's desk, Sign-ups**. It says whether alerts are on and has **S
 
 - **Ten Tenth's and the crossword:** removed from the site on 30 Nov 2026. Old links (`/ten-tenths`, `/crossword`) go to the front page. The old `js/game.js` is no longer used, and you can delete it from GitHub.
 - **The Newsletter page and newsletter builder:** replaced by Sign up for updates. Old links (`/newsletter`, `/newsletter-builder`) go to `/sign-up`.
+- **Weekly polls:** switched off on 30 Nov 2026 until they're reworked. Old links (`/polls`, `/poll/<id>`) go to the front page. See Weekly polls below.
 - **The Sign in button:** hidden until reader accounts are designed. Staff still sign in at `/staff`, or from the © in the footer.
 - **Test stories:** the 13 sample and test stories are deleted once, automatically, after this upload (update `2026-11-30-remove-test-stories` in `api/_lib/updates.js`). Stories written in the desk are not touched.
 
-## Weekly polls
+## Weekly polls (off for now)
+
+Polls were switched off on 30 Nov 2026 until they're reworked. There's no Polls tab, front-page poll box, `/polls` page or desk Polls tab, old poll links go to the front page, `/api/polls` answers "not found", and the sitemap leaves polls out. The switch is `POLLS_ON` in `api/_lib/features.js`, but turning polls back on also needs a new site package with the poll pages put back. The notes below describe how polls work when they're on.
 
 The Polls tab (`/polls`) runs one question a week. Readers pick their choices without an account, lock them in, and then see how many voters picked the exact same set, where their taste lands among everyone who voted, and the full standings. Each poll also has its own page at `/poll/<id>` for sharing, and past polls stay listed with their winners.
 
-- **The first poll**, "Pick the three songs you drive fast to", opens automatically after this upload and closes the following Sunday at 11:59 p.m. Central time.
 - **Make the next one** in the writer's desk, under Polls (editors and the owner). A new poll starts the minute the last one closes. Choose Songs to get the Spotify tools, set how many each voter picks, and paste a list of choices if that's quicker.
 - **Reader suggestions** count from the moment they're made, but other readers only see them once you approve them (Results, then Reader suggestions). You can also add one to the list, merge it with a choice it duplicates, or hide it.
 - **Spotify playlist:** in Results, Copy song list gives the songs ranked by votes. Paste it into a playlist converter such as TuneMyMusic or Soundiiz (text in, Spotify out), or use the Spotify search links. Then paste the playlist's link into the poll (Edit) and readers get a Listen on Spotify button.

@@ -2,7 +2,6 @@
 // db.js runs each update once, in order, and records it at meta/update-<id>.
 // Every step is also safe to repeat, in case two servers start at the same moment.
 import { WELCOME_OLD_LINE, WELCOME_NEW_LINE, NEWS } from './content-2026-11-14.js';
-import { FIRST_POLL_ID, firstPoll } from './poll-first.js';
 
 export const UPDATES = [
   {
@@ -25,14 +24,8 @@ export const UPDATES = [
       }
     },
   },
-  {
-    id: '2026-11-15-first-poll',
-    async run(q) {
-      // The first weekly poll, "Pick the three songs you drive fast to", open from now until Sunday night.
-      await q`insert into rs_docs (path, parent, data) values (${'polls/' + FIRST_POLL_ID}, 'polls', ${JSON.stringify(firstPoll(Date.now()))}::jsonb)
-              on conflict (path) do nothing`;
-    },
-  },
+  // (A '2026-11-15-first-poll' update used to open the first weekly poll here. Polls are off for now,
+  // so it's been taken out.)
   {
     id: '2026-11-30-remove-test-stories',
     async run(q) {

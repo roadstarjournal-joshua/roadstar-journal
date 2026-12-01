@@ -3,7 +3,9 @@
 const $ = id => document.getElementById(id);
 const SECTIONS = { news: 'News', reviews: 'Reviews', opinion: 'Opinion', features: 'Features' };
 const SECTION_DESC = { news: 'Reporting from the car world.', reviews: 'Buyer’s guides, drives and verdicts.', opinion: 'Columns and arguments from our writers.', features: 'Longer stories about the cars and people that matter.' };
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-polls', 'pg-safe-pricing'];
+// Weekly polls are off for now (30 Nov 2026). build5.py sets this from POLLS and leaves the poll code out while it's false.
+const POLLS_ON = false;
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -234,7 +236,7 @@ function renderFront(){
   if (feats.length) { const r = el('section', 'n-row'); r.appendChild(rowHead('Features', '#features')); const g = el('div', 'n-grid3'); feats.forEach(p => g.appendChild(card(p))); r.appendChild(g); c.appendChild(r); }
   const ops = take('opinion', 4);
   if (ops.length) { const r = el('section', 'n-row'); r.appendChild(rowHead('Opinion', '#opinion')); const g = el('div', 'n-opinion'); ops.forEach(p => g.appendChild(opinionItem(p))); r.appendChild(g); c.appendChild(r); }
-  const pb = pollBand(); if (pb) c.appendChild(pb);
+  if (POLLS_ON) { const pb = pollBand(); if (pb) c.appendChild(pb); }
   const revs = take('reviews', 3);
   if (revs.length) { const r = el('section', 'n-row'); r.appendChild(rowHead('Reviews', '#reviews')); const g = el('div', 'n-grid3'); revs.forEach(p => g.appendChild(reviewCard(p))); r.appendChild(g); c.appendChild(r); }
   const more = rest.filter(p => !used.has(p.id)).slice(0, 8);
@@ -317,7 +319,7 @@ RoadStar Journal is the news site of RoadStar Media, made for people who love to
 
 We cover the car world from the driver’s seat: news from manufacturers and motorsport, reviews and buyer’s guides, opinion columns, and longer features about the cars and people that shaped driving.
 
-We also make free things for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, and a [weekly poll](#polls) where you can see how your picks compare with everyone else’s.
+We also make free tools for drivers, starting with the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it.
 
 RoadStar Media is building more for drivers, and the Journal is where it starts. To hear what’s next, [sign up for updates](#sign-up).
 
@@ -361,12 +363,6 @@ Car makes, model names and logos are trademarks of their owners. We use them onl
 ## Tools
 
 The Automotive Safe Pricing Tool gives estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
-
-## Polls
-
-Polls are for fun, and there are no prizes unless we announce otherwise. Each poll allows one vote per person: please don’t use scripts, bots or other tricks to vote more than once. We may remove votes that look automated.
-
-If you add your own suggestion to a poll, you’re letting us show it on RoadStar and include it in the poll’s results and any RoadStar playlist made from them. We check suggestions before other readers see them, and we may edit, merge or leave out any of them. Please don’t suggest anything offensive.
 
 ## Using the site responsibly
 
@@ -416,7 +412,6 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 
 - You don’t need an account to read RoadStar, and we don’t ask readers for their name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
-- Poll votes are anonymous. We store your choices with a scrambled ID from your browser, so each browser votes once.
 - The Automotive Safe Pricing Tool works entirely in your browser. The prices and pay you type into it aren’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
@@ -426,10 +421,6 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 
 - **Technical information.** Like every website, our servers receive your IP address, your browser and device type, the address of the page you asked for and the time. Our hosting provider keeps this in server logs for a limited time, to run the site and protect it from abuse.
 - **No tracking of our own.** We don’t use our own analytics or tracking cookies. The advertising cookies described below are set by Google and other ad companies.
-
-### When you vote in a poll
-
-You don’t need an account to vote. The first time you vote, your browser saves a random voting ID in its local storage. When you lock in your picks, we store them along with a scrambled form of that ID (so the same browser can’t vote twice) and a scrambled form of your network address (to slow down anyone trying to vote many times). We keep only the scrambled forms, which aren’t used to identify you, and we don’t link votes to your name, email or anything else. If you add your own suggestion, we store its text, and it may appear on the site once we’ve checked it.
 
 ### When you email us
 
@@ -448,7 +439,7 @@ Writers and editors have accounts, which RoadStar creates by invitation. For the
 ## Cookies and similar technologies
 
 - **Sign-in cookie:** set only when a staff member signs in, and needed for the writer’s desk.
-- **Browser storage:** used for your poll voting ID and staff draft backups. It stays on your device.
+- **Browser storage:** used for staff draft backups. It stays on your device.
 - **Advertising cookies:** set by Google and other ad companies to show and measure ads. See the next section.
 
 You can block or delete cookies in your browser settings. The site still works for reading if you do, but staff won’t be able to sign in.
@@ -488,7 +479,6 @@ We may also share information if the law requires it, or if it’s needed to pro
 - **Email sign-ups:** until you unsubscribe or ask us to delete your address. If you unsubscribe, we keep a note of that so we don’t email you again, unless you ask us to delete it too.
 - **Staff accounts:** while the account is active. When someone leaves, we remove their access, and delete their account if they ask.
 - **Sign-up alerts:** in our email inbox or Discord channel until we delete them.
-- **Poll votes:** kept with the poll’s results. They’re stored only with the scrambled ID and network address described above.
 
 ## Your choices and rights
 
@@ -601,364 +591,6 @@ function renderInfo(key){
   c.appendChild(art);
 }
 
-// ---------- weekly polls ----------
-// The Polls page (/polls), each poll's own page (/poll/<id>) and the "This week's poll" band on the
-// front page. Readers pick their choices, lock them in, and then see how they compare with everyone
-// who voted: how many picked the exact same set, where their taste lands, and the full standings.
-// Data comes from window.RS_POLLS: api/polls.js on the live site, a stand-in with simulated voters
-// in the test version.
-const POLLS = () => window.RS_POLLS || null;
-let pollCur = null, pollCurLoading = false, pollRenderToken = 0;
-const NUMW = ['', 'one', 'two', 'three', 'four', 'five'];
-const nf = n => Number(n || 0).toLocaleString('en-US');
-function fmtPct(x){ x = Number(x) || 0; return (x > 0 && x < 1 ? x.toFixed(1) : String(Math.round(x))) + '%'; }
-function fmtClose(ms){ const d = new Date(ms); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
-function fmtRange(a, b){
-  const x = new Date(a), y = new Date(b - 60000);
-  const m = d => d.toLocaleDateString('en-US', { month: 'short' });
-  return x.getMonth() === y.getMonth() ? m(x) + ' ' + x.getDate() + '–' + y.getDate() + ', ' + y.getFullYear() : m(x) + ' ' + x.getDate() + ' – ' + m(y) + ' ' + y.getDate() + ', ' + y.getFullYear();
-}
-const reduceMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
-const pickWord = n => (n === 1 ? 'pick' : NUMW[n] || String(n));
-const pollUrl = id => (LIVE_URLS ? location.origin + '/poll/' + encodeURIComponent(id) : location.href.split('#')[0] + '#poll-' + id);
-function choiceText(o){ const t = el('span', 'pl-name'); t.appendChild(el('span', 'pl-nt', o.title)); if (o.artist) t.appendChild(el('span', 'pl-na', o.artist)); return t; }
-function bar(pct, max){ const tr = el('div', 'pl-track'); const i = el('i'); i.dataset.w = Math.max(0, Math.min(100, max ? 100 * pct / max : pct)).toFixed(2) + '%'; tr.appendChild(i); return tr; }
-
-// The sliding bars and the count-up only run right after someone votes.
-function settle(root, animate){
-  const go = () => {
-    root.querySelectorAll('[data-w]').forEach(n => { n.style.width = n.dataset.w; });
-    root.querySelectorAll('[data-h]').forEach(n => { n.style.height = n.dataset.h; });
-  };
-  if (!animate || reduceMotion()) { root.classList.add('pl-still'); go(); return; }
-  requestAnimationFrame(() => requestAnimationFrame(go));
-  const num = root.querySelector('.pl-num[data-to]');
-  if (num) {
-    const to = Number(num.dataset.to), t0 = performance.now(), dur = 1100;
-    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); num.textContent = fmtPct(to * e); if (k < 1) requestAnimationFrame(step); else num.textContent = fmtPct(to); };
-    num.textContent = '0%'; requestAnimationFrame(step);
-  }
-}
-
-// ---------- voting ----------
-function pollForm(d, onDone){
-  const p = d.poll, max = p.pick, songs = p.kind === 'songs';
-  const f = el('form', 'pl-form'); f.noValidate = true;
-  const fs = el('fieldset', 'pl-opts'); fs.appendChild(el('legend', 'pl-sr', 'Pick ' + max));
-  const grid = el('div', 'pl-grid'); fs.appendChild(grid); f.appendChild(fs);
-  const tiles = [];
-  function tile(o, write){
-    const l = el('label', 'pl-opt' + (write ? ' pl-opt--own' : '')); const c = el('input'); c.type = 'checkbox';
-    const tk = el('span', 'pl-tick'); tk.setAttribute('aria-hidden', 'true');
-    const tx = choiceText(o); if (write) tx.appendChild(el('span', 'pl-owntag', 'Your suggestion'));
-    l.append(c, tk, tx);
-    const t = { o, write, l, c }; tiles.push(t);
-    c.onchange = () => { if (write && !c.checked) { l.remove(); tiles.splice(tiles.indexOf(t), 1); } paint(); };
-    return t;
-  }
-  p.options.forEach(o => grid.appendChild(tile(o, false).l));
-  const err = el('p', 'n-join-err'); err.setAttribute('role', 'alert'); err.hidden = true;
-  const fail = m => { err.textContent = m; err.hidden = false; };
-  // a reader's own suggestion
-  if (p.writeins) {
-    const add = el('details', 'pl-add');
-    add.appendChild(el('summary', '', 'Not on the list? Add your own'));
-    const row = el('div', 'pl-add-row');
-    const mk = (lab, ph, id) => { const w = el('div'); const l = el('label', 'n-build-label', lab); l.htmlFor = id; const i = el('input'); i.type = 'text'; i.id = id; i.maxLength = 80; i.placeholder = ph; i.autocomplete = 'off'; w.append(l, i); return [w, i]; };
-    const [tw, ti] = mk(songs ? 'Song' : 'Your choice', songs ? 'For example: Panama' : 'Type your choice', 'pl-w-title');
-    row.appendChild(tw);
-    let ai = null; if (songs) { const [aw, a] = mk('Artist', 'For example: Van Halen', 'pl-w-artist'); ai = a; row.appendChild(aw); }
-    const ab = el('button', 'rs-btn rs-btn--outline', 'Add it'); ab.type = 'button'; row.appendChild(ab);
-    add.appendChild(row);
-    add.appendChild(el('p', 'n-join-note', 'Your suggestion counts as one of your ' + pickWord(max) + '. Other readers see it once we’ve checked it.'));
-    const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-    const doAdd = () => {
-      err.hidden = true;
-      const o = { title: ti.value.replace(/\s+/g, ' ').trim(), artist: ai ? ai.value.replace(/\s+/g, ' ').trim() : '' };
-      if (!o.title) { fail(songs ? 'Type the song’s title.' : 'Type your choice.'); ti.focus(); return; }
-      if (songs && !o.artist) { fail('Add the artist, so we can find the right song.'); ai.focus(); return; }
-      if (tiles.filter(t => t.c.checked).length >= max) { fail('You’ve already picked ' + max + '. Untick one to add your own.'); return; }
-      const same = tiles.find(t => norm(t.o.title) === norm(o.title) && (!songs || norm(t.o.artist).indexOf(norm(o.artist).slice(0, 6)) >= 0));
-      if (same) { if (!same.c.checked) { same.c.checked = true; paint(); } fail('That one’s already on the list, so we ticked it for you.'); ti.value = ''; if (ai) ai.value = ''; return; }
-      const t = tile(o, true); t.c.checked = true; grid.appendChild(t.l); ti.value = ''; if (ai) ai.value = ''; paint();
-      t.l.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
-    };
-    ab.onclick = doAdd;
-    [ti, ai].forEach(i => { if (i) i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doAdd(); } }); });
-    f.appendChild(add);
-  }
-  const hp = el('div', 'n-hp'); hp.setAttribute('aria-hidden', 'true'); const hpi = el('input'); hpi.type = 'text'; hpi.name = 'website'; hpi.tabIndex = -1; hpi.autocomplete = 'off'; hp.appendChild(hpi); f.appendChild(hp);
-  const barEl = el('div', 'pl-bar');
-  const left = el('p', 'pl-left'); left.setAttribute('aria-live', 'polite');
-  const go = el('button', 'rs-btn rs-btn--lg rs-btn--solid', max === 1 ? 'Lock in my pick' : 'Lock in my ' + NUMW[max]); go.type = 'submit';
-  barEl.append(left, go); f.append(barEl, err);
-  f.appendChild(el('p', 'n-join-note pl-fine', 'Votes are anonymous: no account, no email. One vote per browser, and you can’t change it after you lock it in.'));
-  function paint(){
-    const n = tiles.filter(t => t.c.checked).length;
-    tiles.forEach(t => { const off = !t.c.checked && n >= max; t.c.disabled = off; t.l.classList.toggle('on', t.c.checked); t.l.classList.toggle('off', off); });
-    left.textContent = '';
-    if (!n) left.append('Pick ' + (NUMW[max] || max));
-    else { left.append(n + ' of ' + max + ' picked'); if (n === max) left.appendChild(el('span', '', max === 1 ? ' Ready to lock in.' : ' Ready to lock them in.')); }
-    if (n === max) err.hidden = true;
-  }
-  paint();
-  f.onsubmit = async e => {
-    e.preventDefault(); err.hidden = true;
-    const on = tiles.filter(t => t.c.checked);
-    if (on.length !== max) { fail(on.length < max ? 'Pick ' + (max - on.length) + ' more to lock in your ' + pickWord(max) + '.' : 'Pick just ' + max + '.'); return; }
-    go.disabled = true; go.textContent = 'Locking in…';
-    try {
-      const r = await POLLS().vote(p.id, on.filter(t => !t.write).map(t => t.o.id), on.filter(t => t.write).map(t => ({ title: t.o.title, artist: t.o.artist })), hpi.value);
-      onDone(r);
-    } catch (x) {
-      go.disabled = false; go.textContent = max === 1 ? 'Lock in my pick' : 'Lock in my ' + NUMW[max];
-      fail((x && x.message) || 'Your vote didn’t go through. Try again in a moment.');
-    }
-  };
-  return f;
-}
-
-// ---------- results ----------
-const LANES = [
-  [80, 'Leading the pack', p => 'Your picks are more popular than ' + p + '% of voters’ picks. You’re right in the thick of the crowd.'],
-  [60, 'In the slipstream', p => 'Your picks are more popular than ' + p + '% of voters’ picks. Close to the crowd, with a mind of your own.'],
-  [40, 'Mid-pack', () => 'Right in the middle: about as many voters made more popular picks than you as made less popular ones.'],
-  [20, 'Taking the back roads', p => 'Your picks are more original than ' + (100 - p) + '% of voters’ picks.'],
-  [-1, 'Off the map', p => 'Your picks are more original than ' + (100 - p) + '% of voters’ picks. Hardly anyone thinks like you.'],
-];
-function laneOf(pc){ return LANES.find(l => pc >= l[0]); }
-
-function pollResults(d, animate){
-  const p = d.poll, r = d.results, me = r.me, closed = p.state === 'closed', n = p.pick;
-  const w = el('div', 'pl-res');
-  if (me) {
-    const hero = el('section', 'pl-hero');
-    const others = me.same - 1;
-    const set = n === 1 ? 'the same pick' : 'your exact ' + NUMW[n];
-    if (others < 1) {
-      hero.appendChild(el('span', 'pl-num pl-num--words', 'Only you'));
-      const t = el('div', 'pl-herotext');
-      t.appendChild(el('p', 'h2', (closed ? 'picked ' : 'have picked ') + (n === 1 ? 'that one' : 'this exact ' + NUMW[n]) + (closed ? '.' : ' so far.')));
-      t.appendChild(el('p', 'muted', r.total <= 1 ? (closed ? 'You were the only voter.' : 'You’re the first to vote. Check back to see who picks the same.') : closed ? 'Out of ' + nf(r.total) + ' voters, nobody else made the same ' + (n === 1 ? 'pick.' : 'picks.') : 'Out of ' + nf(r.total) + ' voters. An original, or a trendsetter? Check back before the poll closes.'));
-      hero.appendChild(t);
-    } else {
-      const num = el('span', 'pl-num', fmtPct(me.samePct)); num.dataset.to = me.samePct; hero.appendChild(num);
-      const t = el('div', 'pl-herotext');
-      t.appendChild(el('p', 'h2', 'of voters picked ' + set + '.'));
-      t.appendChild(el('p', 'muted', 'That’s ' + nf(others) + ' other ' + (others === 1 ? 'driver' : 'drivers') + ' out of ' + nf(r.total) + '. You were voter No. ' + nf(me.voterNo) + '.'));
-      hero.appendChild(t);
-    }
-    w.appendChild(hero);
-  }
-  const cols = el('div', 'pl-cols');
-  const lcol = el('div'), rcol = el('div');
-  if (me) {
-    const s = el('section', 'pl-sec');
-    s.appendChild(el('h3', 'h3', n === 1 ? 'Your pick' : 'Your ' + NUMW[n]));
-    const ul = el('ul', 'pl-picks');
-    me.picks.forEach(x => {
-      const li = el('li'); li.appendChild(choiceText(x));
-      if (x.status === 'pending' || x.status === 'hidden') {
-        li.appendChild(el('p', 'pl-ps', 'Your suggestion. ' + (x.status === 'pending' ? 'It joins the standings once we’ve checked it.' : '') + (x.count > 1 ? ' ' + nf(x.count - 1) + ' other ' + (x.count - 1 === 1 ? 'voter' : 'voters') + ' suggested it too.' : '')));
-      } else {
-        li.appendChild(bar(x.pct));
-        const ps = el('p', 'pl-ps'); const b = el('b', '', fmtPct(x.pct)); ps.append(b, ' of voters picked it');
-        if (x.status === 'approved' || x.status === 'promoted') ps.append(', and it started as a reader suggestion');
-        ps.append('.'); li.appendChild(ps);
-      }
-      ul.appendChild(li);
-    });
-    s.appendChild(ul); lcol.appendChild(s);
-    // where you land
-    const l = el('section', 'pl-sec pl-land');
-    l.appendChild(el('h3', 'h3', 'Where you land'));
-    if (r.total < 5) l.appendChild(el('p', 'pl-ps', (r.total <= 1 ? 'You’re the first voter.' : 'You’re one of the first ' + nf(r.total) + ' voters.') + ' Once more people vote, you’ll see where your picks land among everyone’s.'));
-    else {
-      const lane = laneOf(me.percentile);
-      l.appendChild(el('p', 'pl-lane', lane[1]));
-      l.appendChild(el('p', 'pl-ps', lane[2](me.percentile)));
-      l.appendChild(strip(r.hist, me.bin, 'How popular each voter’s picks were, from most original on the left to most popular on the right. You’re marked in red.'));
-    }
-    lcol.appendChild(l);
-  } else if (r.total >= 5) {
-    const l = el('section', 'pl-sec pl-land');
-    l.appendChild(el('h3', 'h3', 'How voters spread out'));
-    l.appendChild(el('p', 'pl-ps', 'Each bar is a group of voters, from the most original picks on the left to the most popular on the right.'));
-    l.appendChild(strip(r.hist, -1, 'How popular each voter’s picks were, from most original on the left to most popular on the right.'));
-    lcol.appendChild(l);
-  }
-  // standings
-  const st = el('section', 'pl-sec');
-  st.appendChild(el('h3', 'h3', closed ? 'Final standings' : 'The standings'));
-  st.appendChild(el('p', 'caption muted pl-cap', 'Share of ' + nf(r.total) + ' voters who picked each one' + (closed ? '.' : ', so far.')));
-  const ol = el('ol', 'pl-tower'); const top = Math.max(1, ...r.standings.map(x => x.pct));
-  const LIMIT = 10; const rows = r.standings;
-  rows.forEach((x, i) => {
-    const li = el('li', x.mine ? 'mine' : ''); if (i >= LIMIT) li.hidden = true;
-    li.appendChild(el('span', 'pl-pos', 'P' + x.rank));
-    const nm = choiceText(x);
-    if (x.mine) nm.firstChild.appendChild(el('span', 'pl-tag', n === 1 ? 'Your pick' : 'Yours'));
-    if (x.writein) nm.firstChild.appendChild(el('span', 'pl-tag pl-tag--reader', 'Reader pick'));
-    li.appendChild(nm);
-    li.appendChild(el('span', 'pl-pc', fmtPct(x.pct)));
-    li.appendChild(bar(x.pct, top));
-    ol.appendChild(li);
-  });
-  st.appendChild(ol);
-  if (rows.length > LIMIT) {
-    const more = el('button', 'rs-btn rs-btn--sm rs-btn--outline pl-more', 'Show all ' + rows.length); more.type = 'button';
-    more.onclick = () => { ol.querySelectorAll('li[hidden]').forEach(li => { li.hidden = false; li.querySelectorAll('[data-w]').forEach(n => { n.style.width = n.dataset.w; }); }); more.remove(); };
-    st.appendChild(more);
-  }
-  if (r.waiting) st.appendChild(el('p', 'pl-ps pl-wait', nf(r.waiting) + ' more reader ' + (r.waiting === 1 ? 'suggestion is' : 'suggestions are') + ' waiting to be checked.'));
-  rcol.appendChild(st);
-  cols.append(lcol, rcol); if (!lcol.childNodes.length) cols.classList.add('pl-cols--one');
-  w.appendChild(cols);
-  // share, playlist
-  const acts = el('div', 'pl-acts');
-  const sh = el('button', 'rs-btn rs-btn--solid', me ? 'Share your result' : 'Share this poll'); sh.type = 'button';
-  const shNote = el('span', 'pl-note'); shNote.setAttribute('role', 'status');
-  sh.onclick = async () => {
-    const text = me ? (me.same > 1 ? fmtPct(me.samePct) + ' of RoadStar voters picked ' + (n === 1 ? 'the same as me' : 'my exact ' + NUMW[n]) + '. ' : 'Nobody else on RoadStar picked ' + (n === 1 ? 'what I picked' : 'my exact ' + NUMW[n]) + '. ') + p.title + ': what are yours?' : p.title + ', on RoadStar.';
-    const url = pollUrl(p.id);
-    try { if (navigator.share) { await navigator.share({ title: p.title, text, url }); return; } } catch (x) { if (x && x.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(text + ' ' + url); shNote.textContent = 'Copied. Paste it anywhere.'; } catch (x) { shNote.textContent = url; }
-  };
-  acts.append(sh);
-  if (p.kind === 'songs') {
-    if (p.playlistUrl) { const a = el('a', 'rs-btn rs-btn--outline', 'Listen to the playlist on Spotify'); a.href = p.playlistUrl; a.target = '_blank'; a.rel = 'noopener'; acts.appendChild(a); }
-    else if (!closed) acts.appendChild(el('p', 'pl-note', 'When the poll closes, the top picks become a RoadStar playlist on Spotify.'));
-  }
-  acts.appendChild(shNote);
-  w.appendChild(acts);
-  return w;
-}
-function strip(bins, mine, label){
-  const box = el('div', 'pl-stripbox');
-  const s = el('div', 'pl-strip'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label);
-  const mx = Math.max(1, ...bins);
-  bins.forEach((v, i) => { const b = el('span', i === mine ? 'me' : ''); b.dataset.h = Math.max(v ? 4 : 0, 100 * v / mx).toFixed(1) + '%'; s.appendChild(b); });
-  if (mine >= 0) { const y = el('span', 'pl-you'); y.style.left = (100 * (mine + 0.5) / bins.length).toFixed(2) + '%'; y.appendChild(el('b', '', 'You')); s.appendChild(y); }
-  box.appendChild(s);
-  const ax = el('div', 'pl-axis'); ax.append(el('span', '', 'More original'), el('span', '', 'More popular')); box.appendChild(ax);
-  return box;
-}
-
-// ---------- one poll, in either state ----------
-function pollNode(d, opts){
-  opts = opts || {};
-  const a = el('article', 'pl');
-  const p = d && d.poll;
-  if (!p) {
-    a.appendChild(el('h2', 'h1', 'The next poll is on its way'));
-    a.appendChild(el('p', 'body-l pl-dek', d && d.nextOpens ? 'It opens ' + fmtClose(d.nextOpens) + '.' : 'A new poll opens every week. Check back soon.'));
-    return a;
-  }
-  const meta = el('div', 'pl-meta');
-  meta.appendChild(el('span', 'label', p.state === 'closed' ? 'Final results' : opts.single ? 'Weekly poll' : 'This week’s poll'));
-  meta.appendChild(el('span', 'label muted', fmtRange(p.opens, p.closes)));
-  a.appendChild(meta);
-  a.appendChild(el('h2', 'd-l pl-q', p.title));
-  if (p.dek && !d.results) a.appendChild(el('p', 'body-l pl-dek', p.dek));
-  const status = el('p', 'pl-count');
-  const b = el('b', '', nf(d.total));
-  if (p.state === 'open' && !d.voted) {
-    if (!d.total) status.append('Nobody has voted yet, so you could be first. Results unlock after you vote. Closes ' + fmtClose(p.closes) + '.');
-    else status.append(b, (d.total === 1 ? ' driver has' : ' drivers have') + ' voted. Results unlock after you vote. Closes ' + fmtClose(p.closes) + '.');
-    a.appendChild(status);
-    if (opts.notice) a.appendChild(el('p', 'pl-notice', opts.notice));
-    a.appendChild(pollForm(d, r => {
-      if (pollCur && pollCur.poll && pollCur.poll.id === p.id) pollCur = r;
-      const fresh = pollNode(r, Object.assign({}, opts, { animate: !!r.justVoted, notice: r.already ? 'You’d already voted in this poll, so here are your results.' : r.closedNow ? 'This poll closed before your vote went in. Here are the final results.' : '' }));
-      a.replaceWith(fresh);
-      fresh.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
-    }));
-    return a;
-  }
-  status.append(b, p.state === 'closed' ? (d.total === 1 ? ' driver voted.' : ' drivers voted.') + ' This poll closed ' + new Date(p.closes - 60000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '.' : (d.total === 1 ? ' driver has' : ' drivers have') + ' voted so far. Results update as more votes come in. Closes ' + fmtClose(p.closes) + '.');
-  a.appendChild(status);
-  if (opts.notice) a.appendChild(el('p', 'pl-notice', opts.notice));
-  if (d.results) { const res = pollResults(d, opts.animate); a.appendChild(res); settle(res, opts.animate); }
-  return a;
-}
-
-function pollError(e){ const d = el('div', 'n-empty'); d.appendChild(el('h2', 'h2', e && e.status === 404 ? 'Poll not found' : 'The poll couldn’t be loaded')); d.appendChild(el('p', '', e && e.status === 404 ? 'It may have been removed, or it hasn’t opened yet.' : 'Try again in a minute.')); d.appendChild(link('#polls', 'rs-btn rs-btn--solid', 'Go to Polls')); return d; }
-
-function renderPolls(id){
-  const pg = $('pg-polls'); pg.textContent = ''; document.title = 'Polls · RoadStar';
-  const c = el('div', 'n-container'); pg.appendChild(c);
-  if (!POLLS()) { const e = el('div', 'n-empty'); e.appendChild(el('h2', 'h2', 'The poll didn’t load')); e.appendChild(el('p', '', 'Reload the page to try again. If it still doesn’t show, clear this site’s cached files and reload.')); c.appendChild(e); return; }
-  if (!id) {
-    const h = el('div', 'n-section-head pl-head'); h.appendChild(el('h1', 'd-l', 'Polls'));
-    h.appendChild(el('p', 'body-l', 'A new question about cars every week. Vote, then see where you land among everyone who voted.'));
-    c.appendChild(h);
-  } else { const k = el('div', 'pl-crumb'); k.appendChild(link('#polls', '', 'Polls')); c.appendChild(k); }
-  if (POLLS().simulated) c.appendChild(el('p', 'caption muted pl-sim', 'Test version: the other voters are simulated, and your vote is saved in this browser only.'));
-  if (isEditor()) { const m = el('p', 'caption pl-manage'); m.appendChild(link('#desk-polls', '', 'Manage polls in the writer’s desk')); c.appendChild(m); }
-  const slot = el('div', 'pl-slot'); slot.appendChild(el('p', 'n-empty', 'Loading the poll…')); c.appendChild(slot);
-  const arch = el('section', 'n-row pl-arch'); c.appendChild(arch);
-  const token = ++pollRenderToken;
-  (id ? POLLS().get(id) : POLLS().current()).then(d => {
-    if (token !== pollRenderToken) return;
-    if (!id) pollCur = d;
-    slot.textContent = ''; slot.appendChild(pollNode(d, { single: !!id }));
-    if (d.poll) document.title = d.poll.title + ' · RoadStar';
-    paintArchive(arch, d.poll && d.poll.id, token);
-  }).catch(e => { if (token !== pollRenderToken) return; slot.textContent = ''; slot.appendChild(pollError(e)); paintArchive(arch, id, token); });
-}
-function paintArchive(box, shownId, token){
-  POLLS().list().then(j => {
-    if (token !== pollRenderToken) return;
-    const rows = (j.polls || []).filter(x => x.id !== shownId);
-    if (!rows.length) return;
-    box.appendChild(rowHead(rows.some(x => x.state === 'open') ? 'More polls' : 'Past polls'));
-    rows.forEach(x => {
-      const a = link('#poll-' + x.id, 'pl-past');
-      a.appendChild(el('span', 'label muted', fmtRange(x.opens, x.closes)));
-      const t = el('div'); t.appendChild(el('h3', 'hl', x.title));
-      if (x.state === 'open') t.appendChild(el('p', '', 'Open now. Closes ' + fmtClose(x.closes) + '.'));
-      else if (x.top && x.top.length) t.appendChild(el('p', '', 'Winner: ' + x.top[0].title + (x.top[0].artist ? ' by ' + x.top[0].artist : '') + ', picked by ' + fmtPct(x.top[0].pct) + ' of voters.'));
-      a.appendChild(t);
-      a.appendChild(el('span', 'pl-pv', nf(x.total) + (x.total === 1 ? ' vote' : ' votes')));
-      box.appendChild(a);
-    });
-  }).catch(() => {});
-}
-
-// ---------- front page band ----------
-function loadPollCur(){
-  if (pollCur || pollCurLoading || !POLLS()) return;
-  pollCurLoading = true;
-  POLLS().current().then(d => { pollCur = d; pollCurLoading = false; if (current === 'front') renderFront(); }).catch(() => { pollCurLoading = false; });
-}
-function pollBand(){
-  if (!pollCur) { loadPollCur(); return null; }
-  const d = pollCur, p = d.poll; if (!p) return null;
-  const band = el('section', 'pl-band'); band.setAttribute('aria-label', 'Weekly poll');
-  const l = el('div');
-  l.appendChild(el('span', 'label muted', p.state === 'closed' ? 'Poll results' : 'This week’s poll'));
-  l.appendChild(el('h2', 'h1', p.title));
-  const me = d.results && d.results.me;
-  if (p.state === 'open' && !d.voted) l.appendChild(el('p', '', (d.total ? nf(d.total) + (d.total === 1 ? ' driver has' : ' drivers have') + ' voted.' : 'Be the first to vote.') + ' Pick yours, then see where you land.'));
-  else if (me) l.appendChild(el('p', '', me.same > 1 ? fmtPct(me.samePct) + ' of voters picked ' + (p.pick === 1 ? 'the same as you.' : 'your exact ' + NUMW[p.pick] + '.') : 'Nobody else has picked ' + (p.pick === 1 ? 'the same as you' : 'your exact ' + NUMW[p.pick]) + (p.state === 'closed' ? '.' : ' yet.')));
-  else l.appendChild(el('p', '', nf(d.total) + (d.total === 1 ? ' driver' : ' drivers') + ' voted. See how it finished.'));
-  l.appendChild(link('#polls', 'rs-btn rs-btn--lg rs-btn--solid', p.state === 'open' && !d.voted ? 'Cast your vote' : me ? 'See where you land' : 'See the results'));
-  band.appendChild(l);
-  const r = el('div', 'pl-band-r');
-  if (me) {
-    r.appendChild(el('p', 'label muted', p.pick === 1 ? 'Your pick' : 'Your ' + NUMW[p.pick]));
-    const ul = el('ul', 'pl-band-list'); me.picks.forEach(x => { const li = el('li'); li.appendChild(choiceText(x)); ul.appendChild(li); }); r.appendChild(ul);
-  } else if (d.results) {
-    r.appendChild(el('p', 'label muted', 'Top ' + Math.min(3, d.results.standings.length)));
-    const ul = el('ul', 'pl-band-list'); d.results.standings.slice(0, 3).forEach(x => { const li = el('li'); li.appendChild(el('span', 'pl-pos', 'P' + x.rank)); li.appendChild(choiceText(x)); ul.appendChild(li); }); r.appendChild(ul);
-  } else {
-    r.appendChild(el('p', 'label muted', 'Pick ' + NUMW[p.pick] + ' of ' + p.options.length));
-    const ul = el('ul', 'pl-band-list'); p.options.slice(0, 5).forEach(x => { const li = el('li'); li.appendChild(choiceText(x)); ul.appendChild(li); }); r.appendChild(ul);
-    if (p.options.length > 5) r.appendChild(el('p', 'caption muted', 'and ' + (p.options.length - 5) + ' more' + (p.writeins ? ', or add your own' : '')));
-  }
-  band.appendChild(r);
-  return band;
-}
 
 
 // ---------- tools ----------
@@ -1089,7 +721,7 @@ function staffChanged(){ if (!bootDone || !isStaff()) return; if (isEditor()) Ob
 // ---------- routing ----------
 function cmsRoute(h){
   if (h === 'staff') { current = 'staff'; show('pg-desk'); renderStaff(); return true; }
-  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; pdEl = null; signupsEl = null; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } show('pg-desk'); renderDesk(); return true; }
+  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; if (POLLS_ON) pdEl = null; signupsEl = null; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } show('pg-desk'); renderDesk(); return true; }
   if (h === 'write') { current = 'write'; show('pg-write'); renderChooser(); return true; }
   if (h.indexOf('new-') === 0) { current = 'new:' + h.slice(4); show('pg-write'); createStory(h.slice(4)); return true; }
   if (h.indexOf('edit-post-') === 0) { current = 'editpost:' + h.slice(10); show('pg-write'); openFromPost(h.slice(10)); return true; }
@@ -1358,8 +990,8 @@ function renderDesk(){
     tabs = [['review', 'Needs review', all.filter(s => s.status === 'review'), 'Nothing is waiting for review.'],
       ['drafts', 'Drafts', all.filter(s => s.status === 'draft' || s.status === 'changes'), 'No drafts. Start a new story.'],
       ['scheduled', 'Scheduled', ps.filter(p => p.published > now), 'Nothing is scheduled.'],
-      ['published', 'Published', ps.filter(p => !(p.published > now)), 'Nothing published yet.'],
-      ['polls', 'Polls', null]];
+      ['published', 'Published', ps.filter(p => !(p.published > now)), 'Nothing published yet.']];
+    if (POLLS_ON) tabs.push(['polls', 'Polls', null]);
     if (me.role === 'owner') tabs.push(['signups', 'Sign-ups', null]);
     tabs.push(['team', 'Team', null]);
   } else {
@@ -1374,7 +1006,7 @@ function renderDesk(){
   c.appendChild(tb);
   const tab = tabs.find(t => t[0] === deskTab);
   if (deskTab === 'team') { c.appendChild(teamNode()); return; }
-  if (deskTab === 'polls') { if (!pdEl) pdEl = pollsDeskNode(); c.appendChild(pdEl); return; }
+  if (POLLS_ON && deskTab === 'polls') { if (!pdEl) pdEl = pollsDeskNode(); c.appendChild(pdEl); return; }
   if (deskTab === 'signups') { if (!signupsEl) signupsEl = LIVE ? liveSignupsNode() : testSignupsNode(); c.appendChild(signupsEl); return; }
   const list = tab[2];
   if (!list.length) { const e = el('div', 'n-empty'); e.appendChild(el('p', '', tab[3])); if (deskTab === 'mine' || deskTab === 'drafts') e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story')); c.appendChild(e); return; }
@@ -2180,219 +1812,6 @@ function makeEditor(pg, s0){
 
 window.CMS = { start, route: cmsRoute, rerender: cmsRerender, leaving, staffChanged, storyTools };
 
-// ---------- writer's desk: polls ----------
-// Editors and the owner make the weekly poll, check reader suggestions and export the results:
-// a ranked song list for a Spotify playlist, Spotify search links, or a CSV.
-let pdEl = null;
-const PD_STATE = { draft: 'Draft', scheduled: 'Scheduled', open: 'Open now', closed: 'Closed' };
-const PD_WI = { pending: 'Not checked', approved: 'Approved', hidden: 'Hidden', merged: 'Merged', promoted: 'Added to the list' };
-function pdRefresh(){ pdEl = null; if (current === 'desk') renderDesk(); }
-async function pdCopy(text){
-  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
-  const t = el('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select();
-  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return ok;
-}
-const pdZ = n => String(n).padStart(2, '0');
-function pdLocal(ms){ const d = new Date(ms); return d.getFullYear() + '-' + pdZ(d.getMonth() + 1) + '-' + pdZ(d.getDate()) + 'T' + pdZ(d.getHours()) + ':' + pdZ(d.getMinutes()); }
-function pdParse(v){ const t = new Date(v).getTime(); return isNaN(t) ? 0 : t; }
-// A new poll starts the minute the last one closes (Monday 00:00 after a Sunday 11:59 p.m. close),
-// or now if nothing is scheduled; it runs to Sunday night.
-function pdDefaultDates(polls){
-  const now = Date.now();
-  const last = Math.max(0, ...(polls || []).filter(x => x.poll.status !== 'draft').map(x => x.poll.closes));
-  if (last > now) { const o = last + 60000; return [o, o + 7 * 864e5 - 60000]; }
-  const o = new Date(); o.setSeconds(0, 0);
-  const c = new Date(o); c.setHours(23, 59, 0, 0); let add = (7 - c.getDay()) % 7; if (add < 3) add += 7; c.setDate(c.getDate() + add);
-  return [o.getTime(), c.getTime()];
-}
-let pdPolls = [];
-
-function pollsDeskNode(){
-  const P = window.RS_POLLS; const w = el('div', 'pd');
-  if (!P || !P.admin) { w.appendChild(el('p', 'n-empty', 'Polls didn’t load. Reload the page to try again.')); return w; }
-  const top = el('div', 'pd-top');
-  top.appendChild(el('p', '', 'Run one poll a week. Readers vote without an account, then see how their picks compare with everyone else’s. Suggestions readers add stay private until you approve them here.'));
-  top.appendChild(btn('New poll', 'rs-btn rs-btn--solid', () => pollEditModal(null)));
-  w.appendChild(top);
-  const holder = el('div'); holder.appendChild(el('p', 'n-empty', 'Loading polls…')); w.appendChild(holder);
-  P.admin.list().then(j => {
-    holder.textContent = ''; pdPolls = j.polls || [];
-    if (!pdPolls.length) { holder.appendChild(el('p', 'n-empty', 'No polls yet. Make the first one.')); return; }
-    holder.appendChild(table(['Poll', 'Status', 'Dates', 'Votes', ''], pdPolls.map(x => {
-      const tr = el('tr'); const td = el('td');
-      td.appendChild(el('div', 'hl', x.poll.title));
-      td.appendChild(el('div', 'caption muted', (x.poll.kind === 'songs' ? 'Songs' : 'General') + ', pick ' + x.poll.pick + ' of ' + x.poll.options.length)); tr.appendChild(td);
-      const st = el('td'); st.appendChild(el('span', 'rs-pill pd-st' + (x.state === 'open' ? ' st-review' : ''), PD_STATE[x.state] || x.state)); tr.appendChild(st);
-      tr.appendChild(el('td', '', fmtRange(x.poll.opens, x.poll.closes)));
-      tr.appendChild(el('td', '', nf(x.total)));
-      const a = el('td', 'acts');
-      a.appendChild(btn('Edit', null, () => pollEditModal(x)));
-      a.appendChild(btn('Results', null, () => pollResultsModal(x.id)));
-      if (x.state === 'open' || x.state === 'closed') a.appendChild(link('#poll-' + x.id, 'rs-btn rs-btn--sm rs-btn--ghost', 'View'));
-      tr.appendChild(a); return tr;
-    })));
-  }).catch(e => { holder.textContent = ''; holder.appendChild(el('p', 'n-empty', 'Polls couldn’t be loaded: ' + (e.message || e))); });
-  return w;
-}
-
-function pollEditModal(x){
-  const P = window.RS_POLLS, prev = x ? x.poll : null, id = x ? x.id : null;
-  const m = modal(prev ? 'Edit poll' : 'New poll', true);
-  const [dOpen, dClose] = prev ? [prev.opens, prev.closes] : pdDefaultDates(pdPolls);
-  if (x && x.total) m.body.appendChild(el('p', 'card-note', 'This poll has ' + nf(x.total) + (x.total === 1 ? ' vote' : ' votes') + '. You can fix wording and dates. Removing a choice drops it from the results, and the type and number of picks can’t change.'));
-  const fQ = inp(prev ? prev.title : '', 'For example: Pick the three songs you drive fast to'); fQ.maxLength = 140;
-  m.body.appendChild(field('Question', fQ, 'Readers see this as the headline. Say what to pick and how many.'));
-  const fD = ta(prev ? prev.dek : '', 'One or two sentences to set the scene.', 2); fD.maxLength = 300;
-  m.body.appendChild(field('Intro', fD));
-  const two = el('div', 'pd-two');
-  const fK = sel([['songs', 'Songs (with Spotify playlist tools)'], ['general', 'Anything else']], prev ? prev.kind : 'songs');
-  const fN = sel([1, 2, 3, 4, 5].map(n => [n, n === 1 ? 'Pick 1' : 'Pick ' + n]), prev ? prev.pick : 3);
-  two.append(field('Type', fK), field('How many each voter picks', fN)); m.body.appendChild(two);
-  // choices
-  let rows = prev ? prev.options.map(o => ({ id: o.id, title: o.title, artist: o.artist || '' })) : [{ title: '', artist: '' }, { title: '', artist: '' }, { title: '', artist: '' }, { title: '', artist: '' }];
-  const cf = el('div', 'field'); cf.appendChild(el('label', '', 'Choices'));
-  const list = el('div', 'pd-rows'); cf.appendChild(list);
-  function paintRows(){
-    const songs = fK.value === 'songs'; list.textContent = '';
-    rows.forEach((r, i) => {
-      const w = el('div', 'pd-row' + (songs ? '' : ' pd-row--general')); w.appendChild(el('b', '', String(i + 1)));
-      const t = inp(r.title, songs ? 'Song' : 'Choice'); t.maxLength = 80; t.setAttribute('aria-label', 'Choice ' + (i + 1) + (songs ? ' song' : '')); t.oninput = () => { r.title = t.value; }; w.appendChild(t);
-      if (songs) { const a = inp(r.artist, 'Artist'); a.maxLength = 80; a.setAttribute('aria-label', 'Choice ' + (i + 1) + ' artist'); a.oninput = () => { r.artist = a.value; }; w.appendChild(a); }
-      w.appendChild(btn('Remove', 'rs-btn rs-btn--sm rs-btn--ghost', () => { rows.splice(i, 1); paintRows(); }));
-      list.appendChild(w);
-    });
-  }
-  paintRows(); fK.onchange = paintRows;
-  const ra = el('div', 'pd-acts');
-  ra.appendChild(btn('Add a choice', 'rs-btn rs-btn--sm rs-btn--outline', () => { rows.push({ title: '', artist: '' }); paintRows(); const ins = list.querySelectorAll('.pd-row'); const last = ins[ins.length - 1]; if (last) last.querySelector('input').focus(); }));
-  const paste = el('div', 'pd-paste'); paste.hidden = true;
-  const pt = ta('', 'One per line. For songs: Title - Artist', 6); pt.setAttribute('aria-label', 'Paste a list of choices');
-  paste.appendChild(pt);
-  paste.appendChild(btn('Add these', 'rs-btn rs-btn--sm rs-btn--solid', () => {
-    const songs = fK.value === 'songs';
-    const got = pt.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      if (!songs) return { title: l, artist: '' };
-      const mm = l.match(/^(.*?)\s+(?:[-–—]|by)\s+(.*)$/i); return mm ? { title: mm[1].trim(), artist: mm[2].trim() } : { title: l, artist: '' };
-    });
-    rows = rows.filter(r => r.title.trim() || r.artist.trim()).concat(got); pt.value = ''; paste.hidden = true; paintRows();
-  }));
-  ra.appendChild(btn('Paste a list', 'rs-btn rs-btn--sm rs-btn--ghost', () => { paste.hidden = !paste.hidden; if (!paste.hidden) pt.focus(); }));
-  cf.appendChild(ra); cf.appendChild(paste); m.body.appendChild(cf);
-  const wl = el('label', 'pd-check'); const fW = el('input'); fW.type = 'checkbox'; fW.checked = prev ? prev.writeins !== false : true;
-  wl.append(fW, el('span', '', 'Let readers add their own. Their suggestions count right away, but other readers only see them after you approve them.')); m.body.appendChild(wl);
-  const dates = el('div', 'pd-two');
-  const fO = inp(pdLocal(dOpen), '', 'datetime-local'), fC = inp(pdLocal(dClose), '', 'datetime-local');
-  dates.append(field('Opens', fO, TZ ? 'Your time: ' + TZ.replace(/_/g, ' ') : ''), field('Closes', fC)); m.body.appendChild(dates);
-  const fS = sel([['ready', 'Ready: opens at the start time'], ['draft', 'Draft: hidden from readers']], prev ? prev.status : 'ready');
-  m.body.appendChild(field('Status', fS));
-  const fP = inp(prev ? prev.playlistUrl : '', 'https://open.spotify.com/playlist/…'); const pf = field('Spotify playlist link', fP, 'After the poll closes, make the playlist from the results (Results, then Copy song list) and paste its link here. Readers then get a Listen on Spotify button.');
-  m.body.appendChild(pf);
-  const paintKind = () => { pf.hidden = fK.value !== 'songs'; }; paintKind(); fK.addEventListener('change', paintKind);
-  m.foot.appendChild(btn('Cancel', 'rs-btn rs-btn--ghost', m.close));
-  if (id) m.foot.appendChild(btn('Delete', 'rs-btn rs-btn--outline', () => confirmModal('Delete this poll', '“' + prev.title + '” and its ' + nf(x.total) + (x.total === 1 ? ' vote' : ' votes') + ' will be removed for good.', 'Delete for good', async () => {
-    try { await P.admin.remove(id); m.close(); toast('Poll deleted.'); pdRefresh(); } catch (e) { toast('That didn’t delete: ' + (e.message || e)); }
-  })));
-  const save = btn('Save poll', 'rs-btn rs-btn--solid', async () => {
-    m.msg.textContent = '';
-    const poll = { title: fQ.value, dek: fD.value, kind: fK.value, pick: Number(fN.value), writeins: fW.checked, opens: pdParse(fO.value), closes: pdParse(fC.value), status: fS.value, playlistUrl: fP.value.trim(),
-      options: rows.filter(r => r.title.trim()).map(r => ({ id: r.id, title: r.title, artist: fK.value === 'songs' ? r.artist : '' })) };
-    if (fK.value === 'songs') { const miss = rows.find(r => r.title.trim() && !r.artist.trim()); if (miss) { m.msg.textContent = 'Add the artist for “' + miss.title.trim() + '”.'; return; } }
-    save.disabled = true; save.textContent = 'Saving…';
-    try { await P.admin.save(id, poll); m.close(); toast(fS.value === 'draft' ? 'Poll saved as a draft.' : 'Poll saved.'); pdRefresh(); }
-    catch (e) { m.msg.textContent = (e && e.message) || 'That didn’t save. Try again.'; save.disabled = false; save.textContent = 'Save poll'; }
-  });
-  m.foot.appendChild(save);
-}
-
-function pollResultsModal(id){
-  const P = window.RS_POLLS;
-  const m = modal('Poll results', true);
-  m.body.appendChild(el('p', 'n-empty', 'Loading results…'));
-  let topN = 20;
-  const act = async (key, action, into) => {
-    m.msg.textContent = '';
-    try { paint(await P.admin.writein(id, key, action, into)); pdRefresh(); } catch (e) { m.msg.textContent = (e && e.message) || 'That didn’t save.'; }
-  };
-  function paint(a){
-    m.body.textContent = '';
-    const p = a.poll, r = a.results, songs = p.kind === 'songs';
-    m.body.appendChild(el('h3', 'h3', p.title));
-    const sum = el('div', 'pd-sum');
-    const b = el('span'); b.appendChild(el('b', '', nf(r.total))); b.append(r.total === 1 ? ' vote' : ' votes'); sum.appendChild(b);
-    sum.appendChild(el('span', '', PD_STATE[a.state] + ', ' + (a.state === 'closed' ? 'closed ' : 'closes ') + fmtClose(p.closes)));
-    m.body.appendChild(sum);
-    // standings
-    const s1 = el('section', 'pd-sec'); s1.appendChild(el('h3', 'h3', 'Standings'));
-    const shown = r.standings.filter(x => x.status === 'list' || x.status === 'approved' || x.status === 'promoted');
-    s1.appendChild(table(['', songs ? 'Song' : 'Choice', 'Votes', 'Share'], shown.map(x => {
-      const tr = el('tr'); tr.appendChild(el('td', '', 'P' + x.rank));
-      const td = el('td'); td.appendChild(el('div', 'hl', x.title)); if (x.artist || x.writein) td.appendChild(el('div', 'caption muted', [x.artist, x.writein ? 'Reader suggestion' : ''].filter(Boolean).join(', '))); tr.appendChild(td);
-      tr.appendChild(el('td', '', nf(x.count))); tr.appendChild(el('td', '', fmtPct(x.pct))); return tr;
-    })));
-    m.body.appendChild(s1);
-    // reader suggestions
-    const wis = r.writeins || [];
-    const s2 = el('section', 'pd-sec'); s2.appendChild(el('h3', 'h3', 'Reader suggestions'));
-    if (!p.writeins && !wis.length) s2.appendChild(el('p', 'muted', 'This poll doesn’t take suggestions.'));
-    else if (!wis.length) s2.appendChild(el('p', 'muted', 'No suggestions yet.'));
-    else {
-      s2.appendChild(el('p', 'muted', 'Votes for a suggestion count from the start. Approve one to show it in the standings, add it to the list so new voters can pick it, merge it with a choice it duplicates, or hide it.'));
-      const targets = p.options.map(o => [o.id, o.title + (o.artist ? ' (' + o.artist + ')' : '')]).concat(wis.filter(w => w.status === 'approved' || w.status === 'pending').map(w => [w.key, w.title + (w.artist ? ' (' + w.artist + ')' : '') + ', suggestion']));
-      const name = k => { const t = targets.find(x => x[0] === k); return t ? t[1] : 'another choice'; };
-      s2.appendChild(table(['Suggestion', 'Votes', 'Status', ''], wis.map(w => {
-        const tr = el('tr'); const td = el('td'); td.appendChild(el('div', 'hl', w.title)); if (w.artist) td.appendChild(el('div', 'caption muted', w.artist)); tr.appendChild(td);
-        tr.appendChild(el('td', '', nf(w.count)));
-        tr.appendChild(el('td', '', w.status === 'merged' ? 'Merged into ' + name(w.into) : PD_WI[w.status] || w.status));
-        const acts = el('td', 'acts');
-        if (w.status === 'merged') { acts.appendChild(btn('Undo merge', 'rs-btn rs-btn--sm rs-btn--ghost', () => act(w.key, 'pending'))); tr.appendChild(acts); return tr; }
-        if (w.status !== 'approved' && w.status !== 'promoted') acts.appendChild(btn('Approve', null, () => act(w.key, 'approve')));
-        if (w.status !== 'promoted') acts.appendChild(btn('Add to the list', null, () => act(w.key, 'promote')));
-        if (w.status !== 'hidden' && w.status !== 'promoted') acts.appendChild(btn('Hide', 'rs-btn rs-btn--sm rs-btn--ghost', () => act(w.key, 'hide')));
-        if (w.status === 'hidden') acts.appendChild(btn('Unhide', 'rs-btn rs-btn--sm rs-btn--ghost', () => act(w.key, 'pending')));
-        if (w.status !== 'promoted') {
-          const ms = sel([['', 'Merge into…']].concat(targets.filter(t => t[0] !== w.key)), ''); ms.setAttribute('aria-label', 'Merge ' + w.title + ' into another choice'); ms.className = 'pd-merge';
-          ms.onchange = () => { if (ms.value) act(w.key, 'merge', ms.value); };
-          acts.appendChild(ms);
-        }
-        tr.appendChild(acts); return tr;
-      })));
-    }
-    m.body.appendChild(s2);
-    // exports
-    const s3 = el('section', 'pd-sec');
-    const csv = el('a', 'rs-btn rs-btn--sm rs-btn--outline', 'Download CSV'); csv.href = P.admin.csvUrl(id); csv.setAttribute('download', 'roadstar-poll-' + id + '.csv');
-    if (songs) {
-      s3.appendChild(el('h3', 'h3', 'Make the Spotify playlist'));
-      const steps = el('ol', 'pd-steps');
-      ['Copy the song list below. It’s ranked by votes and includes approved reader suggestions.',
-        'Paste it into a free playlist converter such as TuneMyMusic or Soundiiz, with text as the source and Spotify as the destination. Or open the Spotify search links and add each song yourself.',
-        'In Spotify, copy the playlist’s link (Share, then Copy link to playlist). Paste it into this poll under Edit, Spotify playlist link, so readers get a Listen on Spotify button.'].forEach(t => steps.appendChild(el('li', '', t)));
-      s3.appendChild(steps);
-      const pl = a.playlist || [];
-      if (!pl.length) s3.appendChild(el('p', 'muted', 'No votes yet, so there’s nothing to export.'));
-      const row = el('div', 'pd-acts');
-      const nSel = sel([[10, 'Top 10'], [20, 'Top 20'], [30, 'Top 30'], [0, 'Every song with a vote']], topN); nSel.setAttribute('aria-label', 'How many songs to copy'); nSel.onchange = () => { topN = Number(nSel.value); };
-      const note = el('span', 'pl-note'); note.setAttribute('role', 'status');
-      const cp = btn('Copy song list', 'rs-btn rs-btn--sm rs-btn--solid', async () => {
-        const rowsOut = (topN ? pl.slice(0, topN) : pl).map(x => x.title + ' - ' + x.artist);
-        note.textContent = (await pdCopy(rowsOut.join('\n'))) ? 'Copied ' + rowsOut.length + ' songs.' : 'Copy didn’t work in this browser. Use the CSV instead.';
-      });
-      if (pl.length) row.append(nSel, cp);
-      row.append(csv, note); s3.appendChild(row);
-      if (pl.length) {
-        const det = el('details'); det.appendChild(el('summary', 'caption', 'Spotify search links'));
-        const ul = el('ol', 'pd-links'); pl.forEach(x => { const li = el('li'); const l = el('a', '', x.title + ' - ' + x.artist); l.href = x.spotify; l.target = '_blank'; l.rel = 'noopener'; li.appendChild(l); ul.appendChild(li); });
-        det.appendChild(ul); s3.appendChild(det);
-      }
-    } else {
-      s3.appendChild(el('h3', 'h3', 'Export'));
-      const row = el('div', 'pd-acts'); row.appendChild(csv); s3.appendChild(row);
-    }
-    m.body.appendChild(s3);
-  }
-  P.admin.get(id).then(paint).catch(e => { m.body.textContent = ''; m.body.appendChild(el('p', 'n-empty', 'Results couldn’t be loaded: ' + ((e && e.message) || e))); });
-}
-
 
 // ---------- navigation ----------
 function closeMenus(except){ document.querySelectorAll('.n-dd>button').forEach(b => { if (b !== except) { b.setAttribute('aria-expanded', 'false'); $(b.getAttribute('aria-controls')).hidden = true; } }); }
@@ -2425,6 +1844,7 @@ function route(){
   else if (h.indexOf('ten-tenths') === 0 || h === 'crossword') { navTo('#home', true); return; }
   else if (h === 'newsletter' || h === 'newsletter-builder') { navTo('#sign-up', true); return; }
   else if (h === 'sign-up') { current = 'info:sign-up'; show('pg-info', null, 'signup'); renderSignup(); }
+  else if (!POLLS_ON && (h === 'polls' || h.indexOf('poll-') === 0)) { navTo('#home', true); return; }
   else if (h === 'polls') { current = 'polls'; show('pg-polls', null, 'polls'); renderPolls(null); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
   else if (h.indexOf('poll-') === 0) { current = 'poll:' + h.slice(5); show('pg-polls', null, 'polls'); renderPolls(h.slice(5)); }

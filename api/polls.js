@@ -19,6 +19,7 @@ import { sql, ensureSchema, json, fail, httpError } from './_lib/db.js';
 import { context } from './_lib/auth.js';
 import { level } from './_lib/rules.js';
 import { pollState, publicPoll, sanitizePoll, planVote, tally, playlistRows, MAX_OPTIONS } from './_lib/poll-core.js';
+import { POLLS_ON } from './_lib/features.js';
 
 const ID = /^[a-z0-9-]{1,80}$/;
 const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
@@ -116,6 +117,8 @@ async function staff(req) {
 
 export default {
   async fetch(req) {
+    // Polls are switched off for now (see _lib/features.js).
+    if (!POLLS_ON) return json({ error: 'Polls are off for now.', code: 'polls-off' }, 404);
     try {
       await ensureSchema();
       const u = new URL(req.url);
