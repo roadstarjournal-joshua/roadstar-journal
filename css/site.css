@@ -494,8 +494,25 @@ main{flex:1}
 .n-signup p{margin:12px 0 0;max-width:46ch}
 .n-signup .n-join p{max-width:none}
 @media (max-width:760px){.n-signup{grid-template-columns:1fr}}
-@media (max-width:420px){.n-join-row{flex-direction:column}.n-join .n-join-row .rs-btn{width:100%}}
+@media (max-width:420px){.n-join-row{flex-direction:column}.n-join-row input[type=email]{flex:none}.n-join .n-join-row .rs-btn{width:100%}}
 /* tools: the pricing tool's own styles are in css/safe-pricing.css; these fit it to the site */
 #pg-safe-pricing{--stb-sticky-top:97px}
+/* the tool's style reset makes buttons inherit left alignment; center the segmented choices (loan length, count against income, $/%) and buttons */
+#pg-safe-pricing .stb-seg button,#pg-safe-pricing .stb-btn{text-align:center}
+/* phones: the tool's own phone rules assume wider page margins than the site's, so keep it inside the screen */
+@media (max-width:560px){
+  #pg-safe-pricing .stb-results{margin-left:calc(-1 * var(--page-pad));margin-right:calc(-1 * var(--page-pad))}
+  #pg-safe-pricing .stb-toolbar-actions .stb-btn{flex:1 1 auto;padding:0 14px;text-align:center}
+  #pg-safe-pricing .stb-table{font-size:13px}
+  #pg-safe-pricing .stb-table td,#pg-safe-pricing .stb-table th{padding-left:5px;padding-right:5px}
+  #pg-safe-pricing .stb-table th{white-space:normal}
+  #pg-safe-pricing .stb-table .stb-tag{display:block;width:max-content;margin:3px 0 0}
+  #pg-safe-pricing div:has(> .stb-table){overflow-x:auto}
+}
+@media (max-width:374px){
+  #pg-safe-pricing .stb-table{font-size:12px}
+  #pg-safe-pricing .stb-table td,#pg-safe-pricing .stb-table th{padding-left:4px;padding-right:4px}
+  #pg-safe-pricing .stb-table th{font-size:11px;letter-spacing:.04em}
+}
 body.rs-has-test .stb-bar{bottom:64px}
 .ed-dialog .acts{white-space:normal}
