@@ -5,7 +5,7 @@ const SECTIONS = { news: 'News', reviews: 'Reviews', opinion: 'Opinion', feature
 const SECTION_DESC = { news: 'Reporting from the car world.', reviews: 'Buyer’s guides, drives and verdicts.', opinion: 'Columns and arguments from our writers.', features: 'Longer stories about the cars and people that matter.' };
 // Weekly polls are off for now (30 Nov 2026). build5.py sets this from POLLS and leaves the poll code out while it's false.
 const POLLS_ON = false;
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing'].concat(POLLS_ON ? ['pg-polls'] : []);
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -319,7 +319,7 @@ RoadStar Journal is the news site of RoadStar Media, made for people who love to
 
 We cover the car world from the driver’s seat: news from manufacturers and motorsport, reviews and buyer’s guides, opinion columns, and longer features about the cars and people that shaped driving.
 
-We also make free tools for drivers, starting with the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it.
+We also make free tools for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, and the [Car Budget Planner](#tools-car-budget), which starts with what you can spend each month and shows the most car it buys.
 
 RoadStar Media is building more for drivers, and the Journal is where it starts. To hear what’s next, [sign up for updates](#sign-up).
 
@@ -339,7 +339,7 @@ We read everything that comes in. To help us get to your message quickly, start 
 
 Writers who’d like to contribute are welcome to email too, with a few links to your work.` },
 
-  terms: { title: 'Terms of use', updated: 'November 30, 2026', md: `
+  terms: { title: 'Terms of use', updated: 'December 1, 2026', md: `
 These terms cover your use of RoadStar Journal at roadstarjournal.com (“RoadStar”, “we”, “us”), published by RoadStar Media. By using the site you agree to them. If you don’t agree, please don’t use the site.
 
 ## Our content
@@ -362,7 +362,9 @@ Car makes, model names and logos are trademarks of their owners. We use them onl
 
 ## Tools
 
-The Automotive Safe Pricing Tool gives estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
+Our tools (the Automotive Safe Pricing Tool and the Car Budget Planner) give estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
+
+The Car Budget Planner's searches and AI prompt are starting points. We don't control what Google or any AI assistant shows you, so check prices, listings and advice for yourself.
 
 ## Using the site responsibly
 
@@ -405,14 +407,14 @@ These terms are governed by the laws of the State of Texas, United States.
 
 Questions about these terms: ${MAILTO}` },
 
-  privacy: { title: 'Privacy policy', updated: 'November 30, 2026', md: `
+  privacy: { title: 'Privacy policy', updated: 'December 1, 2026', md: `
 RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This policy explains what the site collects, why, who else receives it and the choices you have. If you have a question, email ${MAILTO}.
 
 ## The short version
 
 - You don’t need an account to read RoadStar, and we don’t ask readers for their name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
-- The Automotive Safe Pricing Tool works entirely in your browser. The prices and pay you type into it aren’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them.
+- Our car tools (the Automotive Safe Pricing Tool and the Car Budget Planner) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
 ## What we collect
@@ -623,6 +625,14 @@ function renderSafePricing(){
   d.appendChild(el('h2', 'h2', 'The pricing tool didn’t load'));
   d.appendChild(el('p', '', 'Reload the page to try again. If it still doesn’t show, clear this site’s cached files and reload.'));
   host.appendChild(d);
+}
+
+// The Car Budget Planner (/tools/car-budget): budget-first tool, built in the site (budget.js).
+const BP_TITLE = 'Car Budget Planner | RoadStar Journal';
+const BP_DESC = 'Start with what you can spend on a car each month. See what’s left for the payment after gas, insurance and upkeep, the most car it buys, and searches to find it.';
+function renderCarBudget(){
+  document.title = BP_TITLE; setDesc(BP_DESC);
+  try { bpMount($('bp-host')); } catch (e) { console.error(e); }
 }
 
 // ---------- tools: "Every Loan, Every Budget" ----------
@@ -862,8 +872,10 @@ function toolLoanInterest() {
   const compare = document.getElementById('stb-i-compare'), years = document.getElementById('stb-i-years');
   if (!left || !right || !compare || !years) return;
   const box = wyEl('div', 'stb-field stb-field--full wy-loanint'); box.id = 'wy-loan-interest';
-  ['.stb-k-row', '#stb-i-total', '#stb-i-sub', '.stb-split', '.stb-split-key', '#stb-m-interest'].forEach(sel => { const n = left.querySelector(':scope > ' + sel); if (n) box.appendChild(n); });
+  ['.stb-k-row', '#stb-i-total', '#stb-i-sub', '#stb-m-interest'].forEach(sel => { const n = left.querySelector(':scope > ' + sel); if (n) box.appendChild(n); });
   const dd = (title, nodes) => { const d = wyEl('details', 'wy-dd'); d.appendChild(wyEl('summary', '', title)); nodes.forEach(n => { if (n) d.appendChild(n); }); box.appendChild(d); };
+  // The borrowed-vs-interest bar opens and closes like the figures under it (owner's choice, 1 Dec 2026)
+  dd('See borrowed vs. interest', [left.querySelector(':scope > .stb-split'), left.querySelector(':scope > .stb-split-key')]);
   dd('More interest figures', [left.querySelector(':scope > .stb-rows')]);
   dd('Compare loan lengths', [compare, right.querySelector(':scope > .stb-hint')]);
   dd('See it year by year', [years]);
@@ -1163,6 +1175,668 @@ function waysCurve(panel, d) {
     d.salary ? { node: wyKey(WY.red, true), text: 'Your salary, ' + wyMoney(d.salary) } : null
   ]));
   panel.appendChild(wyEl('p', 'wy-note', 'Moving right, a bigger share of your income, lowers the income it takes. Lower lines are longer loans. ' + (phone ? 'Tap the chart to pick a loan length and share there.' : 'Point at the chart to see every loan length at that share, and click to pick it.') + (d.salary ? ' Where a line drops under the red line, your salary covers it.' : '')));
+}
+
+// ---------- tools: Car Budget Planner (/tools/car-budget) ----------
+// Starts with what someone can spend on a car each month and works backwards: what gas, insurance and
+// upkeep take out of it, what's left for the car payment, the interest, and the most car that buys. Then it
+// writes five Google searches and a prompt to paste into an AI assistant, built from those numbers.
+// Built in the site (not a handed-over file). It reuses the pricing tool's look: its markup uses the .stb-*
+// classes from css/safe-pricing.css (and the .wy-* grid and dropdown styles), with its own ids (bp-*).
+// State tax rates are copied from the pricing tool (checked Nov 2026); keep the two in step.
+// Future: bpCriteria() is the one object a RoadStar AI could take to find cars live. Nothing is sent anywhere now.
+const BP_STATES = [
+  ["AL", "Alabama", 2, "Counties and cities add their own rate."],
+  ["AK", "Alaska", 0, "No state tax. Some cities and boroughs add one."],
+  ["AZ", "Arizona", 5.6, "Cities and counties add their own rate."],
+  ["AR", "Arkansas", 6.5, "Plus local rates. Lower rate on some cheaper used cars."],
+  ["CA", "California", 7.25, "Includes the statewide base. Many areas add more."],
+  ["CO", "Colorado", 2.9, "Cities, counties and districts add their own rate."],
+  ["CT", "Connecticut", 6.35, "7.75% on cars over $50,000.", "ct"],
+  ["DE", "Delaware", 5.25, "No sales tax. This is Delaware's document fee."],
+  ["DC", "District of Columbia", 6, "DC's excise tax varies by weight and fuel economy."],
+  ["FL", "Florida", 6, "Counties add a surtax on part of the price."],
+  ["GA", "Georgia", 7, "Title Ad Valorem Tax, charged on the car's value."],
+  ["HI", "Hawaii", 4, "General excise tax. Some counties add a surcharge."],
+  ["ID", "Idaho", 6, ""],
+  ["IL", "Illinois", 6.25, "Plus local rates in many areas."],
+  ["IN", "Indiana", 7, ""],
+  ["IA", "Iowa", 5, "Iowa's one-time registration fee."],
+  ["KS", "Kansas", 6.5, "Plus local rates."],
+  ["KY", "Kentucky", 6, "Motor vehicle usage tax."],
+  ["LA", "Louisiana", 5, "Parishes add their own rate."],
+  ["ME", "Maine", 5.5, ""],
+  ["MD", "Maryland", 6.5, "Excise tax, paid when you title the car."],
+  ["MA", "Massachusetts", 6.25, ""],
+  ["MI", "Michigan", 6, ""],
+  ["MN", "Minnesota", 6.875, "Motor vehicle sales tax."],
+  ["MS", "Mississippi", 5, "Plus local rates in some areas."],
+  ["MO", "Missouri", 4.225, "Plus local rates."],
+  ["MT", "Montana", 0, "No sales tax."],
+  ["NE", "Nebraska", 5.5, "Plus local rates."],
+  ["NV", "Nevada", 6.85, "Counties add more, up to about 8.4%."],
+  ["NH", "New Hampshire", 0, "No sales tax."],
+  ["NJ", "New Jersey", 6.625, ""],
+  ["NM", "New Mexico", 4, "Motor vehicle excise tax."],
+  ["NY", "New York", 4, "Plus your county rate."],
+  ["NC", "North Carolina", 3, "Highway use tax."],
+  ["ND", "North Dakota", 5, "Motor vehicle excise tax."],
+  ["OH", "Ohio", 5.75, "Plus your county rate."],
+  ["OK", "Oklahoma", 4.5, "3.25% excise plus 1.25% sales tax on new cars."],
+  ["OR", "Oregon", 0.5, "No sales tax. 0.5% privilege tax on new cars only."],
+  ["PA", "Pennsylvania", 6, "Allegheny County adds 1%, Philadelphia 2%."],
+  ["RI", "Rhode Island", 7, ""],
+  ["SC", "South Carolina", 5, "Capped at $500 in total.", "sc"],
+  ["SD", "South Dakota", 4, "Motor vehicle excise tax."],
+  ["TN", "Tennessee", 7, "Plus a local tax on part of the price."],
+  ["TX", "Texas", 6.25, "No local tax on car purchases."],
+  ["UT", "Utah", 4.85, "Plus statewide and local add-ons."],
+  ["VT", "Vermont", 6, "Purchase and use tax."],
+  ["VA", "Virginia", 4.15, "Sales and use tax ($75 minimum)."],
+  ["WA", "Washington", 6.8, "6.5% plus 0.3% on vehicles, plus local rates. Extra tax on cars over $100,000."],
+  ["WV", "West Virginia", 6, ""],
+  ["WI", "Wisconsin", 5, "Plus county rate in most counties."],
+  ["WY", "Wyoming", 4, "Plus local rates."]
+];
+const BP_STATE = {}; BP_STATES.forEach(s => { BP_STATE[s[0]] = { code: s[0], name: s[1], rate: s[2], note: s[3], rule: s[4] || null }; });
+const BP_TERMS = [36, 48, 60, 72, 84];
+const BP_DEFAULTS = { budget: 750, cGas: true, cIns: true, cMaint: true, cond: 'used', type: 'any', seats: 'any', must: [], zip: '',
+  down: 3000, trade: 0, state: 'TX', stateRate: 6.25, localRate: 0, fees: 1000, roll: true, apr: 6.5, term: 60,
+  miles: 12000, mpg: 28, gas: 3.75, ins: 180, maint: 100 };
+const BP_CONDS = [['new', 'New'], ['used', 'Used'], ['either', 'Either']];
+const BP_TYPES = [['any', 'Any'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['minivan', 'Minivan'], ['truck', 'Truck']];
+const BP_SEATS = [['any', 'Any'], ['5', '5'], ['7', '7 or more']];
+const BP_MUST = [['awd', 'All-wheel drive'], ['mpg', 'Good on gas'], ['safety', 'Top safety ratings'], ['lowmiles', 'Low miles'], ['carseats', 'Room for car seats']];
+const BP_COLORS = { pay: '#000000', gas: '#6B6E73', ins: '#A1A4AA', maint: '#D3D5D9' };
+// short keys for shared links (the ZIP code is never put in a link)
+const BP_KEYS = { budget: 'b', cGas: 'cg', cIns: 'ci', cMaint: 'cm', cond: 'nu', type: 'ty', seats: 'se', must: 'mh', down: 'd', trade: 'tr',
+  state: 'st', stateRate: 'sr', localRate: 'lr', fees: 'f', roll: 'roll', apr: 'apr', term: 'n', miles: 'mi', mpg: 'mpg', gas: 'gas', ins: 'ins', maint: 'mnt' };
+let bpRoot = null, bpRaf = 0, bpRateEdited = false, bpState = null;
+
+const bp$ = id => document.getElementById('bp-' + id);
+const bpNum = s => { const n = parseFloat(String(s == null ? '' : s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+const bpMoney = n => (n < 0 ? '−' : '') + '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+const bpCents = n => '$' + (Math.round(n * 100) / 100).toFixed(2);
+const bpK = n => { n = Math.round(n); const a = Math.abs(n), s = n < 0 ? '−' : ''; if (a >= 1e6) return s + '$' + (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'; if (a >= 1e4) return s + '$' + (a / 1000).toFixed(1).replace(/\.0$/, '') + 'K'; if (a >= 1e3) return s + '$' + (a / 1000).toFixed(1).replace(/\.0$/, '') + 'K'; return s + '$' + a; };
+const bpRate = r => (Math.round(r * 1000) / 1000) + '%';
+const bpInt = n => Math.round(n).toLocaleString('en-US');
+const bpYears = n => (n % 12 ? (n / 12).toFixed(1) : n / 12) + ' years';
+const bpList = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : (a[0] || '');
+const bpCapFirst = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const bpEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- the math ---------- */
+function bpTax(v, price) {
+  const st = BP_STATE[v.state];
+  let rate = v.stateRate;
+  if (st && st.rule === 'ct' && !bpRateEdited) rate = price > 50000 ? 7.75 : 6.35;
+  let s = price * rate / 100;
+  if (st && st.rule === 'sc' && s > 500) s = 500;
+  return Math.max(0, s + price * v.localRate / 100);
+}
+function bpPay(principal, apr, n) {
+  if (principal <= 0 || n <= 0) return 0;
+  const r = apr / 100 / 12;
+  return r === 0 ? principal / n : principal * r / (1 - Math.pow(1 + r, -n));
+}
+const bpCash = v => Math.max(0, v.down) + Math.max(0, v.trade);
+function bpFinanced(v, price) {
+  const cash = bpCash(v), tax = bpTax(v, price);
+  return v.roll ? Math.max(0, price + tax + v.fees - cash) : Math.max(0, price - cash);
+}
+// The highest price (to the $100 below) whose payment fits what's left for the payment.
+function bpMaxPrice(v, payBudget, term) {
+  const fits = p => bpPay(bpFinanced(v, p), v.apr, term) <= payBudget + 0.005;
+  if (!fits(0)) return 0;
+  let lo = 0, hi = 3e6;
+  if (fits(hi)) return hi;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+  return Math.floor(lo / 100) * 100;
+}
+function bpCalc(v0, over) {
+  const v = Object.assign({}, v0, over || {});
+  const gas = v.mpg > 0 ? v.miles / 12 / v.mpg * v.gas : 0;
+  const cost = { gas: gas, ins: v.ins, maint: v.maint };
+  const inb = { gas: v.cGas ? gas : 0, ins: v.cIns ? v.ins : 0, maint: v.cMaint ? v.maint : 0 };
+  const running = inb.gas + inb.ins + inb.maint;
+  const left = Math.max(0, v.budget - running), short = Math.max(0, running - v.budget);
+  const price = v.budget > 0 ? bpMaxPrice(v, left, v.term) : 0;
+  const tax = bpTax(v, price), financed = bpFinanced(v, price), pay = bpPay(financed, v.apr, v.term);
+  const totalPaid = pay * v.term, interest = Math.max(0, totalPaid - financed);
+  const cash = bpCash(v), owed = v.roll ? price + tax + v.fees : price;
+  const used = Math.min(cash, owed), upfront = v.roll ? used : used + tax + v.fees;
+  const outside = (v.cGas ? 0 : gas) + (v.cIns ? 0 : v.ins) + (v.cMaint ? 0 : v.maint);
+  const otd = price + tax + v.fees;
+  return { v: v, gas: gas, cost: cost, inb: inb, running: running, left: left, short: short, price: price, tax: tax, financed: financed,
+    pay: pay, totalPaid: totalPaid, interest: interest, cash: cash, upfront: upfront, outside: outside, otd: otd, allIn: otd + interest };
+}
+function bpYearsTable(financed, apr, n, pay) {
+  const r = apr / 100 / 12, out = []; let bal = financed, y = null;
+  for (let m = 1; m <= n && financed > 0; m++) {
+    const intr = bal * r, prin = m === n ? bal : Math.min(bal, pay - intr);
+    bal = Math.max(0, bal - prin);
+    if ((m - 1) % 12 === 0) { y = { year: out.length + 1, paid: 0, interest: 0, principal: 0, balance: 0 }; out.push(y); }
+    y.paid += intr + prin; y.interest += intr; y.principal += prin; y.balance = bal;
+  }
+  return out;
+}
+const bpDownRule = cond => cond === 'new' ? [20] : cond === 'used' ? [10] : [10, 20];
+
+/* ---------- what they're looking for, as one object (for searches now, a RoadStar AI later) ---------- */
+function bpCriteria(v, c) {
+  const st = BP_STATE[v.state];
+  return {
+    monthlyBudget: Math.round(v.budget),
+    budgetCovers: ['car payment'].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['maintenance'] : []),
+    paidAnotherWay: [].concat(v.cGas ? [] : ['gas'], v.cIns ? [] : ['insurance'], v.cMaint ? [] : ['maintenance']),
+    leftForPayment: Math.round(c.left), maxPrice: c.price, outTheDoor: Math.round(c.otd),
+    condition: v.cond, type: v.type, seats: v.seats, mustHaves: v.must.slice(), zip: v.zip || null,
+    state: st ? st.name : v.state, milesPerYear: Math.round(v.miles), mpgAssumed: v.mpg, gasPrice: v.gas,
+    insurancePerMonth: Math.round(v.ins), maintenancePerMonth: Math.round(v.maint),
+    downPayment: Math.round(v.down), tradeIn: Math.round(v.trade), apr: v.apr, termMonths: v.term
+  };
+}
+const bpTypeWords = (v, plural) => {
+  const seats7 = v.seats === '7';
+  const base = { any: plural ? 'cars' : 'car', sedan: plural ? 'sedans' : 'sedan', suv: plural ? 'SUVs' : 'SUV', minivan: plural ? 'minivans' : 'minivan', truck: plural ? 'trucks' : 'truck' }[v.type] || 'car';
+  if (seats7 && (v.type === 'suv' || v.type === 'any')) return (v.type === 'any' ? '7-seat ' + (plural ? 'vehicles' : 'vehicle') : '3-row ' + base);
+  return base;
+};
+const bpCondWord = v => v.cond === 'either' ? '' : v.cond;
+const bpCap = price => price >= 10000 ? Math.floor(price / 1000) * 1000 : Math.floor(price / 500) * 500;
+function bpSearches(v, c) {
+  const cap = '$' + bpInt(bpCap(c.price)), near = v.zip ? ' near ' + v.zip : '', st = BP_STATE[v.state], yr = new Date().getFullYear();
+  const cond = bpCondWord(v), what = bpTypeWords(v, false), whats = bpTypeWords(v, true);
+  const must = v.must.map(k => ({ awd: 'AWD', mpg: 'good gas mileage', safety: 'top safety rating', lowmiles: 'low miles', carseats: 'room for car seats' }[k])).filter(Boolean);
+  const j = a => a.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  const gasHeavy = v.cGas && c.gas / Math.max(1, v.budget) >= 0.2;
+  const list = [];
+  list.push({ why: 'Cars for sale near you in your price range', q: j([cond, v.must.indexOf('awd') >= 0 ? 'AWD' : '', what, 'for sale under', cap]) + near });
+  list.push({ why: 'Which models to look at', q: j(['best', cond, whats, 'under', cap, must.length ? 'with ' + must.join(' and ') : '', String(yr)]) });
+  list.push({ why: 'What insurance costs on these', q: j(['cheapest', whats, 'to insure', st ? 'in ' + st.name : '', String(yr)]) });
+  list.push({ why: gasHeavy || v.must.indexOf('mpg') >= 0 ? 'Gas is a big part of your budget' : 'Spend less on gas', q: j(['most fuel efficient', cond, whats, 'under', cap]) });
+  if (v.cond === 'new') list.push({ why: 'Deals this month', q: j(['new', what, 'incentives and lease deals', st ? st.name : '', new Date().toLocaleString('en-US', { month: 'long' }), String(yr)]) });
+  else list.push({ why: 'Used cars with a warranty', q: j(['certified pre-owned', what, 'under', cap]) + near });
+  return list.map(s => Object.assign(s, { url: 'https://www.google.com/search?q=' + encodeURIComponent(s.q) }));
+}
+function bpPrompt(v, c) {
+  const k = bpCriteria(v, c), st = BP_STATE[v.state];
+  const covers = k.budgetCovers.length > 1 ? k.budgetCovers.slice(0, -1).join(', ') + ' and ' + k.budgetCovers.slice(-1) : k.budgetCovers[0];
+  const lines = [];
+  lines.push('I\'m shopping for a car and can spend up to ' + bpMoney(v.budget) + ' a month in total. That has to cover the ' + covers + '.' + (k.paidAnotherWay.length ? ' I pay for ' + k.paidAnotherWay.join(' and ') + ' separately.' : ''));
+  lines.push('I drive about ' + bpInt(v.miles) + ' miles a year' + (v.cGas ? ' and I\'m planning on ' + v.mpg + ' mpg and ' + bpCents(v.gas) + ' a gallon (' + bpMoney(c.gas) + ' a month for gas)' : '') + '. I\'m planning on ' + bpMoney(v.ins) + ' a month for insurance and ' + bpMoney(v.maint) + ' for maintenance.');
+  const wants = [v.cond === 'either' ? 'new or used' : v.cond, bpTypeWords(v, false)].join(' ');
+  lines.push('I\'m looking for a ' + wants + (v.seats === '5' ? ' with seats for 5' : v.seats === '7' ? ' with seats for 7 or more' : '') + (v.must.length ? ', and it must have: ' + v.must.map(m => BP_MUST.find(x => x[0] === m)[1].toLowerCase()).join(', ') : '') + '.');
+  lines.push('With ' + bpMoney(c.cash) + ' down' + (v.trade > 0 ? ' (including a ' + bpMoney(v.trade) + ' trade-in)' : '') + ' and a ' + v.term + '-month loan at about ' + bpRate(v.apr) + ' APR, ' + (c.price > 0 ? 'the most I should spend is about ' + bpMoney(c.price) + ' (about ' + bpMoney(c.otd) + ' out the door with tax and fees)' : 'my running costs use up my whole budget') + '. I live in ' + (st ? st.name : v.state) + (v.zip ? ', near ZIP code ' + v.zip : '') + '.');
+  lines.push('');
+  lines.push('Please suggest 5 specific cars (year range, make, model and trim) that fit this budget. For each one, tell me:');
+  lines.push('1. The typical price for one in my area.');
+  lines.push('2. Real-world mpg, and what gas would cost me a month at ' + bpInt(v.miles) + ' miles a year.');
+  lines.push('3. A typical insurance cost compared with my ' + bpMoney(v.ins) + ' a month.');
+  lines.push('4. Reliability, and common problems to check for.');
+  lines.push('5. A search I can use to find one for sale' + (v.zip ? ' near ' + v.zip : '') + '.');
+  lines.push('Then point out anything in my numbers I should double-check before I buy.');
+  return lines.join('\n');
+}
+
+/* ---------- the checks ---------- */
+function bpChecks(v, c) {
+  const out = [], add = (kind, title, text) => out.push({ kind: kind, title: title, text: text });
+  if (c.short > 0 || c.left <= 0) add('over', 'Nothing left for the payment', bpCapFirst(bpList([].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['upkeep'] : []))) + ' come to ' + bpMoney(c.running) + ' a month, ' + (c.short > 0 ? bpMoney(c.short) + ' more than' : 'all of') + ' your ' + bpMoney(v.budget) + '. Raise the budget, plan on fewer miles, or pay for one of them another way.');
+  else add(c.left / v.budget >= 0.4 ? 'good' : 'watch', 'Left for the car payment', bpMoney(c.left) + ' of your ' + bpMoney(v.budget) + ' (' + Math.round(c.left / v.budget * 100) + '%) is left for the payment' + (c.running > 0 ? ' once ' + bpList([].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['upkeep'] : [])) + ' come' + (([v.cGas, v.cIns, v.cMaint].filter(Boolean).length === 1) ? 's' : '') + ' out' : '') + '.');
+  if (v.cGas) {
+    const share = v.budget > 0 ? c.gas / v.budget : 0, better = bpCalc(v, { mpg: v.mpg + 5 });
+    add(share >= 0.25 || v.miles >= 15000 ? 'watch' : 'good', 'Gas', 'At ' + bpInt(v.miles) + ' miles a year and ' + v.mpg + ' mpg, gas is about ' + bpMoney(c.gas) + ' a month (' + Math.round(share * 100) + '% of your budget). A car that gets ' + (v.mpg + 5) + ' mpg would save about ' + bpMoney(c.gas - better.gas) + ' a month and let you spend about ' + bpMoney(better.price - c.price) + ' more on the car.');
+  } else add('watch', 'Gas isn\'t in your budget', 'At ' + bpInt(v.miles) + ' miles a year and ' + v.mpg + ' mpg, gas is about ' + bpMoney(c.gas) + ' a month. Make sure it\'s covered somewhere else.');
+  if (v.cIns) add('good', 'Insurance', 'You\'ve set aside ' + bpMoney(v.ins) + ' a month. Get a real quote for the car you pick before you buy: rates change a lot by model, driver and ZIP code.');
+  else add('watch', 'Insurance isn\'t in your budget', 'Plan on about ' + bpMoney(v.ins) + ' a month on top, so the car really costs you about ' + bpMoney(v.budget + c.outside) + ' a month' + (v.cGas && v.cMaint ? '' : ' with everything else not in your budget') + '.');
+  if (!v.cMaint) add('watch', 'Maintenance isn\'t in your budget', 'Set aside about ' + bpMoney(v.maint) + ' a month somewhere for oil, tires, brakes and repairs.');
+  else if (v.cond !== 'new' && v.maint < 100) add('watch', 'Maintenance', 'Used cars often need more upkeep. ' + bpMoney(v.maint) + ' a month may be low; $100 or more is safer.');
+  if (c.price > 0) {
+    const rules = bpDownRule(v.cond), need = rules.map(r => c.price * r / 100), lo = Math.min.apply(null, need);
+    const ruleText = rules.length > 1 ? '10% down on a used car (' + bpMoney(need[0]) + ') or 20% on a new one (' + bpMoney(need[1]) + ')' : rules[0] + '% down on a ' + (v.cond === 'new' ? 'new' : 'used') + ' car: ' + bpMoney(need[0]) + ' on a ' + bpMoney(c.price) + ' car';
+    add(c.cash >= lo ? 'good' : 'watch', 'Down payment', 'The rule of thumb is ' + ruleText + '. You have ' + bpMoney(c.cash) + (v.trade > 0 ? ' with your trade-in' : '') + (c.cash >= lo ? ', which covers it.' : ', ' + bpMoney(lo - c.cash) + ' short. A bigger down payment keeps you from owing more than the car is worth.'));
+  }
+  if (c.price > 0) {
+    if (v.term > 60) { const s = bpCalc(v, { term: 60 }); add('watch', 'Loan length', 'A ' + v.term + '-month loan lets you spend about ' + bpMoney(c.price - s.price) + ' more than 60 months, but you\'d pay about ' + bpMoney(c.interest - s.interest) + ' more in interest and owe more than the car is worth for longer.'); }
+    else add('good', 'Loan length', v.term + ' months or less keeps the interest down and pays the car off sooner.');
+    const lower = v.apr >= 1 ? bpCalc(v, { apr: v.apr - 1 }) : null;
+    add(c.financed > 0 && c.interest / c.financed > 0.2 ? 'watch' : 'good', 'Interest', 'You\'d pay about ' + bpMoney(c.interest) + ' in interest on ' + bpMoney(c.financed) + ' borrowed.' + (lower ? ' A rate 1 point lower would let you spend about ' + bpMoney(lower.price - c.price) + ' more on the car, so compare a bank or credit union quote with the dealer\'s.' : ''));
+    if (!v.roll) add('watch', 'Cash at signing', 'With taxes and fees paid up front, you\'d need about ' + bpMoney(c.upfront) + ' at signing: your down payment plus ' + bpMoney(c.tax + v.fees) + ' in tax and fees.');
+  }
+  return out;
+}
+
+/* ---------- markup ---------- */
+function bpSeg(id, opts, label) { return '<div class="stb-seg stb-seg--small" id="bp-' + id + '" role="group" aria-label="' + label + '">' + opts.map(o => '<button type="button" data-v="' + o[0] + '" aria-pressed="false">' + o[1] + '</button>').join('') + '</div>'; }
+function bpBox(id, pre, val, suf, fmt, big, extra) {
+  return '<div class="stb-box' + (big ? ' stb-box--big' : '') + '">' + (pre ? '<span class="stb-pre">' + pre + '</span>' : '') + '<input id="bp-' + id + '" data-fmt="' + fmt + '" inputmode="decimal" value="' + val + '"' + (extra || '') + '>' + (suf ? '<span class="stb-suf">' + suf + '</span>' : '') + '</div>';
+}
+function bpToggle(id, title, small, checked) {
+  return '<label class="stb-toggle bp-toggle"><input type="checkbox" id="bp-' + id + '"' + (checked ? ' checked' : '') + '><span class="stb-switch" aria-hidden="true"></span><span class="stb-toggle-text">' + title + '<small>' + small + '</small></span></label>';
+}
+function bpMarkup() {
+  const states = BP_STATES.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('');
+  return `
+<div class="stb is-embed bp" id="bp-root" data-mode="earn">
+ <main class="stb-wrap">
+  <section class="stb-hero">
+   <h1 class="stb-h1">Car Budget Planner</h1>
+   <p class="stb-lede">Start with what you can spend on a car each month. We'll take out gas, insurance and upkeep, work in the loan and its interest, and show the most car your budget buys, plus searches to help you find it.</p>
+  </section>
+  <div class="stb-toolbar">
+   <label class="stb-toggle"><input type="checkbox" id="bp-showMath"><span class="stb-switch" aria-hidden="true"></span><span class="stb-toggle-text">Show the math<small>See how each number is worked out.</small></span></label>
+   <div class="stb-toolbar-actions">
+    <button type="button" class="stb-link" id="bp-reset">Reset</button>
+    <button type="button" class="stb-btn stb-btn--ghost" id="bp-copy">Copy link</button>
+    <button type="button" class="stb-btn" id="bp-print" title="Opens your print window. Choose Save as PDF to keep a copy.">Download report</button>
+   </div>
+  </div>
+  <div class="stb-grid">
+   <form class="stb-inputs" id="bp-form" autocomplete="off" novalidate onsubmit="return false">
+    <section class="stb-group" aria-labelledby="bp-g1">
+     <h2 class="stb-h2 num" id="bp-g1"><span></span>Your Budget</h2>
+     <div class="stb-fields">
+      <div class="stb-field stb-field--full">
+       <label class="stb-label" for="bp-budget">What you can spend on a car each month</label>
+       ${bpBox('budget', '$', '750', 'a month', 'money', true)}
+       <p class="stb-hint">Count everything the car costs you, not just the payment.</p>
+      </div>
+      <div class="stb-field stb-field--full">
+       <span class="stb-label">Your budget has to cover</span>
+       <div class="bp-covers">
+        <div class="bp-always"><i aria-hidden="true"></i>The car payment<small>Always</small></div>
+        ${bpToggle('cGas', 'Gas', 'Turn off if gas comes out of another part of your budget.', true)}
+        ${bpToggle('cIns', 'Insurance', 'Turn off if you pay for insurance another way.', true)}
+        ${bpToggle('cMaint', 'Maintenance', 'Oil, tires, brakes and repairs.', true)}
+       </div>
+      </div>
+     </div>
+    </section>
+    <section class="stb-group" aria-labelledby="bp-g2">
+     <h2 class="stb-h2 num" id="bp-g2"><span></span>The Car You Want</h2>
+     <div class="stb-fields">
+      <div class="stb-field stb-field--full"><span class="stb-label" id="bp-cond-l">New or used</span>${bpSeg('cond', BP_CONDS, 'New or used')}<p class="stb-hint" id="bp-cond-hint">&nbsp;</p></div>
+      <div class="stb-field stb-field--full"><span class="stb-label">Type</span>${bpSeg('type', BP_TYPES, 'Type')}</div>
+      <div class="stb-field stb-field--full"><span class="stb-label">Seats</span>${bpSeg('seats', BP_SEATS, 'Seats')}</div>
+      <div class="stb-field stb-field--full"><span class="stb-label">Must-haves (optional)</span><div class="bp-chips" id="bp-must" role="group" aria-label="Must-haves">${BP_MUST.map(m => '<button type="button" data-v="' + m[0] + '" aria-pressed="false">' + m[1] + '</button>').join('')}</div></div>
+      <div class="stb-field">
+       <label class="stb-label" for="bp-zip">ZIP code (optional)</label>
+       <div class="stb-box"><input id="bp-zip" inputmode="numeric" maxlength="5" placeholder="ZIP code" autocomplete="postal-code"></div>
+       <p class="stb-hint">Only used in the searches below. It isn't saved or put in shared links.</p>
+      </div>
+     </div>
+    </section>
+    <section class="stb-group" aria-labelledby="bp-g3">
+     <h2 class="stb-h2 num" id="bp-g3"><span></span>The Loan</h2>
+     <div class="stb-fields">
+      <div class="stb-field"><label class="stb-label" for="bp-down">Down payment</label>${bpBox('down', '$', '3,000', '', 'money')}<p class="stb-hint">Cash you'll put down</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-trade">Trade-in value</label>${bpBox('trade', '$', '0', '', 'money')}<p class="stb-hint">After paying off any loan on it</p></div>
+      <div class="stb-field stb-field--full"><label class="stb-label" for="bp-state">State</label><div class="stb-box stb-box--select"><select id="bp-state">${states}</select></div></div>
+      <div class="stb-field"><label class="stb-label" for="bp-stateRate">State tax</label>${bpBox('stateRate', '', '6.25', '%', 'rate')}<p class="stb-hint" id="bp-state-note">&nbsp;</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-localRate">Local tax</label>${bpBox('localRate', '', '0', '%', 'rate')}<p class="stb-hint">City or county rate, if your state adds one</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-fees">Fees</label>${bpBox('fees', '$', '1,000', '', 'money')}<p class="stb-hint">Dealer doc fee, title and registration</p></div>
+      <div class="stb-field stb-field--full">${bpToggle('roll', 'Roll taxes and fees into the loan', 'Off means you pay them up front, on top of your down payment.', true)}</div>
+      <div class="stb-field"><label class="stb-label" for="bp-apr">Interest rate (APR)</label>${bpBox('apr', '', '6.5', '%', 'rate')}<p class="stb-hint">Use the rate your bank or dealer quotes you</p></div>
+      <div class="stb-field"><span class="stb-label" id="bp-term-l">Loan length (months)</span>${bpSeg('term', BP_TERMS.map(n => [String(n), String(n)]), 'Loan length in months').replace('stb-seg stb-seg--small', 'stb-seg')}<p class="stb-hint" id="bp-term-hint">5 years</p></div>
+      <div class="stb-field stb-field--full stb-math" id="bp-m-loan"></div>
+      <div class="stb-field stb-field--full wy-loanint" id="bp-int">
+       <div class="stb-k-row"><span class="stb-k">Interest you'd pay</span></div>
+       <b class="stb-int-big" id="bp-i-total">$0</b>
+       <p class="stb-sub" id="bp-i-sub">&nbsp;</p>
+       <div class="stb-split" aria-hidden="true"><span class="stb-split-p" id="bp-i-bar-p"></span><span class="stb-split-i" id="bp-i-bar-i"></span></div>
+       <div class="stb-split-key"><span><i style="background:#6B6E73"></i>Borrowed<b id="bp-i-principal">$0</b></span><span><i style="background:#AD0304"></i>Interest<b id="bp-i-interest">$0</b></span></div>
+       <details class="wy-dd"><summary>More interest figures</summary><dl class="stb-rows" id="bp-i-more"></dl></details>
+       <details class="wy-dd"><summary>Compare loan lengths</summary><table class="stb-table" id="bp-i-compare"></table><p class="stb-hint">Longer loans buy more car for the same payment, but cost more in interest.</p></details>
+       <details class="wy-dd"><summary>See it year by year</summary><table class="stb-table" id="bp-i-years"></table></details>
+      </div>
+     </div>
+    </section>
+    <section class="stb-group" aria-labelledby="bp-g4">
+     <h2 class="stb-h2 num" id="bp-g4"><span></span>Running Costs</h2>
+     <div class="stb-fields">
+      <div class="stb-field"><label class="stb-label" for="bp-miles">Miles you drive</label>${bpBox('miles', '', '12,000', 'a year', 'int')}<p class="stb-hint" id="bp-miles-hint">&nbsp;</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-mpg">Fuel economy</label>${bpBox('mpg', '', '28', 'mpg', 'dec')}<p class="stb-hint">Combined rating for the kind of car you want</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-gas">Gas price</label>${bpBox('gas', '$', '3.75', 'a gallon', 'cents')}<p class="stb-hint" id="bp-gas-hint">&nbsp;</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-ins">Insurance</label>${bpBox('ins', '$', '180', 'a month', 'money')}<p class="stb-hint" id="bp-ins-hint">&nbsp;</p></div>
+      <div class="stb-field"><label class="stb-label" for="bp-maint">Maintenance</label>${bpBox('maint', '$', '100', 'a month', 'money')}<p class="stb-hint" id="bp-maint-hint">&nbsp;</p></div>
+      <div class="stb-field stb-field--full stb-math" id="bp-m-gas"></div>
+      <div class="stb-field stb-field--full bp-dds">
+       <details class="wy-dd"><summary>Compare miles a year</summary><table class="stb-table" id="bp-miles-compare"></table><p class="stb-hint" id="bp-miles-compare-hint">&nbsp;</p></details>
+      </div>
+     </div>
+    </section>
+   </form>
+   <aside class="stb-results" id="bp-results" aria-label="Your results">
+    <div class="stb-k-row"><span class="stb-k">Your monthly budget</span></div>
+    <div class="stb-pay"><b id="bp-r-budget">$0</b><span>/mo</span></div>
+    <p class="stb-sub" id="bp-r-covers">&nbsp;</p>
+    <dl class="stb-rows" id="bp-r-rows"></dl>
+    <div class="stb-math" id="bp-m-left"></div>
+    <div class="bp-outside" id="bp-r-outside" hidden></div>
+    <div class="stb-earn">
+     <div class="stb-k-row"><span class="stb-k">Shop for cars up to</span></div>
+     <p class="stb-earn-y" id="bp-r-price">$0</p>
+     <p class="stb-sub" id="bp-r-price-sub">&nbsp;</p>
+     <div class="stb-math" id="bp-m-price"></div>
+    </div>
+    <div class="stb-meta" id="bp-r-meta"></div>
+   </aside>
+  </div>
+ </main>
+ <section class="stb-sec" id="bp-sec-checks" aria-labelledby="bp-g5">
+  <div class="stb-wrap">
+   <h2 class="stb-h2 num" id="bp-g5"><span></span>Things to Check</h2>
+   <p class="stb-sec-intro">Quick checks on your numbers. They change as you do.</p>
+   <ul class="bp-checks" id="bp-checks"></ul>
+  </div>
+ </section>
+ <section class="stb-sec" id="bp-sec-grid" aria-labelledby="bp-g6">
+  <div class="stb-wrap">
+   <h2 class="stb-h2 num" id="bp-g6"><span></span>Every Loan, Every Budget</h2>
+   <p class="stb-sec-intro">The most car you could buy at each loan length and monthly budget. Up and down changes the loan. Left and right changes what you spend a month.</p>
+   <div class="wy-panel" id="bp-grid"></div>
+  </div>
+ </section>
+ <section class="stb-sec" id="bp-sec-find" aria-labelledby="bp-g7">
+  <div class="stb-wrap">
+   <h2 class="stb-h2 num" id="bp-g7"><span></span>Find Cars That Fit</h2>
+   <p class="stb-sec-intro">Searches built from your numbers, so you don't have to type them in. Nothing is sent anywhere until you choose to search.</p>
+   <div class="bp-find">
+    <div>
+     <h3 class="bp-h3">Five searches to start with</h3>
+     <ul class="bp-searches" id="bp-searches"></ul>
+     <p class="stb-hint">Search opens Google in a new tab with those words, including your ZIP code if you added one.</p>
+    </div>
+    <div>
+     <h3 class="bp-h3">Ask an AI assistant</h3>
+     <p class="bp-p">Copy this and paste it into the AI chat you use. It asks for 5 specific cars that fit your numbers.</p>
+     <pre class="bp-prompt" id="bp-prompt"></pre>
+     <button type="button" class="stb-btn" id="bp-copy-prompt">Copy prompt</button>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section class="stb-how">
+  <div class="stb-wrap">
+   <h2 class="stb-h2">How We Figure It</h2>
+   <div class="stb-how-grid">
+    <div><span class="stb-how-n">01</span><h3>What's Left for the Payment</h3><p>Your monthly budget, minus the gas, insurance and maintenance it has to cover. Gas is miles ÷ 12 ÷ mpg × gas price.</p></div>
+    <div><span class="stb-how-n">02</span><h3>The Most You Can Borrow</h3><p>A standard car-loan formula turns that payment, your rate and the loan length into the most you can borrow.</p></div>
+    <div><span class="stb-how-n">03</span><h3>The Most Car</h3><p>Add your down payment and trade-in, take off tax and fees (if they go in the loan), and you get the highest price that keeps the payment in your budget.</p></div>
+    <div><span class="stb-how-n">04</span><h3>The Checks and Searches</h3><p>Rules of thumb flag anything worth a second look: 20% down on a new car, 10% on a used one, and 60 months or less. The searches use your price, car and ZIP code.</p></div>
+   </div>
+  </div>
+ </section>
+ <footer class="stb-foot"><div class="stb-wrap">
+  <p>Estimates only, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live.</p>
+  <p>State tax rates are each state's base rate on a vehicle purchase (checked November 2026); some states add local taxes or tax cars differently, so check with your DMV. Search links go to Google; RoadStar doesn't see or save them.</p>
+ </div></footer>
+ <button type="button" class="stb-bar" id="bp-bar" aria-label="Jump to your results">
+  <span class="stb-bar-item"><small>Car payment</small><b id="bp-bar-v1">$0</b></span>
+  <span class="stb-bar-item"><small>Shop up to</small><b id="bp-bar-v2">$0</b></span>
+  <span class="stb-bar-go">Results ↓</span>
+ </button>
+</div>`;
+}
+
+/* ---------- reading and writing the inputs ---------- */
+function bpFmt(el) {
+  const f = el.getAttribute('data-fmt'), n = bpNum(el.value);
+  if (el.value.trim() === '') return;
+  el.value = f === 'money' || f === 'int' ? bpInt(n) : f === 'cents' ? n.toFixed(2) : String(Math.round(n * 1000) / 1000);
+}
+function bpSegVal(id) { const b = bpRoot.querySelector('#bp-' + id + ' [aria-pressed="true"]'); return b ? b.getAttribute('data-v') : null; }
+function bpSetSeg(id, val) { bpRoot.querySelectorAll('#bp-' + id + ' button').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-v') === String(val) ? 'true' : 'false')); }
+function bpRead() {
+  const n = id => Math.max(0, bpNum(bp$(id).value));
+  return {
+    budget: n('budget'), cGas: bp$('cGas').checked, cIns: bp$('cIns').checked, cMaint: bp$('cMaint').checked,
+    cond: bpSegVal('cond') || 'used', type: bpSegVal('type') || 'any', seats: bpSegVal('seats') || 'any',
+    must: [...bpRoot.querySelectorAll('#bp-must [aria-pressed="true"]')].map(b => b.getAttribute('data-v')),
+    zip: (bp$('zip').value.match(/\d{5}/) || [''])[0],
+    down: n('down'), trade: n('trade'), state: bp$('state').value, stateRate: n('stateRate'), localRate: n('localRate'), fees: n('fees'),
+    roll: bp$('roll').checked, apr: n('apr'), term: +(bpSegVal('term') || 60),
+    miles: n('miles'), mpg: n('mpg'), gas: n('gas'), ins: n('ins'), maint: n('maint')
+  };
+}
+function bpLoad(v) {
+  const set = (id, val) => { const el = bp$(id); el.value = val; bpFmt(el); };
+  ['budget', 'down', 'trade', 'stateRate', 'localRate', 'fees', 'apr', 'miles', 'mpg', 'gas', 'ins', 'maint'].forEach(k => set(k, v[k]));
+  bp$('cGas').checked = !!v.cGas; bp$('cIns').checked = !!v.cIns; bp$('cMaint').checked = !!v.cMaint; bp$('roll').checked = !!v.roll;
+  bp$('state').value = BP_STATE[v.state] ? v.state : 'TX';
+  bpSetSeg('cond', v.cond); bpSetSeg('type', v.type); bpSetSeg('seats', v.seats); bpSetSeg('term', v.term);
+  bpRoot.querySelectorAll('#bp-must button').forEach(b => b.setAttribute('aria-pressed', v.must.indexOf(b.getAttribute('data-v')) >= 0 ? 'true' : 'false'));
+  const st = BP_STATE[v.state]; bpRateEdited = !!st && Math.abs(v.stateRate - st.rate) > 1e-9 && st.rule !== 'ct';
+}
+function bpFromQuery() {
+  const q = new URLSearchParams(location.search); if (!q.has('b')) return null;
+  const v = Object.assign({}, BP_DEFAULTS, { must: [] });
+  Object.keys(BP_KEYS).forEach(k => {
+    const key = BP_KEYS[k]; if (!q.has(key)) return; const raw = q.get(key);
+    if (typeof BP_DEFAULTS[k] === 'boolean') v[k] = raw === '1';
+    else if (typeof BP_DEFAULTS[k] === 'number') v[k] = Math.max(0, bpNum(raw));
+    else if (k === 'must') v.must = raw.split(',').filter(x => BP_MUST.some(m => m[0] === x));
+    else v[k] = raw;
+  });
+  if (!BP_CONDS.some(x => x[0] === v.cond)) v.cond = BP_DEFAULTS.cond;
+  if (!BP_TYPES.some(x => x[0] === v.type)) v.type = BP_DEFAULTS.type;
+  if (!BP_SEATS.some(x => x[0] === v.seats)) v.seats = BP_DEFAULTS.seats;
+  if (BP_TERMS.indexOf(v.term) < 0) v.term = BP_DEFAULTS.term;
+  if (!BP_STATE[v.state]) v.state = BP_DEFAULTS.state;
+  return v;
+}
+function bpLink(v) {
+  const q = new URLSearchParams();
+  Object.keys(BP_KEYS).forEach(k => { const val = v[k]; q.set(BP_KEYS[k], typeof val === 'boolean' ? (val ? '1' : '0') : Array.isArray(val) ? val.join(',') : String(val)); });
+  return location.origin + location.pathname + '?' + q.toString() + location.hash;
+}
+
+/* ---------- rendering ---------- */
+function bpSchedule() { if (!bpRaf) bpRaf = requestAnimationFrame(bpRender); }
+function bpSetHTML(id, html) { const el = bp$(id); if (el && el.innerHTML !== html) el.innerHTML = html; }
+function bpRender() {
+  bpRaf = 0;
+  if (!bpRoot || !bpRoot.isConnected) return;
+  const v = bpRead(), c = bpCalc(v); bpState = { v: v, c: c };
+  const st = BP_STATE[v.state];
+  // hints
+  bp$('cond-hint').textContent = v.cond === 'new' ? 'New: plan on 20% down.' : v.cond === 'used' ? 'Used: plan on 10% down, and a bit more for upkeep.' : 'Either: plan on 10% down for used, 20% for new.';
+  bp$('term-hint').textContent = bpYears(v.term);
+  bp$('state-note').textContent = st && st.note ? st.note : ' ';
+  bp$('miles-hint').textContent = 'About ' + bpInt(v.miles / 12) + ' miles a month';
+  bp$('gas-hint').textContent = v.cGas ? 'About ' + (v.mpg > 0 ? bpInt(v.miles / 12 / v.mpg) : 0) + ' gallons a month' : 'Not in your budget: paid another way';
+  bp$('ins-hint').textContent = v.cIns ? 'Get a quote for the kind of car you want' : 'Not in your budget: paid another way';
+  bp$('maint-hint').textContent = v.cMaint ? 'Oil, tires, brakes and repairs, averaged' : 'Not in your budget: paid another way';
+  // results panel
+  bp$('r-budget').textContent = bpMoney(v.budget);
+  const covers = ['the car payment'].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['maintenance'] : []);
+  bp$('r-covers').textContent = 'Covers ' + (covers.length > 1 ? covers.slice(0, -1).join(', ') + ' and ' + covers.slice(-1) : covers[0]) + '.';
+  const rows = [['gas', 'Gas', c.inb.gas, v.cGas], ['ins', 'Insurance', c.inb.ins, v.cIns], ['maint', 'Maintenance', c.inb.maint, v.cMaint]].filter(r => r[3]);
+  const parts = [['pay', 'Car payment', c.left]].concat(rows.map(r => [r[0], r[1], r[2]])), sum = parts.reduce((a, p) => a + p[2], 0);
+  const pct = (() => { const raw = parts.map(p => sum > 0 ? p[2] / sum * 100 : 0), fl = raw.map(Math.floor); let left = 100 - fl.reduce((a, b) => a + b, 0); raw.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0 && parts[i][2] > 0) { fl[i]++; left--; } }); return fl; })();
+  const sw = k => '<i class="wy-sw" style="background:' + BP_COLORS[k] + '" aria-hidden="true"></i>';
+  let rowsHtml = rows.map(r => '<div class="stb-row"><dt>' + sw(r[0]) + r[1] + '</dt><dd>' + bpMoney(r[2]) + '</dd></div>').join('');
+  if (sum > 0) rowsHtml += '<div class="stb-row wy-mix-row"><dt class="wy-mix-k">How your budget splits</dt><dd class="wy-mix" role="img" aria-label="' + parts.map((p, i) => p[1] + ' ' + pct[i] + '%').join(', ') + '">' +
+    parts.map((p, i) => p[2] > 0 ? '<span class="wy-mix-part" style="flex-grow:' + p[2] + ';background:' + BP_COLORS[p[0]] + ';color:' + (p[0] === 'pay' || p[0] === 'gas' ? '#fff' : '#000') + '"><b>' + pct[i] + '%</b></span>' : '').join('') + '</dd></div>';
+  rowsHtml += '<div class="stb-row stb-row--total"><dt>' + sw('pay') + 'Left for the car payment</dt><dd>' + bpMoney(c.left) + '/mo</dd></div>';
+  bpSetHTML('r-rows', rowsHtml);
+  bpRoot.querySelectorAll('#bp-r-rows .wy-mix-part').forEach(s => { const b = s.firstChild; b.style.visibility = b.offsetWidth + 10 > s.clientWidth ? 'hidden' : ''; });
+  const outs = [['gas', 'Gas', c.gas, v.cGas], ['ins', 'Insurance', v.ins, v.cIns], ['maint', 'Maintenance', v.maint, v.cMaint]].filter(r => !r[3]);
+  const out = bp$('r-outside');
+  out.hidden = !outs.length;
+  if (outs.length) bpSetHTML('r-outside', '<span class="stb-k">Not in your budget</span><dl class="stb-rows">' + outs.map(r => '<div class="stb-row"><dt>' + r[1] + '</dt><dd>' + bpMoney(r[2]) + '</dd></div>').join('') + '</dl><p class="stb-sub">All in, the car costs you about <b>' + bpMoney(v.budget + c.outside) + '</b> a month.</p>');
+  bp$('r-price').textContent = bpMoney(c.price);
+  bp$('r-price-sub').innerHTML = c.price > 0
+    ? 'About <b>' + bpMoney(c.otd) + '</b> out the door with tax and fees. That\'s ' + bpMoney(c.financed) + ' borrowed over ' + v.term + ' months at ' + bpRate(v.apr) + ', a ' + bpMoney(c.pay) + ' payment.'
+    : (v.budget > 0 && c.left <= 0 ? 'What your budget has to cover uses up all of it.' : 'Add a budget above to see the most car it buys.');
+  bpSetHTML('r-meta', [['Car payment', bpMoney(c.pay) + '/mo'], ['Due at signing', bpMoney(c.upfront)], ['Interest paid', bpMoney(c.interest)], ["Car's total cost", bpMoney(c.allIn)]].map(m => '<div><span class="stb-k">' + m[0] + '</span><b>' + m[1] + '</b></div>').join(''));
+  // the math
+  bpSetHTML('m-left', '<span class="stb-math-k">What\'s left for the payment</span>' + bpMoney(v.budget) + (rows.map(r => ' − ' + bpMoney(r[2]) + ' ' + r[1].toLowerCase()).join('')) + ' = <b>' + bpMoney(c.left) + '</b>');
+  const r = v.apr / 100 / 12, maxLoan = r === 0 ? c.left * v.term : c.left * (1 - Math.pow(1 + r, -v.term)) / r;
+  bpSetHTML('m-price', '<span class="stb-math-k">The most car</span>Most you can borrow = ' + bpMoney(c.left) + ' × (1 − (1 + ' + (r * 100).toFixed(4) + '%)<sup>−' + v.term + '</sup>) ÷ ' + (r * 100).toFixed(4) + '% = ' + bpMoney(maxLoan) + '<br>Price' + (v.roll ? ' + ' + bpMoney(c.tax) + ' tax + ' + bpMoney(v.fees) + ' fees' : '') + ' − ' + bpMoney(c.cash) + ' down' + (v.trade > 0 ? ' and trade-in' : '') + ' = ' + bpMoney(c.financed) + ' borrowed → <b>' + bpMoney(c.price) + '</b> (rounded down to the $100)');
+  bpSetHTML('m-loan', '<span class="stb-math-k">The payment</span>Monthly rate r = ' + bpRate(v.apr) + ' ÷ 12 = ' + (r * 100).toFixed(4) + '%. Payment = ' + bpMoney(c.financed) + ' × r ÷ (1 − (1 + r)<sup>−' + v.term + '</sup>) = <b>' + bpCents(c.pay) + '</b>');
+  bpSetHTML('m-gas', '<span class="stb-math-k">Gas</span>' + bpInt(v.miles) + ' miles ÷ 12 months ÷ ' + v.mpg + ' mpg × ' + bpCents(v.gas) + ' a gallon = <b>' + bpCents(c.gas) + '</b> a month');
+  // interest block
+  bp$('i-total').textContent = bpMoney(c.interest);
+  bp$('i-sub').textContent = c.financed > 0 ? 'On ' + bpMoney(c.financed) + ' borrowed at ' + bpRate(v.apr) + ' APR over ' + v.term + ' months (' + bpYears(v.term) + ').' : 'Nothing borrowed.';
+  const whole = c.financed + c.interest, pp = whole > 0 ? c.financed / whole * 100 : 0;
+  bp$('i-bar-p').style.width = pp + '%'; bp$('i-bar-i').style.width = (whole > 0 ? 100 - pp : 0) + '%';
+  bp$('i-principal').textContent = bpMoney(c.financed); bp$('i-interest').textContent = bpMoney(c.interest);
+  const lower = v.apr >= 1 ? bpCalc(v, { apr: v.apr - 1 }) : null, more = bpCalc(v, { down: v.down + 1000 });
+  bpSetHTML('i-more', [['Total of all payments', bpMoney(c.totalPaid)], ['Paid back for every $1 borrowed', c.financed > 0 ? bpCents(c.totalPaid / c.financed) : '$0.00'],
+    ['A rate 1 point lower adds', lower ? bpMoney(lower.price - c.price) + ' to the most car' : '—'], ['Each extra $1,000 down adds', bpMoney(more.price - c.price) + ' to the most car']]
+    .map(x => '<div class="stb-row"><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>').join(''));
+  bpSetHTML('i-compare', '<thead><tr><th scope="col">Length</th><th scope="col">Most car</th><th scope="col">Payment</th><th scope="col">Interest</th></tr></thead><tbody>' +
+    BP_TERMS.map(n => { const x = n === v.term ? c : bpCalc(v, { term: n }), sel = n === v.term; return '<tr' + (sel ? ' class="is-sel"' : '') + '><td>' + n + ' mo' + (sel ? '<span class="stb-tag">Yours</span>' : '') + '</td><td>' + bpMoney(x.price) + '</td><td>' + bpMoney(x.pay) + '/mo</td><td>' + bpMoney(x.interest) + '</td></tr>'; }).join('') + '</tbody>');
+  const yrs = bpYearsTable(c.financed, v.apr, v.term, c.pay);
+  bpSetHTML('i-years', '<thead><tr><th scope="col">Year</th><th scope="col">Paid</th><th scope="col">Interest</th><th scope="col">Toward the car</th><th scope="col">Still owed</th></tr></thead><tbody>' +
+    (yrs.length ? yrs.map(y => '<tr><td>' + y.year + '</td><td>' + bpMoney(y.paid) + '</td><td>' + bpMoney(y.interest) + '</td><td>' + bpMoney(y.principal) + '</td><td>' + bpMoney(y.balance) + '</td></tr>').join('') : '<tr><td colspan="5">Nothing borrowed.</td></tr>') + '</tbody>');
+  // miles compare
+  const miles = [6000, 10000, 12000, 15000, 18000, 24000]; if (miles.indexOf(Math.round(v.miles)) < 0 && v.miles > 0) { miles.push(Math.round(v.miles)); miles.sort((a, b) => a - b); }
+  bpSetHTML('miles-compare', '<thead><tr><th scope="col">Miles a year</th><th scope="col">Gas a month</th><th scope="col">Most car</th></tr></thead><tbody>' +
+    miles.map(m => { const x = bpCalc(v, { miles: m }), sel = Math.round(m) === Math.round(v.miles); return '<tr' + (sel ? ' class="is-sel"' : '') + '><td>' + bpInt(m) + (sel ? '<span class="stb-tag">Yours</span>' : '') + '</td><td>' + bpMoney(x.gas) + '</td><td>' + bpMoney(x.price) + '</td></tr>'; }).join('') + '</tbody>');
+  bp$('miles-compare-hint').textContent = v.cGas ? 'More miles means more gas, which leaves less of your budget for the car.' : 'Gas isn\'t in your budget, so miles don\'t change the most car here.';
+  // checks
+  const pill = { good: ['stb-pill--active', 'Good'], watch: ['stb-pill--outline', 'Check'], over: ['stb-pill--accent', 'Over'] };
+  bpSetHTML('checks', bpChecks(v, c).map(k => '<li class="bp-check"><span class="stb-pill ' + pill[k.kind][0] + '">' + pill[k.kind][1] + '</span><div><b>' + bpEsc(k.title) + '</b><p>' + bpEsc(k.text) + '</p></div></li>').join(''));
+  // grid
+  bpGrid(v, c);
+  // searches and prompt
+  const ss = bpSearches(v, c);
+  bpSetHTML('searches', c.price > 0 ? ss.map((s, i) => '<li class="bp-search"><span class="bp-why">' + bpEsc(s.why) + '</span><span class="bp-q">' + bpEsc(s.q) + '</span><span class="bp-acts"><button type="button" class="stb-link" data-copy="' + i + '">Copy</button><a class="stb-btn stb-btn--ghost" href="' + bpEsc(s.url) + '" target="_blank" rel="noopener noreferrer">Search Google</a></span></li>').join('') : '<li class="bp-empty">Searches appear once your budget leaves something for the car.</li>');
+  bp$('prompt').textContent = bpPrompt(v, c);
+  // phone bar
+  bp$('bar-v1').textContent = bpMoney(c.pay) + '/mo'; bp$('bar-v2').textContent = bpK(c.price);
+}
+
+/* Every Loan, Every Budget: the most car at each loan length (down) and monthly budget (across). Read-only. */
+function bpGrid(v, c) {
+  const panel = bp$('grid'); panel.textContent = '';
+  const step = v.budget >= 1500 ? 100 : 50;
+  const cols = [-3, -2, -1, 0, 1, 2].map(k => Math.round(v.budget + k * step)).filter(b => b > 0);
+  const cell = (n, b) => (n === v.term && b === v.budget) ? c : bpCalc(v, { term: n, budget: b });
+  let lo = Infinity, hi = 0;
+  BP_TERMS.forEach(n => cols.forEach(b => { const x = cell(n, b).price; lo = Math.min(lo, x); hi = Math.max(hi, x); }));
+  const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const g = el('div', 'wy-grid'); g.style.setProperty('--cols', cols.length); g.setAttribute('aria-hidden', 'true');
+  g.appendChild(el('div', 'wy-gutter')); g.appendChild(el('div', 'wy-gap')); g.appendChild(el('div', 'wy-st', 'Monthly budget'));
+  g.appendChild(el('div', 'wy-gutter'));
+  const corner = el('div', 'wy-corner'); corner.appendChild(el('span', 'wy-ll', 'Loan length')); g.appendChild(corner);
+  const side = el('div', 'wy-lt'); side.appendChild(el('span', '', 'Loan length')); side.style.gridRow = '3 / span ' + BP_TERMS.length; g.appendChild(side);
+  cols.forEach(b => { const h = el('div', 'wy-ch' + (b === v.budget ? ' is-on' : ''), bpMoney(b)); if (b === v.budget) h.appendChild(el('small', '', 'yours')); g.appendChild(h); });
+  const two = (full, short) => { const s = el('span'); s.appendChild(el('span', 'wy-full', full)); s.appendChild(el('span', 'wy-short', short)); return s; };
+  const sr = el('table'); const srBox = el('div', 'stb-sr'); srBox.appendChild(sr);
+  sr.appendChild(el('caption', '', 'Most car you could buy, by loan length and monthly budget. Your pick is ' + v.term + ' months at ' + bpMoney(v.budget) + ' a month.'));
+  const tb = el('tbody'); sr.appendChild(tb);
+  BP_TERMS.forEach(n => {
+    const rh = el('div', 'wy-rh' + (n === v.term ? ' is-on' : '')); const b = el('b'); b.appendChild(two(n + ' months', n + ' mo')); rh.appendChild(b);
+    rh.appendChild(el('small', '', bpYears(n))); g.appendChild(rh);
+    const tr = el('tr'); const th = el('th', '', n + ' months'); th.scope = 'row'; tr.appendChild(th);
+    cols.forEach(bud => {
+      const x = cell(n, bud), sel = n === v.term && bud === v.budget, diff = x.price - c.price;
+      const box = el('div', 'wy-cell' + (sel ? ' is-sel' : ''));
+      if (!sel) { const t = hi > lo ? (x.price - lo) / (hi - lo) : 0; box.style.background = 'rgb(' + [242, 242, 244].map((a, i) => Math.round(a + ([171, 174, 180][i] - a) * t)).join(',') + ')'; }
+      const val = el('span', 'wy-v'); val.appendChild(two(bpMoney(x.price), bpK(x.price))); box.appendChild(val);
+      const d = el('span', 'wy-d');
+      if (sel) d.appendChild(two('Your pick', 'Yours'));
+      else { const sg = diff > 0 ? '+' : diff < 0 ? '−' : '±'; d.appendChild(two(sg + bpMoney(Math.abs(diff)).replace('−', ''), sg + bpK(Math.abs(diff)))); }
+      box.appendChild(d); g.appendChild(box);
+      tr.appendChild(el('td', '', bpMoney(bud) + ' a month: ' + bpMoney(x.price) + (sel ? ' (your pick)' : ' (' + (diff >= 0 ? bpMoney(diff) + ' more' : bpMoney(-diff) + ' less') + ' than your pick)')));
+    });
+    tb.appendChild(tr);
+  });
+  panel.appendChild(g); panel.appendChild(srBox);
+  const leg = el('div', 'wy-legend');
+  const k1 = el('span', 'wy-li'); const s1 = el('i', 'wy-key'); s1.style.background = '#000'; k1.appendChild(s1); k1.appendChild(document.createTextNode('Your pick')); leg.appendChild(k1);
+  const k2 = el('span', 'wy-li'); k2.appendChild(el('i', 'wy-ramp')); k2.appendChild(document.createTextNode('Darker squares buy more car')); leg.appendChild(k2);
+  panel.appendChild(leg);
+  const outs = [].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['upkeep'] : []);
+  panel.appendChild(el('p', 'wy-note', 'Each square is the most car you could buy, and under it how much more (+) or less (−) that is than your pick.' + (outs.length ? ' The same ' + bpList(outs) + ' come' + (outs.length === 1 ? 's' : '') + ' out of every budget.' : '') + ' Your pick follows the budget and loan length you choose above.'));
+}
+
+/* ---------- the printed report (uses the pricing tool's report styles) ---------- */
+function bpReport() {
+  if (!bpState) return '';
+  const v = bpState.v, c = bpState.c, st = BP_STATE[v.state];
+  const logo = document.querySelector('.n-logo img');
+  const date = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const head = '<div class="rp-head">' + (logo ? '<img src="' + bpEsc(logo.src) + '" alt="RoadStar" style="height:19pt;width:auto">' : '<b>RoadStar</b>') + '<div class="rp-head-r"><b>Car Budget report</b>' + date + ' · roadstarjournal.com</div></div>';
+  const kv = rows => '<table class="rp-kv"><tbody>' + rows.map(r => '<tr' + (r[2] ? ' class="' + r[2] + '"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</tbody></table>';
+  const kpi = (l, val, sub, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + l + '</span><b>' + val + '</b><em>' + sub + '</em></div>';
+  const condType = [v.cond === 'either' ? 'New or used' : v.cond === 'new' ? 'New' : 'Used', bpTypeWords(v, false)].join(' ');
+  const yours = kv([
+    ['Monthly budget', bpMoney(v.budget)], ['It covers', ['car payment'].concat(v.cGas ? ['gas'] : [], v.cIns ? ['insurance'] : [], v.cMaint ? ['maintenance'] : []).join(', ')],
+    ['Looking for', bpEsc(condType + (v.seats === '7' ? ', 7+ seats' : v.seats === '5' ? ', 5 seats' : '') + (v.must.length ? ', ' + v.must.map(m => BP_MUST.find(x => x[0] === m)[1].toLowerCase()).join(', ') : ''))],
+    ['Down payment', bpMoney(v.down)], ['Trade-in', bpMoney(v.trade)], ['State', (st ? st.name : v.state) + ', ' + bpRate(v.stateRate) + (v.localRate ? ' + ' + bpRate(v.localRate) + ' local' : '')],
+    ['Fees', bpMoney(v.fees)], ['Taxes and fees', v.roll ? 'Rolled into the loan' : 'Paid up front'], ['Interest rate (APR)', bpRate(v.apr)], ['Loan length', v.term + ' months'],
+    ['Miles a year', bpInt(v.miles)], ['Fuel economy', v.mpg + ' mpg'], ['Gas price', bpCents(v.gas) + ' a gallon'], ['Insurance', bpMoney(v.ins) + ' a month'], ['Maintenance', bpMoney(v.maint) + ' a month']]);
+  const split = [];
+  if (v.cGas) split.push(['Gas', bpMoney(c.gas)]); if (v.cIns) split.push(['Insurance', bpMoney(v.ins)]); if (v.cMaint) split.push(['Maintenance', bpMoney(v.maint)]);
+  split.push(['Left for the car payment', bpMoney(c.left) + ' a month', 'rp-total']);
+  const outs = [].concat(v.cGas ? [] : [['Gas (not in budget)', bpMoney(c.gas)]], v.cIns ? [] : [['Insurance (not in budget)', bpMoney(v.ins)]], v.cMaint ? [] : [['Maintenance (not in budget)', bpMoney(v.maint)]]);
+  const checks = bpChecks(v, c).map(k => '<tr><td><b>' + bpEsc(k.title) + '</b></td><td style="text-align:left;font-weight:500">' + bpEsc(k.text) + '</td></tr>').join('');
+  const cmp = '<table class="rp-tbl"><thead><tr><th>Length</th><th>Most car</th><th>Payment</th><th>Interest</th></tr></thead><tbody>' + BP_TERMS.map(n => { const x = bpCalc(v, { term: n }); return '<tr' + (n === v.term ? ' class="is-sel"' : '') + '><td>' + n + ' months</td><td>' + bpMoney(x.price) + '</td><td>' + bpMoney(x.pay) + '</td><td>' + bpMoney(x.interest) + '</td></tr>'; }).join('') + '</tbody></table>';
+  const step = v.budget >= 1500 ? 100 : 50, cols = [-3, -2, -1, 0, 1, 2].map(k => Math.round(v.budget + k * step)).filter(b => b > 0);
+  const grid = '<table class="rp-tbl"><thead><tr><th>Loan</th>' + cols.map(b => '<th>' + bpMoney(b) + '</th>').join('') + '</tr></thead><tbody>' + BP_TERMS.map(n => '<tr><td>' + n + ' mo</td>' + cols.map(b => { const x = bpCalc(v, { term: n, budget: b }); return '<td' + (n === v.term && b === v.budget ? ' style="background:#000;color:#fff;font-weight:800"' : '') + '>' + bpMoney(x.price) + '</td>'; }).join('') + '</tr>').join('') + '</tbody></table>';
+  const searches = '<ol style="margin:0;padding-left:12pt;font-size:8.3pt;line-height:1.5">' + bpSearches(v, c).map(s => '<li>' + bpEsc(s.q) + '</li>').join('') + '</ol>';
+  const foot = '<div class="rp-foot"><p>Estimates only, not financial advice; your real rate, taxes, insurance and running costs depend on your credit, the car and where you live. Rules of thumb: 20% down on a new car, 10% on a used one; 60 months or less. State tax rates are base vehicle rates checked November 2026; local taxes may apply.</p></div>';
+  const page1 = '<div class="rp-page">' + head + '<h1 class="rp-h1">What ' + bpMoney(v.budget) + ' a month buys</h1>' +
+    '<p class="rp-sub">' + bpEsc(condType) + ' · ' + (st ? st.name : v.state) + ' · ' + bpMoney(c.cash) + ' down · ' + v.term + '-month loan at ' + bpRate(v.apr) + ' APR · taxes and fees ' + (v.roll ? 'rolled into the loan' : 'paid up front') + '</p>' +
+    '<div class="rp-kpis">' + kpi('Shop for cars up to', bpMoney(c.price), 'about ' + bpMoney(c.otd) + ' out the door', 'rp-hi') + kpi('Left for the car payment', bpMoney(c.left), 'a month') + kpi('Interest over the loan', bpMoney(c.interest), 'on ' + bpMoney(c.financed) + ' borrowed') + kpi('Due at signing', bpMoney(c.upfront), v.roll ? 'down payment' : 'down, tax and fees') + '</div>' +
+    '<div class="rp-cols"><section><h2 class="rp-h2">Your Numbers</h2>' + yours + '</section><section><h2 class="rp-h2">Your Monthly Budget</h2>' + kv(split) + (outs.length ? '<h2 class="rp-h2">Not in Your Budget</h2>' + kv(outs.concat([['All in, a month', bpMoney(v.budget + c.outside), 'rp-total']])) : '') +
+    '<h2 class="rp-h2">Compare Loan Lengths</h2>' + cmp + '</section></div>' +
+    '<section class="rp-sec"><h2 class="rp-h2">Things to Check</h2><table class="rp-kv"><tbody>' + checks + '</tbody></table></section></div>';
+  const page2 = '<div class="rp-page">' + head + '<section class="rp-sec" style="margin-top:0"><h2 class="rp-h2">Every Loan, Every Budget: the Most Car</h2>' + grid + '</section>' +
+    '<div class="rp-cols" style="margin-top:11pt"><section><h2 class="rp-h2">Five Searches to Start With</h2>' + searches + '</section><section><h2 class="rp-h2">Ask an AI Assistant</h2><p style="margin:0;font-size:7.6pt;line-height:1.45;white-space:pre-wrap">' + bpEsc(bpPrompt(v, c)) + '</p></section></div>' + foot + '</div>';
+  return page1 + page2;
+}
+
+/* ---------- mount ---------- */
+function bpMount(host) {
+  if (bpRoot && bpRoot.isConnected) { bpSchedule(); return; }
+  host.innerHTML = bpMarkup();
+  bpRoot = document.getElementById('bp-root');
+  let report = document.getElementById('bp-report');
+  if (!report) { report = document.createElement('div'); report.className = 'stb stb-report'; report.id = 'bp-report'; report.setAttribute('aria-hidden', 'true'); document.body.appendChild(report); }
+  bpLoad(bpFromQuery() || Object.assign({}, BP_DEFAULTS, { must: [] }));
+  // inputs
+  bpRoot.querySelectorAll('input[data-fmt]').forEach(el => {
+    el.addEventListener('input', bpSchedule);
+    el.addEventListener('blur', () => { bpFmt(el); bpSchedule(); });
+    el.addEventListener('focus', () => setTimeout(() => { try { el.select(); } catch (e) {} }, 0));
+  });
+  bp$('stateRate').addEventListener('input', () => { bpRateEdited = true; });
+  bp$('state').addEventListener('change', () => { const st = BP_STATE[bp$('state').value]; if (st) { bp$('stateRate').value = st.rate; bpFmt(bp$('stateRate')); bpRateEdited = false; } bpSchedule(); });
+  ['cGas', 'cIns', 'cMaint', 'roll'].forEach(id => bp$(id).addEventListener('change', bpSchedule));
+  bp$('zip').addEventListener('input', () => { bp$('zip').value = bp$('zip').value.replace(/\D/g, '').slice(0, 5); bpSchedule(); });
+  ['cond', 'type', 'seats', 'term'].forEach(id => bp$(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; bpSetSeg(id, b.getAttribute('data-v')); bpSchedule(); }));
+  bp$('must').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); bpSchedule(); });
+  bp$('showMath').addEventListener('change', () => bpRoot.classList.toggle('show-math', bp$('showMath').checked));
+  bp$('reset').addEventListener('click', () => {
+    if (history.replaceState) history.replaceState(history.state, '', location.href.split(/[?#]/)[0] + location.hash);
+    bp$('zip').value = ''; bpLoad(Object.assign({}, BP_DEFAULTS, { must: [] })); bpSchedule();
+  });
+  const flash = (btn, text) => { const old = btn.textContent; btn.textContent = text; setTimeout(() => { btn.textContent = old; }, 1800); };
+  const copy = (text, btn, done) => {
+    const ok = () => flash(btn, done), fail = () => flash(btn, 'Press Ctrl+C to copy');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fail); else fail();
+  };
+  bp$('copy').addEventListener('click', () => { const url = bpLink(bpRead()); if (history.replaceState) history.replaceState(history.state, '', url); copy(url, bp$('copy'), 'Link copied'); });
+  bp$('copy-prompt').addEventListener('click', () => copy(bp$('prompt').textContent, bp$('copy-prompt'), 'Prompt copied'));
+  bp$('searches').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b || !bpState) return; const s = bpSearches(bpState.v, bpState.c)[+b.getAttribute('data-copy')]; if (s) copy(s.q, b, 'Copied'); });
+  // printing: swap the page for the report while this tool is on screen
+  const html = document.documentElement, visible = () => bpRoot && bpRoot.offsetParent !== null;
+  const prep = () => { bpRender(); report.innerHTML = bpReport(); html.classList.add('bp-printing'); };
+  bp$('print').addEventListener('click', () => { prep(); window.print(); });
+  window.addEventListener('beforeprint', () => { if (visible()) prep(); });
+  window.addEventListener('afterprint', () => html.classList.remove('bp-printing'));
+  // phone summary bar
+  const bar = bp$('bar');
+  bar.addEventListener('click', () => bp$('results').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  const updateBar = () => { if (!visible()) { bar.classList.remove('is-on'); return; } const r = bp$('results').getBoundingClientRect(); bar.classList.toggle('is-on', window.scrollY > 120 && r.top > window.innerHeight - 40); };
+  window.addEventListener('scroll', updateBar, { passive: true }); window.addEventListener('resize', () => { updateBar(); bpSchedule(); });
+  bpRender();
 }
 
 
@@ -2390,6 +3064,7 @@ function route(){
   else if (h === 'sign-up') { current = 'info:sign-up'; show('pg-info', null, 'signup'); renderSignup(); }
   else if (!POLLS_ON && (h === 'polls' || h.indexOf('poll-') === 0)) { navTo('#home', true); return; }
   else if (h === 'polls') { current = 'polls'; show('pg-polls', null, 'polls'); renderPolls(null); }
+  else if (h === 'tools-car-budget' || h === 'car-budget') { current = 'tools-budget'; show('pg-car-budget', 'tool', 'tools'); renderCarBudget(); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
   else if (h.indexOf('poll-') === 0) { current = 'poll:' + h.slice(5); show('pg-polls', null, 'polls'); renderPolls(h.slice(5)); }
   else if (Object.prototype.hasOwnProperty.call(INFO, h)) { current = 'info:' + h; show('pg-info', null, ''); renderInfo(h); }
@@ -2406,7 +3081,7 @@ function rerender(){
   else if (current.indexOf('tag:') === 0) renderTag(current.slice(4));
   else if (current.indexOf('info:') === 0) { /* fixed text, nothing to refresh */ }
   else if (current === 'polls' || current.indexOf('poll:') === 0) { /* loads its own data; redrawing would lose a half-made vote */ }
-  else if (current === 'tools') { /* the pricing tool keeps its own state */ }
+  else if (current === 'tools' || current === 'tools-budget') { /* the tools keep their own state */ }
   else if (window.CMS) window.CMS.rerender(current);
 }
 if (LIVE_URLS) {

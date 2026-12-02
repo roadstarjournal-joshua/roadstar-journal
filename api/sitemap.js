@@ -5,7 +5,7 @@ import { sql, ensureSchema } from './_lib/db.js';
 import { pollState } from './_lib/poll-core.js';
 import { POLLS_ON } from './_lib/features.js';
 
-const PAGES = ['/', '/news', '/reviews', '/opinion', '/features', ...(POLLS_ON ? ['/polls'] : []), '/tools/safe-pricing',
+const PAGES = ['/', '/news', '/reviews', '/opinion', '/features', ...(POLLS_ON ? ['/polls'] : []), '/tools/safe-pricing', '/tools/car-budget',
   '/sign-up', '/about', '/contact', '/terms', '/privacy', '/credits'];
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = ms => new Date(ms).toISOString().slice(0, 10);

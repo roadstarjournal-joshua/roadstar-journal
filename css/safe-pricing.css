@@ -67,6 +67,11 @@
 .stb-box--select::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--black);border-bottom:2px solid var(--black);transform:rotate(45deg);pointer-events:none}
 .stb-hint{margin:7px 0 0;font-size:13px;line-height:20px;color:var(--steel)}
 .stb-hint strong{color:var(--black);font-weight:600}
+/* Running Costs: Monthly / Yearly switch on the heading line, and the other unit under each box */
+.stb-h2-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0 0 4px;padding-bottom:12px;border-bottom:1px solid var(--chrome)}
+.stb-h2-row .stb-h2{margin:0;padding:0;border:0}
+.stb-h2-row .stb-seg--mini{margin:0}
+.stb-alt{display:block}
 
 /* Toggle */
 .stb-toggle{display:flex;align-items:flex-start;gap:14px;cursor:pointer;padding:2px 0}

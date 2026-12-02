@@ -496,7 +496,7 @@ main{flex:1}
 @media (max-width:760px){.n-signup{grid-template-columns:1fr}}
 @media (max-width:420px){.n-join-row{flex-direction:column}.n-join-row input[type=email]{flex:none}.n-join .n-join-row .rs-btn{width:100%}}
 /* tools: the pricing tool's own styles are in css/safe-pricing.css; these fit it to the site */
-#pg-safe-pricing{--stb-sticky-top:97px}
+#pg-safe-pricing,#pg-car-budget{--stb-sticky-top:97px}
 /* pricing tool: monthly costs as one 100% bar (tools_viz.js toolCostMix) instead of a bar beside each cost */
 #pg-safe-pricing #stb-results .stb-mbar{display:none}
 .stb .wy-sw{display:inline-block;width:10px;height:10px;margin-right:10px;vertical-align:0}
@@ -508,11 +508,66 @@ main{flex:1}
 .stb .wy-mix{display:flex;gap:2px;height:28px;margin:0;font-weight:700}
 .stb .wy-mix-part{display:flex;align-items:center;flex-basis:0;min-width:2px;padding-left:7px;overflow:hidden}
 .stb .wy-mix-part b{font-size:12px;line-height:1;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* Car Budget Planner (budget.js): reuses the pricing tool's .stb-* and the .wy-* styles; these are its own parts */
+.stb .bp-covers{display:grid;gap:12px;margin-top:2px}
+.stb .bp-always{display:flex;align-items:baseline;gap:14px;font-size:15px;line-height:24px;font-weight:600}
+.stb .bp-always i{flex:none;position:relative;width:44px;height:24px;background:var(--black);align-self:flex-start;margin-top:1px}
+.stb .bp-always i::after{content:"";position:absolute;top:4px;right:4px;width:16px;height:16px;background:var(--white)}
+.stb .bp-always small{margin-left:auto;font-size:12px;font-weight:600;color:var(--steel)}
+.stb .bp-chips{display:flex;flex-wrap:wrap;gap:8px}
+.stb .bp-chips button{height:38px;padding:0 14px;box-shadow:inset 0 0 0 1px var(--steel);background:var(--white);font-size:13px;font-weight:700;cursor:pointer}
+.stb .bp-chips button:hover{background:var(--smoke)}
+.stb .bp-chips button[aria-pressed="true"]{background:var(--black);color:var(--white);box-shadow:none}
+.stb .bp-chips button[aria-pressed="true"]::before{content:"\2713";margin-right:6px}
+.stb .bp-chips button:focus-visible{outline:2px solid var(--black);outline-offset:2px}
+.stb .bp-dds{margin-top:6px}
+.stb .bp-outside{margin-top:18px;padding:14px 16px;background:var(--white)}
+.stb .bp-outside[hidden]{display:none}
+.stb .bp-outside .stb-rows{margin-top:8px}
+.stb .bp-outside .stb-row{color:var(--steel)}
+.stb .bp-outside .stb-sub{margin-top:8px;color:var(--black)}
+.stb #bp-r-meta{grid-template-columns:1fr 1fr}
+.stb .bp-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin:0;padding:0;list-style:none}
+.stb .bp-check{display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-top:1px solid var(--chrome)}
+.stb .bp-check .stb-pill{flex:none;width:64px;justify-content:center;height:26px;font-size:12px}
+.stb .bp-check b{display:block;font-size:15px;line-height:22px;font-weight:800}
+.stb .bp-check p{margin:2px 0 0;font-size:14px;line-height:22px;color:var(--black)}
+.stb .bp-find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start}
+.stb .bp-h3{margin:0 0 12px;font-size:16px;line-height:24px;font-weight:800}
+.stb .bp-p{margin:0 0 12px;font-size:15px;line-height:24px}
+.stb .bp-searches{margin:0 0 10px;padding:0;list-style:none}
+.stb .bp-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--chrome)}
+.stb .bp-search:last-child{border-bottom:1px solid var(--chrome)}
+.stb .bp-why{grid-column:1 / -1;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
+.stb .bp-q{font-size:15px;line-height:22px;font-weight:700;overflow-wrap:anywhere}
+.stb .bp-acts{display:flex;align-items:center;gap:6px}
+.stb .bp-acts .stb-btn{display:inline-flex;align-items:center;height:36px;padding:0 12px;font-size:13px;text-decoration:none}
+.stb .bp-acts .stb-link{height:36px;font-size:13px}
+.stb .bp-empty{padding:14px 0;color:var(--steel);font-size:14px}
+.stb .bp-prompt{margin:0 0 14px;padding:16px 18px;max-height:360px;overflow:auto;background:var(--smoke);font-size:14px;line-height:22px;font-weight:500;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.stb .bp-check .stb-pill--outline{background:var(--white)}
+@media (max-width:860px){
+  .stb .bp-checks{grid-template-columns:minmax(0,1fr)}
+  .stb .bp-find{grid-template-columns:minmax(0,1fr);gap:32px}
+}
+@media (max-width:560px){
+  .stb .bp-search{grid-template-columns:minmax(0,1fr)}
+  .stb .bp-acts{margin-top:6px}
+  .stb .bp-chips button{height:34px;padding:0 10px;font-size:12px}
+  .stb .bp-check .stb-pill{width:56px;font-size:11px}
+}
+/* printing the planner's report (Download report): only the report shows */
+@media print{
+  html.bp-printing,html.bp-printing body{background:#fff!important}
+  html.bp-printing body > :not(#bp-report){display:none!important}
+  html.bp-printing #bp-report{display:block!important}
+}
 /* pricing tool: interest inside "The Loan" (tools_viz.js toolLoanInterest) */
 .stb #stb-sec-interest[hidden]{display:none}
 .stb .wy-loanint{margin-top:14px;padding-top:22px;border-top:1px solid var(--chrome)}
 .stb .wy-loanint .stb-int-big{margin:6px 0 4px;font-size:36px}
-.stb .wy-loanint .stb-split{margin-top:16px}
+.stb .wy-loanint .stb-split{margin-top:4px}
+.stb .wy-dd > .stb-split{margin-bottom:12px}
 .stb .wy-loanint > .stb-math{margin-top:12px}
 .stb .wy-loanint .wy-dd:first-of-type{margin-top:22px}
 .stb .wy-dd{border-top:1px solid var(--chrome)}
@@ -662,21 +717,21 @@ main{flex:1}
   .stb .wy-rh b{font-size:12px}.stb .wy-rh small{font-size:9px}
 }
 /* the tool's style reset makes buttons inherit left alignment; center the segmented choices (loan length, count against income, $/%) and buttons */
-#pg-safe-pricing .stb-seg button,#pg-safe-pricing .stb-btn{text-align:center}
+#pg-safe-pricing .stb-seg button,#pg-safe-pricing .stb-btn,#pg-car-budget .stb-seg button,#pg-car-budget .stb-btn{text-align:center}
 /* phones: the tool's own phone rules assume wider page margins than the site's, so keep it inside the screen */
 @media (max-width:560px){
-  #pg-safe-pricing .stb-results{margin-left:calc(-1 * var(--page-pad));margin-right:calc(-1 * var(--page-pad))}
-  #pg-safe-pricing .stb-toolbar-actions .stb-btn{flex:1 1 auto;padding:0 14px;text-align:center}
-  #pg-safe-pricing .stb-table{font-size:13px}
-  #pg-safe-pricing .stb-table td,#pg-safe-pricing .stb-table th{padding-left:5px;padding-right:5px}
-  #pg-safe-pricing .stb-table th{white-space:normal}
-  #pg-safe-pricing .stb-table .stb-tag{display:block;width:max-content;margin:3px 0 0}
-  #pg-safe-pricing div:has(> .stb-table){overflow-x:auto}
+  #pg-safe-pricing .stb-results,#pg-car-budget .stb-results{margin-left:calc(-1 * var(--page-pad));margin-right:calc(-1 * var(--page-pad))}
+  #pg-safe-pricing .stb-toolbar-actions .stb-btn,#pg-car-budget .stb-toolbar-actions .stb-btn{flex:1 1 auto;padding:0 14px;text-align:center}
+  #pg-safe-pricing .stb-table,#pg-car-budget .stb-table{font-size:13px}
+  #pg-safe-pricing .stb-table td,#pg-car-budget .stb-table td,#pg-safe-pricing .stb-table th,#pg-car-budget .stb-table th{padding-left:5px;padding-right:5px}
+  #pg-safe-pricing .stb-table th,#pg-car-budget .stb-table th{white-space:normal}
+  #pg-safe-pricing .stb-table .stb-tag,#pg-car-budget .stb-table .stb-tag{display:block;width:max-content;margin:3px 0 0}
+  #pg-safe-pricing div:has(> .stb-table),#pg-car-budget div:has(> .stb-table){overflow-x:auto}
 }
 @media (max-width:374px){
-  #pg-safe-pricing .stb-table{font-size:12px}
-  #pg-safe-pricing .stb-table td,#pg-safe-pricing .stb-table th{padding-left:4px;padding-right:4px}
-  #pg-safe-pricing .stb-table th{font-size:11px;letter-spacing:.04em}
+  #pg-safe-pricing .stb-table,#pg-car-budget .stb-table{font-size:12px}
+  #pg-safe-pricing .stb-table td,#pg-car-budget .stb-table td,#pg-safe-pricing .stb-table th,#pg-car-budget .stb-table th{padding-left:4px;padding-right:4px}
+  #pg-safe-pricing .stb-table th,#pg-car-budget .stb-table th{font-size:11px;letter-spacing:.04em}
 }
 body.rs-has-test .stb-bar{bottom:64px}
 .ed-dialog .acts{white-space:normal}
