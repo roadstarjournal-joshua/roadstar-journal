@@ -177,6 +177,7 @@
 .stb-math-note{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--chrome)}
 .stb .is-open .stb-math-note{border-top-color:rgba(255,255,255,.28)}
 .stb-status .js-status-text:empty{display:none}
+.stb-status[hidden],.stb-basis[hidden]{display:none!important}
 .stb-results .stb-math,.stb-int .stb-math{margin-top:12px}
 .stb-results .stb-math{background:var(--white)}
 .stb.is-video .stb-toolbar,.stb.is-video .stb-how,.stb.is-video .stb-foot,.stb.is-video .stb-back{display:none!important}

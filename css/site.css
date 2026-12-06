@@ -622,6 +622,7 @@ main{flex:1}
 .stb .wy-rh small{font-size:12px;line-height:16px;font-weight:600}
 .stb .wy-rh.is-on{color:var(--black)}
 .stb .wy-rh.is-on b{font-weight:800}
+.stb .wy-rh small.wy-int{margin-top:2px}
 .stb .wy-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:64px;padding:0 4px;background:var(--smoke);color:var(--black);font-size:16px;line-height:20px;font-weight:700;text-align:center;white-space:nowrap}
 .stb .wy-d{font-size:12px;line-height:16px;font-weight:600;color:var(--steel)}
 .stb .wy-cell.is-sel .wy-d{color:var(--chrome);font-size:11px;letter-spacing:.04em;text-transform:uppercase}

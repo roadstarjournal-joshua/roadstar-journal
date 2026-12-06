@@ -684,18 +684,21 @@ function waysData() {
   const payOnly = v.basis === 'payment';
   return { v: v, at: at, base: base, salary: v.income > 0 ? v.income : 0, payOnly: payOnly, costWord: payOnly ? 'in payments' : 'to own' };
 }
-// The share-of-income columns: 5, 8, 10, 12, 15 and 20%, with your own share swapped in when it's another number.
-function waysCols(pct) {
-  const cols = WAYS_COLS.slice();
-  if (cols.indexOf(pct) < 0) {
-    let best = 1;
-    [1, 3, 4].forEach(i => { if (Math.abs(cols[i] - pct) < Math.abs(cols[best] - pct)) best = i; });
-    cols[best] = pct; cols.sort((a, b) => a - b);
-  }
-  return cols;
+// The grid centers on your pick and moves with it (owner's request, 5 Dec 2026): five loan lengths 12 months
+// apart (up and down) and five shares of income 2 points apart (left and right), your pick in the middle.
+// Near the limits (6–120 months, 1–100%) the window slides over so it still shows five, with your pick in it.
+const WAYS_N = 5, WAYS_TERM_STEP = 12, WAYS_PCT_STEP = 2;
+function wyWindow(pick, step, min, max) {
+  const room = (a, b) => Math.floor((b - a) / step + 1e-9);
+  let below = Math.min(Math.floor(WAYS_N / 2), room(min, pick));
+  const above = Math.min(WAYS_N - 1 - below, room(pick, max));
+  below = Math.min(WAYS_N - 1 - above, room(min, pick));
+  const out = [];
+  for (let i = -below; i <= above; i++) out.push(Math.round((pick + i * step) * 10) / 10);
+  return out;
 }
-// The loan-length rows: 36 to 84 months, plus your own if you typed another one ("Oh, you really want to stretch it?")
-function waysRows(term) { return WAYS_TERMS.indexOf(term) < 0 ? WAYS_TERMS.concat([term]).sort((a, b) => a - b) : WAYS_TERMS; }
+function waysCols(pct) { return wyWindow(pct, WAYS_PCT_STEP, 1, 100); }
+function waysRows(term) { return wyWindow(term, WAYS_TERM_STEP, 6, 120); }
 // Is the tool's "Check your own salary" box on the page? (switched off 5 Dec 2026)
 function wySalaryBox() { const b = document.getElementById('stb-r-check'); return !!b && !b.hidden; }
 const wyShareTag = p => p === 10 ? 'safe' : p === 15 ? 'stretch' : '';
@@ -724,7 +727,7 @@ function waysMount() {
     sec = wyEl('section', 'stb-sec wy'); sec.id = 'stb-sec-ways'; sec.setAttribute('aria-labelledby', 'stb-g-ways');
     const wrap = wyEl('div', 'stb-wrap'); sec.appendChild(wrap);
     const h = wyEl('h2', 'stb-h2 num'); h.id = 'stb-g-ways'; h.appendChild(wyEl('span')); h.appendChild(document.createTextNode('Every Loan, Every Budget')); wrap.appendChild(h);
-    wrap.appendChild(wyEl('p', 'stb-sec-intro', 'Your car across every loan length and share of your income. Up and down changes the loan. Left and right changes how much of your income it takes.'));
+    wrap.appendChild(wyEl('p', 'stb-sec-intro', 'Your car at the loan lengths and shares of income around your pick, with the interest each loan length costs. Up and down changes the loan by 12 months. Left and right changes the share of your income by 2%.'));
     const tabs = wyEl('div', 'stb-seg stb-seg--small wy-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Ways to see it');
     if (waysShown().length < 2) tabs.hidden = true;
     waysShown().forEach(([k, label]) => {
@@ -953,8 +956,10 @@ function waysGrid(panel, d) {
     const rc = cell(n, d.v.pct), rh = wyEl('div', 'wy-rh' + (n === d.v.term ? ' is-on' : ''));
     const b = wyEl('b'); b.appendChild(wyEl('span', 'wy-full', wyMonths(n))); b.appendChild(wyEl('span', 'wy-short', n + ' mo')); rh.appendChild(b);
     const sm = wyEl('small'); sm.appendChild(wyAmt(rc.counted * 12, ' a year', '/yr')); rh.appendChild(sm);
+    // interest over the life of the loan (owner's request, 5 Dec 2026); it depends on the loan length, not the share
+    const si = wyEl('small', 'wy-int'); si.appendChild(wyAmt(rc.interest, ' interest', ' int.')); rh.appendChild(si);
     g.appendChild(rh);
-    const tr = wyEl('tr'); const rth = wyEl('th', '', wyMonths(n) + ', ' + wyMoney(rc.counted * 12) + ' a year ' + d.costWord); rth.scope = 'row'; tr.appendChild(rth);
+    const tr = wyEl('tr'); const rth = wyEl('th', '', wyMonths(n) + ', ' + wyMoney(rc.counted * 12) + ' a year ' + d.costWord + ', ' + wyMoney(rc.interest) + ' interest over the loan'); rth.scope = 'row'; tr.appendChild(rth);
     cols.forEach((p, ci) => {
       const c = cell(n, p), sel = n === d.v.term && p === d.v.pct, diff = c.needYearly - pick;
       const box = wyEl('div', 'wy-cell' + (sel ? ' is-sel' : ''));
@@ -988,7 +993,7 @@ function waysGrid(panel, d) {
     { node: ramp, text: 'Darker squares need more income' },
     d.salary && !allIn && !noneIn ? { node: wyKey(WY.red, true), text: 'Inside the red line, your ' + wyMoney(d.salary) + ' salary covers it' } : null
   ]));
-  let note = 'Each square is the yearly income, before taxes, it takes to keep the car at that share, and under it how much more (+) or less (−) that is than your pick. Under each loan length is what the car costs you a year ' + d.costWord + '. Your pick follows the loan length and share you choose above.';
+  let note = 'Each square is the yearly income, before taxes, it takes to keep the car at that share, and under it how much more (+) or less (−) that is than your pick. Under each loan length is what the car costs you a year ' + d.costWord + ' and the interest you’d pay over the life of that loan. Your pick stays in the middle, and the grid moves with it when you change the loan length or share above.';
   if (d.salary && allIn) note += ' Your ' + wyMoney(d.salary) + ' salary covers every square.';
   else if (d.salary && noneIn) note += ' Your ' + wyMoney(d.salary) + ' salary doesn’t cover any of these. A lower price or a bigger down payment would help.';
   else if (!d.salary && wySalaryBox()) note += ' Add your salary under “Check your own salary” to see which ones it covers.';
