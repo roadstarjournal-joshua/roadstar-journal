@@ -694,6 +694,10 @@ function waysCols(pct) {
   }
   return cols;
 }
+// The loan-length rows: 36 to 84 months, plus your own if you typed another one ("Oh, you really want to stretch it?")
+function waysRows(term) { return WAYS_TERMS.indexOf(term) < 0 ? WAYS_TERMS.concat([term]).sort((a, b) => a - b) : WAYS_TERMS; }
+// Is the tool's "Check your own salary" box on the page? (switched off 5 Dec 2026)
+function wySalaryBox() { const b = document.getElementById('stb-r-check'); return !!b && !b.hidden; }
 const wyShareTag = p => p === 10 ? 'safe' : p === 15 ? 'stretch' : '';
 
 // Point the tool at a loan length and/or share; the tool re-renders and so does this section.
@@ -921,7 +925,7 @@ function toolOrder() {
 function waysGrid(panel, d) {
   // Read-only (owner's choice, 1 Dec 2026): the grid only shows the figures. Your pick follows the loan
   // length and share chosen above; nothing in the grid can be clicked.
-  const cols = waysCols(d.v.pct), rows = WAYS_TERMS;
+  const cols = waysCols(d.v.pct), rows = waysRows(d.v.term);
   const cell = (n, p) => d.at(n, p), pick = d.base.needYearly;
   let lo = Infinity, hi = 0;
   rows.forEach(n => cols.forEach(p => { const x = cell(n, p).needYearly; lo = Math.min(lo, x); hi = Math.max(hi, x); }));
@@ -987,7 +991,7 @@ function waysGrid(panel, d) {
   let note = 'Each square is the yearly income, before taxes, it takes to keep the car at that share, and under it how much more (+) or less (−) that is than your pick. Under each loan length is what the car costs you a year ' + d.costWord + '. Your pick follows the loan length and share you choose above.';
   if (d.salary && allIn) note += ' Your ' + wyMoney(d.salary) + ' salary covers every square.';
   else if (d.salary && noneIn) note += ' Your ' + wyMoney(d.salary) + ' salary doesn’t cover any of these. A lower price or a bigger down payment would help.';
-  else if (!d.salary) note += ' Add your salary under “Check your own salary” to see which ones it covers.';
+  else if (!d.salary && wySalaryBox()) note += ' Add your salary under “Check your own salary” to see which ones it covers.';
   panel.appendChild(wyEl('p', 'wy-note', note));
 }
 

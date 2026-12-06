@@ -72,6 +72,19 @@
 .stb-h2-row .stb-h2{margin:0;padding:0;border:0}
 .stb-h2-row .stb-seg--mini{margin:0}
 .stb-alt{display:block}
+/* "Oh, you really want to stretch it?": a square checkbox that swaps the usual choices for a box you type in */
+.stb-tick{position:relative;display:flex;align-items:flex-start;gap:12px;margin-top:14px;cursor:pointer}
+.stb-tick input{position:absolute;opacity:0;width:1px;height:1px}
+.stb-tick-box{flex:none;position:relative;width:20px;height:20px;margin-top:2px;background:var(--white);box-shadow:inset 0 0 0 2px var(--black)}
+.stb-tick input:checked + .stb-tick-box{background:var(--black)}
+.stb-tick input:checked + .stb-tick-box::after{content:"";position:absolute;left:7px;top:3px;width:5px;height:10px;border:solid var(--white);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.stb-tick input:focus-visible + .stb-tick-box{outline:2px solid var(--black);outline-offset:3px}
+.stb-tick-text{font-size:14px;line-height:24px;font-weight:700;color:var(--black)}
+.stb-tick-text small{display:block;font-size:13px;line-height:20px;font-weight:500;color:var(--steel)}
+.stb-share .stb-own-box{margin-top:18px}
+.stb-share .stb-tick{margin-top:16px}
+.stb-hint.is-warn,.stb-own-hint{color:var(--black);font-weight:600}
+.stb-seg[hidden],.stb-range[hidden],.stb-ticks[hidden],.stb-own-box[hidden],.stb-own-hint[hidden]{display:none!important}
 
 /* Toggle */
 .stb-toggle{display:flex;align-items:flex-start;gap:14px;cursor:pointer;padding:2px 0}
@@ -161,6 +174,9 @@
 .stb.show-math .stb-math{display:block}
 .stb-math-k{display:block;margin-bottom:2px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
 .stb-math b{font-weight:800}
+.stb-math-note{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--chrome)}
+.stb .is-open .stb-math-note{border-top-color:rgba(255,255,255,.28)}
+.stb-status .js-status-text:empty{display:none}
 .stb-results .stb-math,.stb-int .stb-math{margin-top:12px}
 .stb-results .stb-math{background:var(--white)}
 .stb.is-video .stb-toolbar,.stb.is-video .stb-how,.stb.is-video .stb-foot,.stb.is-video .stb-back{display:none!important}
