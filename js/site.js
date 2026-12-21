@@ -8,7 +8,7 @@ const POLLS_ON = false;
 // Articles are off for now (21 Dec 2026). The front page shows videos, the live stream and the tools instead.
 // Story, section, author and tag pages send readers to the front page. The stories stay saved, and signed-in staff can still open them.
 const ARTICLES_ON = false;
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live'].concat(POLLS_ON ? ['pg-polls'] : []);
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live', 'pg-tier'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -22,11 +22,11 @@ function link(href, cls, text){ const a = el('a', cls, text); a.href = pathHref(
 // ---------- addresses ----------
 // The live site (window.RS_LIVE) uses real page addresses such as /story/<slug>; the prototype and test file keep #story-<slug>.
 const LIVE_URLS = !!window.RS_LIVE;
-const PATH_PREFIXES = ['edit-post', 'story', 'author', 'tag', 'desk', 'new', 'edit', 'profile', 'poll', 'tools'];
+const PATH_PREFIXES = ['edit-post', 'story', 'author', 'tag', 'desk', 'new', 'edit', 'profile', 'poll', 'tools', 'games'];
 function routeToPath(h){
   h = String(h || '').replace(/^#/, '');
   if (!h || h === 'home') return '/';
-  for (const p of PATH_PREFIXES) if (h.indexOf(p + '-') === 0) return '/' + p + '/' + encodeURIComponent(h.slice(p.length + 1));
+  for (const p of PATH_PREFIXES) if (h.indexOf(p + '-') === 0) return '/' + p + '/' + h.slice(p.length + 1).split('/').map(encodeURIComponent).join('/');
   return '/' + h;
 }
 function pathToRoute(path){
@@ -770,6 +770,7 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 - You don’t need an account to read RoadStar, and we don’t ask readers for their name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
 - Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
+- The Daily Tier List doesn’t need an account. Your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
 - Our videos come from YouTube. Their pictures load from YouTube’s servers, and a video loads from YouTube only when you open it. YouTube’s privacy policy covers what it collects then.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
@@ -785,6 +786,13 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 Videos on RoadStar are hosted on YouTube. The pictures for each video load from YouTube’s servers, so YouTube receives technical information such as your IP address. When you open a video, it plays in YouTube’s privacy-enhanced player, and YouTube receives information about your viewing, which it handles under [Google’s privacy policy](https://policies.google.com/privacy). Links to TikTok, YouTube and Discord take you to those sites, where their own policies apply.
 
 To show a “Live now” button, the site checks every minute whether RoadStar is live on TikTok or YouTube. Our server asks TikTok and YouTube about our own accounts; nothing about you is sent in that check.
+
+### When you play the Daily Tier List
+
+- **On your device.** Your browser stores a random game ID, the lists you’ve made and your scores, so you can see your results and streak again. You can clear them by clearing this site’s data in your browser.
+- **On our server.** When you lock in a list, we store your tiers, the game ID, how long you took, and a scrambled (hashed) version of your internet address. We use the scrambled address only to limit how many lists one connection can add to the day’s totals, and it can’t be turned back into your address.
+- **What others see.** Pages and videos show only combined totals for each car, such as how many players put it in S. Your own list and score are shown only to you, unless you share them.
+- **Kept for:** your single list for 90 days. After that only the combined totals stay.
 
 ### When you email us
 
@@ -803,7 +811,7 @@ Writers and editors have accounts, which RoadStar creates by invitation. For the
 ## Cookies and similar technologies
 
 - **Sign-in cookie:** set only when a staff member signs in, and needed for the writer’s desk.
-- **Browser storage:** used for staff draft backups. It stays on your device.
+- **Browser storage:** used for staff draft backups and for your Daily Tier List game ID, lists and scores. It stays on your device.
 - **Video player:** when you open a video, YouTube’s player may store information in your browser.
 - **Advertising cookies:** set by Google and other ad companies to show and measure ads. See the next section.
 
@@ -830,7 +838,7 @@ An ad on RoadStar isn’t an endorsement of the product or company it promotes.
 We use these companies to run the site. They handle information only to provide their service to us:
 
 - **Vercel** hosts the site and stores its photos.
-- **Neon** runs our database and staff sign-in.
+- **Neon** runs our database and staff sign-in, and stores Daily Tier List results.
 - **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
 - **An email service** such as Mailchimp will hold our email list and send updates on our behalf once we start sending them.
@@ -844,6 +852,7 @@ We may also share information if the law requires it, or if it’s needed to pro
 - **Email sign-ups:** until you unsubscribe or ask us to delete your address. If you unsubscribe, we keep a note of that so we don’t email you again, unless you ask us to delete it too.
 - **Staff accounts:** while the account is active. When someone leaves, we remove their access, and delete their account if they ask.
 - **Sign-up alerts:** in our email inbox or Discord channel until we delete them.
+- **Daily Tier List:** each list for 90 days, then only the combined totals for each day.
 
 ## Your choices and rights
 
@@ -3454,6 +3463,7 @@ function route(){
   else if (h === 'tools-car-budget' || h === 'car-budget') { current = 'tools-budget'; show('pg-car-budget', 'tool', 'tools'); renderCarBudget(); }
   else if (h === 'tools-loan-calculator' || h === 'loan-calculator' || h === 'tools-loan') { current = 'tools-loan'; show('pg-loan', 'tool', 'tools'); renderLoan(); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
+  else if (h === 'games' || h.indexOf('games-') === 0) { current = 'games'; show('pg-tier', 'game', 'games'); if (window.RSTier) window.RSTier.render($('pg-tier'), h === 'games' ? 'games-tier-list' : h); }
   else if (h.indexOf('poll-') === 0) { current = 'poll:' + h.slice(5); show('pg-polls', null, 'polls'); renderPolls(h.slice(5)); }
   else if (Object.prototype.hasOwnProperty.call(INFO, h)) { current = 'info:' + h; show('pg-info', null, ''); renderInfo(h); }
   else if (window.CMS && window.CMS.route(h)) { /* staff pages */ }
@@ -3471,6 +3481,7 @@ function rerender(){
   else if (current.indexOf('info:') === 0) { /* fixed text, nothing to refresh */ }
   else if (current === 'polls' || current.indexOf('poll:') === 0) { /* loads its own data; redrawing would lose a half-made vote */ }
   else if (current === 'tools' || current === 'tools-budget' || current === 'tools-loan') { /* the tools keep their own state */ }
+  else if (current === 'games') { /* the tier list keeps its own state; redrawing would lose a half-made list */ }
   else if (window.CMS) window.CMS.rerender(current);
 }
 if (LIVE_URLS) {

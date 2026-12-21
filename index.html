@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/safe-pricing.css">
+<link rel="stylesheet" href="/css/tier.css">
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
@@ -48,7 +49,7 @@
           <div class="n-mega-main">
             <div class="n-mega-col">
               <p class="n-mega-h">Play daily</p>
-              <div class="n-mega-item is-soon"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v4H3zM9 6h12M3 10h4v4H3zM9 12h8M3 16h4v4H3zM9 18h4"/></svg><span>Daily Tier List <span class="n-mega-tag">Coming soon</span><small>Rank today’s cars, then see how niche your taste is</small></span></div>
+              <a class="n-mega-item" href="#games-tier-list"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v4H3zM9 6h12M3 10h4v4H3zM9 12h8M3 16h4v4H3zM9 18h4"/></svg><span>Daily Tier List<small>Rank today’s cars, then see how niche your taste is</small></span></a>
             </div>
             <div class="n-mega-col">
               <p class="n-mega-h">On the way</p>
@@ -105,7 +106,7 @@
   </div>
   <div class="n-sheet" id="sheet" hidden><div class="n-container">
     <h4 class="label muted">Tools</h4><a href="#tools-safe-pricing">Automotive Safe Pricing Tool</a><a href="#tools-car-budget">Car Budget Planner</a><a href="#tools-loan-calculator">Loan Calculator</a>
-    <h4 class="label muted">Games</h4><p class="n-sheet-soon">Daily Tier List <span>Coming soon</span></p>
+    <h4 class="label muted">Games</h4><a href="#games-tier-list">Daily Tier List</a>
     <h4 class="label muted">Videos &amp; Live</h4><a href="#videos">All videos</a><a href="#live">Dream Car LIVE</a>
     <h4 class="label muted">Updates</h4><a href="#sign-up">Sign up for updates</a>
     <a href="#desk" id="deskLink2" hidden>Writer’s desk</a>
@@ -120,6 +121,7 @@
   <section class="page" id="pg-info" hidden></section>
   <section class="page" id="pg-videos" hidden></section>
   <section class="page" id="pg-live" hidden></section>
+  <section class="page" id="pg-tier" hidden></section>
     <section class="page" id="pg-safe-pricing" hidden><div class="n-container" id="stb-host"></div></section>
   <section class="page" id="pg-car-budget" hidden><div class="n-container" id="bp-host"></div></section>
   <section class="page" id="pg-loan" hidden><div class="n-container" id="ln-host"></div></section>
@@ -155,6 +157,7 @@
 <script src="/js/videos.js"></script>
 <script src="/js/safe-pricing.js"></script>
 <script src="/js/loan.js"></script>
+<script src="/js/tier.js"></script>
 <script src="/js/site.js"></script>
 </body>
 </html>
