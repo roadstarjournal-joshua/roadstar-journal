@@ -5,7 +5,11 @@ import { sql, ensureSchema } from './_lib/db.js';
 import { pollState } from './_lib/poll-core.js';
 import { POLLS_ON } from './_lib/features.js';
 
-const PAGES = ['/', '/news', '/reviews', '/opinion', '/features', ...(POLLS_ON ? ['/polls'] : []), '/tools/safe-pricing', '/tools/car-budget',
+// Articles are off for now (21 Dec 2026, same switch as ARTICLES_ON in js/site.js): their pages send readers to the
+// front page, so the sitemap leaves out the sections and stories until they come back.
+const ARTICLES_ON = false;
+const PAGES = ['/', ...(ARTICLES_ON ? ['/news', '/reviews', '/opinion', '/features'] : []), ...(POLLS_ON ? ['/polls'] : []),
+  '/tools/safe-pricing', '/tools/car-budget', '/tools/loan-calculator', '/videos', '/live',
   '/sign-up', '/about', '/contact', '/terms', '/privacy', '/credits'];
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = ms => new Date(ms).toISOString().slice(0, 10);
@@ -15,7 +19,7 @@ export default {
     try {
       await ensureSchema();
       const origin = new URL(req.url).origin;
-      const rows = await sql()`select path, data from rs_docs where parent = 'posts'`;
+      const rows = ARTICLES_ON ? await sql()`select path, data from rs_docs where parent = 'posts'` : [];
       const now = Date.now();
       const stories = rows
         .map(r => ({ id: String(r.path).split('/').pop(), d: r.data || {} }))

@@ -5,7 +5,10 @@ const SECTIONS = { news: 'News', reviews: 'Reviews', opinion: 'Opinion', feature
 const SECTION_DESC = { news: 'Reporting from the car world.', reviews: 'Buyer’s guides, drives and verdicts.', opinion: 'Columns and arguments from our writers.', features: 'Longer stories about the cars and people that matter.' };
 // Weekly polls are off for now (30 Nov 2026). build5.py sets this from POLLS and leaves the poll code out while it's false.
 const POLLS_ON = false;
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget'].concat(POLLS_ON ? ['pg-polls'] : []);
+// Articles are off for now (21 Dec 2026). The front page shows videos, the live stream and the tools instead.
+// Story, section, author and tag pages send readers to the front page. The stories stay saved, and signed-in staff can still open them.
+const ARTICLES_ON = false;
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -212,7 +215,8 @@ function card(p){ const a = storyLink(p); const c = el('article', 'n-card'); c.a
 function reviewCard(p){ const a = storyLink(p); const c = el('article', 'n-review n-card'); c.appendChild(thumb(p)); const pad = el('div', 'pad'); pad.appendChild(kicker(p)); pad.appendChild(el('h3', 'hl', p.title)); if (p.dek) pad.appendChild(el('p', 'dek', p.dek)); pad.appendChild(byline(p)); c.appendChild(pad); a.appendChild(c); return a; }
 function opinionItem(p){ const a = storyLink(p); a.appendChild(kicker(p)); a.appendChild(el('h3', 'hl', p.title)); if (p.dek) a.appendChild(el('p', 'dek', p.dek)); a.appendChild(byline(p)); return a; }
 function listItem(p){ const a = storyLink(p); const t = el('div'); t.appendChild(kicker(p)); t.appendChild(el('h3', 'hl', p.title)); if (p.dek) t.appendChild(el('p', 'dek', p.dek)); t.appendChild(byline(p)); a.appendChild(t); if (imgSrc(p)) a.appendChild(thumb(p)); return a; }
-function renderFront(){
+function renderFront(){ if (ARTICLES_ON) renderNewsFront(); else renderHome(); }
+function renderNewsFront(){
   const pg = $('pg-front'); pg.textContent = ''; document.title = 'RoadStar';
   const c = el('div', 'n-container'); pg.appendChild(c);
   const dl = el('div', 'n-dateline'); dl.appendChild(el('span', 'label muted', new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })));
@@ -243,6 +247,357 @@ function renderFront(){
   if (more.length) { const r = el('section', 'n-row n-list'); r.appendChild(rowHead('More stories', '#news')); more.forEach(p => r.appendChild(listItem(p))); c.appendChild(r); }
   c.appendChild(keptSignup('front-page'));
 }
+
+// ---------- videos and live (21 Dec 2026) ----------
+// The Shorts and stream replays come from js/videos.js, which is updated once a week.
+// Videos play in a player on the page (YouTube's privacy-enhanced player, loaded only when a video is opened).
+const VID = window.RS_VIDEOS || {};
+const V_SHORTS = Array.isArray(VID.shorts) ? VID.shorts : [];
+const V_STREAMS = Array.isArray(VID.streams) ? VID.streams : [];
+const V_SERIES = VID.series || {};
+const V_LINKS = {
+  channel: VID.channel || 'https://www.youtube.com/@roadstarjournal',
+  channelLive: VID.channelLive || 'https://www.youtube.com/@roadstarjournal/live',
+  tiktok: VID.tiktok || 'https://www.tiktok.com/@roadstarjournal',
+  tiktokLive: VID.tiktokLive || 'https://www.tiktok.com/@roadstarjournal/live',
+  discord: VID.discord || ''
+};
+const V_ICON = {
+  play: 'M8 5.5v13l10.5-6.5z',
+  close: 'M6 6l12 12M18 6 6 18',
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
+  out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  gauge: 'M3.5 17a9 9 0 1 1 17 0M12 14l4-4',
+  wallet: 'M3 6h18v13H3zM3 10h18M16 14.5h2',
+  loan: 'M19 5 5 19M7 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M17 14.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5'
+};
+function vSvg(name, cls){
+  const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); if (cls) s.setAttribute('class', cls);
+  p.setAttribute('d', V_ICON[name]); s.appendChild(p); return s;
+}
+function vDate(d, year){
+  const t = new Date(String(d || '') + 'T12:00:00');
+  return isNaN(t) ? '' : t.toLocaleDateString('en-US', year ? { month: 'short', day: 'numeric', year: 'numeric' } : { month: 'short', day: 'numeric' });
+}
+function vOut(href, cls, text){ const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
+function vWatchUrl(v, kind){ return kind === 'short' ? 'https://www.youtube.com/shorts/' + encodeURIComponent(v.id) : 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id); }
+function vSeries(v){ return (v && V_SERIES[v.series]) || null; }
+
+// A picture for a video: YouTube's own thumbnail (hq720, the cover chosen on YouTube), with the smaller
+// hqdefault as a backup; if neither loads, a dark tile with the play mark stands in. For a Short the cover
+// sits in the middle of the wide picture, and the tall card crops to exactly that middle part.
+// (Not oar2.jpg: that's a frame YouTube picks from the video, not the chosen cover.)
+function vThumb(v, kind){
+  const f = el('span', 'v-thumb v-thumb--' + kind);
+  const img = el('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+  const base = 'https://i.ytimg.com/vi/' + encodeURIComponent(v.id) + '/';
+  img.onload = () => { if (img.naturalWidth < 200 && !img.dataset.backup) { img.dataset.backup = '1'; img.src = base + 'hqdefault.jpg'; } };
+  img.onerror = () => { if (!img.dataset.backup) { img.dataset.backup = '1'; img.src = base + 'hqdefault.jpg'; } else f.classList.add('is-noimg'); };
+  img.src = base + 'hq720.jpg';
+  f.appendChild(img);
+  const pb = el('span', 'v-play'); pb.appendChild(vSvg('play')); f.appendChild(pb);
+  if (v.length) f.appendChild(el('span', 'v-len', v.length));
+  return f;
+}
+function vCard(v, i, list, kind){
+  const b = el('button', 'v-card v-card--' + kind); b.type = 'button';
+  b.setAttribute('aria-label', 'Play ' + (v.car ? v.car + ': ' : '') + v.title + ', ' + vDate(v.date, true));
+  b.appendChild(vThumb(v, kind));
+  const m = el('span', 'v-meta');
+  m.appendChild(el('span', 'v-title', v.car || v.title));
+  m.appendChild(el('span', 'v-date', vDate(v.date) + (kind === 'wide' && v.length ? ', ' + v.length : '')));
+  b.appendChild(m);
+  b.onclick = () => openPlayer(list, i, kind, b);
+  return b;
+}
+function vEmpty(text){
+  const d = el('div', 'v-empty'); d.appendChild(el('p', '', text));
+  d.appendChild(vOut(V_LINKS.channel, 'rs-btn rs-btn--outline', 'Open our YouTube channel'));
+  return d;
+}
+
+// ---------- the player ----------
+let player = null;
+function openPlayer(list, i, kind, from){
+  closePlayer(true);
+  const ov = el('div', 'v-ov'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+  const box = el('div', 'v-box v-box--' + kind);
+  const frame = el('div', 'v-frame'), info = el('div', 'v-info');
+  const close = el('button', 'v-close'); close.type = 'button'; close.setAttribute('aria-label', 'Close video'); close.appendChild(vSvg('close'));
+  box.append(frame, info); ov.append(box, close);
+  ov.addEventListener('click', e => { if (e.target === ov || e.target === box) closePlayer(); });
+  close.onclick = () => closePlayer();
+  document.body.appendChild(ov); document.body.classList.add('v-lock');
+  player = { ov, frame, info, list, i, kind, from };
+  showVideo();
+  close.focus();
+}
+function showVideo(){
+  const P = player, v = P.list[P.i], ser = vSeries(v);
+  P.ov.setAttribute('aria-label', v.title);
+  P.frame.textContent = '';
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&playsinline=1&rel=0';
+  f.title = v.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+  f.referrerPolicy = 'strict-origin-when-cross-origin';
+  P.frame.appendChild(f);
+  const I = P.info; I.textContent = '';
+  I.appendChild(el('p', 'v-info-k', P.kind === 'short' ? (ser ? ser.name : 'Short') : 'Dream Car LIVE replay'));
+  I.appendChild(el('h2', 'h2', v.car || v.title));
+  if (v.car) I.appendChild(el('p', 'v-info-t', v.title));
+  I.appendChild(el('p', 'v-info-d', vDate(v.date, true) + (v.length ? ', ' + v.length : '')));
+  const acts = el('div', 'v-info-acts');
+  if (P.kind === 'short' && ser && ser.tool) acts.appendChild(link(ser.tool.href, 'rs-btn rs-btn--solid', ser.tool.label));
+  const yt = vOut(vWatchUrl(v, P.kind), 'rs-btn rs-btn--outline', 'Watch on YouTube'); yt.appendChild(vSvg('out', 'v-out')); acts.appendChild(yt);
+  I.appendChild(acts);
+  if (P.list.length > 1) {
+    const nav = el('div', 'v-info-nav');
+    const pv = el('button', 'v-step'); pv.type = 'button'; pv.setAttribute('aria-label', 'Previous video'); pv.appendChild(vSvg('prev')); pv.disabled = P.i === 0; pv.onclick = () => stepVideo(-1);
+    const nx = el('button', 'v-step'); nx.type = 'button'; nx.setAttribute('aria-label', 'Next video'); nx.appendChild(vSvg('next')); nx.disabled = P.i === P.list.length - 1; nx.onclick = () => stepVideo(1);
+    nav.append(pv, el('span', 'v-count', (P.i + 1) + ' of ' + P.list.length), nx);
+    I.appendChild(nav);
+  }
+}
+function stepVideo(d){
+  if (!player) return;
+  const n = player.i + d; if (n < 0 || n >= player.list.length) return;
+  player.i = n; showVideo();
+  const b = player.info.querySelector('.v-step:not(:disabled)'); if (document.activeElement && document.activeElement.disabled && b) b.focus();
+}
+function closePlayer(silent){
+  if (!player) return;
+  const P = player; player = null;
+  P.ov.remove(); document.body.classList.remove('v-lock');
+  if (!silent && P.from && document.body.contains(P.from)) P.from.focus();
+}
+document.addEventListener('keydown', e => {
+  if (!player) return;
+  if (e.key === 'Escape') { e.preventDefault(); closePlayer(); return; }
+  if (e.key === 'ArrowLeft' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { stepVideo(-1); return; }
+  if (e.key === 'ArrowRight' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { stepVideo(1); return; }
+  if (e.key === 'Tab') {
+    const f = [...player.ov.querySelectorAll('button:not(:disabled), a[href], iframe')];
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!player.ov.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  }
+});
+
+// ---------- pieces shared by the pages ----------
+function vHead(title, sub, href, hrefText, tag){
+  const h = el('div', 'v-head'); const t = el('div');
+  t.appendChild(el(tag || 'h2', 'h1', title)); if (sub) t.appendChild(el('p', 'v-sub', sub));
+  h.appendChild(t); if (href) h.appendChild(link(href, 'v-all', hrefText));
+  return h;
+}
+// ---------- live right now? (21 Dec 2026) ----------
+// /api/live asks TikTok and YouTube whether RoadStar is live; Vercel caches the answer for a minute.
+// While either one is live, the home page and the Live page show a "Live now" bar with buttons, the
+// status lines say so, and the Videos & Live menu gets a red dot. The page asks again every minute.
+// The test version can't reach /api/live, so its home page has buttons to preview the live look.
+const LIVE_NOW = { live: false, tiktok: false, youtube: false, title: '', ytUrl: '' };
+function liveWhere(){ return LIVE_NOW.tiktok && LIVE_NOW.youtube ? 'TikTok and YouTube' : LIVE_NOW.tiktok ? 'TikTok' : 'YouTube'; }
+function liveUrl(which){ return which === 'yt' ? (LIVE_NOW.ytUrl || V_LINKS.channelLive) : V_LINKS.tiktokLive; }
+function setLiveNow(j){
+  LIVE_NOW.tiktok = !!(j && j.tiktok && j.tiktok.live === true);
+  LIVE_NOW.youtube = !!(j && j.youtube && j.youtube.live === true);
+  LIVE_NOW.live = LIVE_NOW.tiktok || LIVE_NOW.youtube;
+  LIVE_NOW.title = (LIVE_NOW.tiktok && j.tiktok.title) ? String(j.tiktok.title).slice(0, 120) : '';
+  LIVE_NOW.ytUrl = (LIVE_NOW.youtube && /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(j.youtube.url || '')) ? j.youtube.url : '';
+  paintLive();
+}
+function liveNowBar(){
+  const b = el('div', 'v-now'); b.setAttribute('role', 'status');
+  const t = el('div', 'v-now-t');
+  const k = el('p', 'v-now-k'); k.appendChild(el('span', 'v-dot v-dot--pulse')); k.appendChild(document.createTextNode('Live now on ' + liveWhere())); t.appendChild(k);
+  t.appendChild(el('p', 'v-now-title', LIVE_NOW.title || 'Dream Car LIVE: tell us your dream car'));
+  b.appendChild(t);
+  const a = el('div', 'v-now-acts');
+  if (LIVE_NOW.tiktok) a.appendChild(vOut(liveUrl('tt'), 'rs-btn rs-btn--lg v-btn-light', 'Watch on TikTok'));
+  if (LIVE_NOW.youtube) a.appendChild(vOut(liveUrl('yt'), 'rs-btn rs-btn--lg ' + (LIVE_NOW.tiktok ? 'v-btn-line' : 'v-btn-light'), 'Watch on YouTube'));
+  b.appendChild(a);
+  return b;
+}
+function liveStatus(dark){
+  const s = el('div', 'v-status-wrap' + (dark ? ' is-dark' : ''));
+  if (LIVE_NOW.live) {
+    const p = el('p', 'v-status is-live'); p.appendChild(el('span', 'v-dot v-dot--pulse')); p.appendChild(document.createTextNode('Live now on ' + liveWhere())); s.appendChild(p);
+    s.appendChild(vOut(liveUrl(LIVE_NOW.tiktok ? 'tt' : 'yt'), 'rs-btn rs-btn--accent', 'Watch live'));
+  } else s.appendChild(el('p', 'v-status', 'Not live right now. We go live most nights.'));
+  return s;
+}
+function paintLive(){
+  document.querySelectorAll('.n-live-dot').forEach(d => { d.hidden = !LIVE_NOW.live; });
+  const sr = document.getElementById('nav-live-sr'); if (sr) sr.textContent = LIVE_NOW.live ? ', live now' : '';
+  const sub = document.getElementById('dd-live-sub'); if (sub) sub.textContent = LIVE_NOW.live ? 'Live now on ' + liveWhere() : 'Tell us your dream car and we look it up live';
+  document.querySelectorAll('[data-live-slot]').forEach(slot => {
+    slot.textContent = '';
+    if (slot.dataset.liveSlot === 'bar') { if (LIVE_NOW.live) slot.appendChild(liveNowBar()); }
+    else slot.appendChild(liveStatus(slot.dataset.liveSlot === 'status-dark'));
+  });
+}
+function liveSlot(kind){ const s = el('div', 'v-slot'); s.dataset.liveSlot = kind; return s; }
+let liveTimer = 0;
+async function checkLive(){
+  try { const r = await fetch('/api/live', { cache: 'no-store' }); if (r.ok) setLiveNow(await r.json()); } catch (e) { /* stay as we were */ }
+}
+if (LIVE_URLS) {
+  checkLive();
+  liveTimer = setInterval(() => { if (!document.hidden) checkLive(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLive(); });
+}
+function livePreview(){
+  const d = el('div', 'v-preview');
+  d.appendChild(el('p', '', 'Test version only: preview how the site looks while you’re live.'));
+  const g = el('div', 'v-preview-btns');
+  [['Not live', {}], ['Live on TikTok', { tiktok: { live: true, title: 'Name your favorite car and brand' } }], ['Live on YouTube', { youtube: { live: true } }], ['Live on both', { tiktok: { live: true, title: 'Name your favorite car and brand' }, youtube: { live: true } }]]
+    .forEach(([t, j]) => { const b = el('button', 'rs-btn rs-btn--sm rs-btn--outline', t); b.type = 'button'; b.onclick = () => setLiveNow(j); g.appendChild(b); });
+  d.appendChild(g);
+  return d;
+}
+
+function liveBand(onPage){
+  const s = el('section', 'v-live' + (onPage ? ' v-live--page' : '')); s.setAttribute('aria-label', 'Dream Car LIVE');
+  const t = el('div', 'v-live-text');
+  const k = el('p', 'v-kicker'); k.appendChild(el('span', 'v-dot')); k.appendChild(document.createTextNode('Dream Car LIVE')); t.appendChild(k);
+  t.appendChild(el(onPage ? 'h1' : 'h2', onPage ? 'd-l' : 'h1', 'Tell us your dream car. We’ll look it up live.'));
+  t.appendChild(el('p', 'v-live-p', 'Most nights we go live on TikTok and YouTube. Drop your dream car in the chat and it goes up on screen for the whole stream to see and talk about.'));
+  t.appendChild(liveSlot('status-dark'));
+  const a = el('div', 'v-live-acts');
+  a.appendChild(vOut(V_LINKS.tiktokLive, 'rs-btn rs-btn--lg v-btn-light', 'Watch on TikTok'));
+  a.appendChild(vOut(V_LINKS.channelLive, 'rs-btn rs-btn--lg v-btn-line', 'Watch on YouTube'));
+  t.appendChild(a);
+  if (onPage) t.appendChild(el('p', 'v-live-note', 'Not live right now? Follow RoadStar on either one to get a notification when we start.'));
+  else t.appendChild(link('#live', 'v-live-more', 'How the stream works'));
+  s.appendChild(t);
+  const r = V_STREAMS[0];
+  if (r && !onPage) { const w = el('div', 'v-live-replay'); w.appendChild(el('p', 'v-live-k', 'Latest replay')); w.appendChild(vCard(r, 0, V_STREAMS, 'wide')); s.appendChild(w); }
+  return s;
+}
+
+// ---------- front page (while articles are off) ----------
+// 1. Live now bar (only while live)  2. The three tools  3. Latest Shorts  4. Dream Car LIVE  5. Sign up
+// TikTok, YouTube and Discord links sit in the footer on every page (Follow RoadStar).
+const HOME_TOOLS = [
+  ['#tools-safe-pricing', 'gauge', 'Automotive Safe Pricing Tool', 'Start with a car’s price', 'See the monthly payment, insurance, gas and upkeep, and the pay it takes to own it comfortably.', 'Price a car'],
+  ['#tools-car-budget', 'wallet', 'Car Budget Planner', 'Start with your monthly budget', 'Work back from what you can spend each month to the most car it buys, with searches to help you find it.', 'Plan a budget'],
+  ['#tools-loan-calculator', 'loan', 'Loan Calculator', 'Start with a loan', 'Payments, interest and payoff, with charts that change as you type. Compare loans, or see what paying extra saves.', 'Open the calculator', 'New']
+];
+function homeTools(){
+  const s = el('section', 'v-hero');
+  const t = el('div', 'v-hero-t');
+  t.appendChild(el('h1', 'd-l', 'Run the numbers before you buy.'));
+  t.appendChild(el('p', 'v-hero-p', 'Three free calculators from the RoadStar videos. Start with a car, a budget or a loan, and see what it really costs. They run in your browser and save nothing.'));
+  s.appendChild(t);
+  const g = el('div', 'v-toolcards');
+  HOME_TOOLS.forEach(([href, ic, name, start, desc, go, tag]) => {
+    const a = link(href, 'v-tc');
+    const top = el('span', 'v-tc-top'); top.appendChild(vSvg(ic, 'v-tc-ic')); if (tag) top.appendChild(el('span', 'v-tc-tag', tag)); a.appendChild(top);
+    a.appendChild(el('span', 'v-tc-start', start));
+    a.appendChild(el('span', 'v-tc-name', name));
+    a.appendChild(el('span', 'v-tc-desc', desc));
+    a.appendChild(el('span', 'v-tc-go', go));
+    g.appendChild(a);
+  });
+  s.appendChild(g);
+  return s;
+}
+function renderHome(){
+  const pg = $('pg-front'); pg.textContent = ''; document.title = 'RoadStar';
+  const c = el('div', 'n-container'); pg.appendChild(c);
+  c.appendChild(liveSlot('bar'));
+  if (!LIVE_URLS) c.appendChild(livePreview());
+  c.appendChild(homeTools());
+  const vs = el('section', 'v-sec');
+  vs.appendChild(vHead('Latest videos', 'New Shorts every week from our YouTube channel. Tap one to watch it here.', '#videos', 'See all videos'));
+  if (V_SHORTS.length) { const g = el('div', 'v-shelf'); V_SHORTS.slice(0, 6).forEach((v, i) => g.appendChild(vCard(v, i, V_SHORTS, 'short'))); vs.appendChild(g); }
+  else vs.appendChild(vEmpty('Our newest videos are on YouTube.'));
+  c.appendChild(vs);
+  c.appendChild(liveBand(false));
+  c.appendChild(keptSignup('front-page'));
+  paintLive();
+}
+
+// ---------- Videos page ----------
+function renderVideos(){
+  const pg = $('pg-videos'); pg.textContent = ''; document.title = 'Videos · RoadStar';
+  setDesc('Shorts and Dream Car LIVE replays from RoadStar, with new videos every week.');
+  const c = el('div', 'n-container'); pg.appendChild(c);
+  const h = el('div', 'n-section-head v-pagehead');
+  h.appendChild(el('h1', 'd-l', 'Videos'));
+  h.appendChild(el('p', 'body-l', 'Shorts from the RoadStar YouTube channel, newest first. New ones go up here every week.'));
+  const a = el('div', 'v-pageacts');
+  a.appendChild(vOut(V_LINKS.channel, 'rs-btn rs-btn--solid', 'Subscribe on YouTube'));
+  a.appendChild(vOut(V_LINKS.tiktok, 'rs-btn rs-btn--outline', 'Follow on TikTok'));
+  if (VID.updated) a.appendChild(el('span', 'v-updated', 'Updated ' + vDate(VID.updated, true)));
+  h.appendChild(a); c.appendChild(h);
+  if (!V_SHORTS.length) c.appendChild(vEmpty('Videos will show up here soon. Until then, they’re all on YouTube.'));
+  // one row per series, in the order each series first appears (newest first)
+  const order = [];
+  V_SHORTS.forEach(v => { const k = v.series || ''; if (!order.includes(k)) order.push(k); });
+  order.forEach(k => {
+    const list = V_SHORTS.filter(v => (v.series || '') === k), ser = V_SERIES[k];
+    const s = el('section', 'v-sec');
+    s.appendChild(vHead(ser ? ser.name : 'More Shorts', ser ? ser.about : '', ser && ser.tool ? ser.tool.href : null, ser && ser.tool ? ser.tool.label : ''));
+    const g = el('div', 'v-grid'); list.forEach((v, i) => g.appendChild(vCard(v, i, list, 'short'))); s.appendChild(g);
+    c.appendChild(s);
+  });
+  if (V_STREAMS.length) {
+    const s = el('section', 'v-sec');
+    s.appendChild(vHead('Dream Car LIVE replays', 'Catch up on the streams you missed.', '#live', 'About the stream'));
+    const g = el('div', 'v-grid v-grid--wide'); V_STREAMS.forEach((v, i) => g.appendChild(vCard(v, i, V_STREAMS, 'wide'))); s.appendChild(g);
+    c.appendChild(s);
+  }
+  c.appendChild(keptSignup('front-page'));
+}
+
+// ---------- Live page ----------
+function renderLive(){
+  const pg = $('pg-live'); pg.textContent = ''; document.title = 'Dream Car LIVE · RoadStar';
+  setDesc('Dream Car LIVE: tell us your dream car and we’ll look it up live on TikTok and YouTube, most nights.');
+  const c = el('div', 'n-container'); pg.appendChild(c);
+  c.appendChild(liveSlot('bar'));
+  c.appendChild(liveBand(true));
+  const how = el('section', 'v-sec');
+  how.appendChild(vHead('How it works'));
+  const ol = el('ol', 'v-steps');
+  [['Join the stream', 'Open TikTok or YouTube while we’re live. Follow RoadStar and you’ll get a notification when we start.'],
+   ['Drop your dream car in the chat', 'Any car from any era, from the one you plan to buy to the one you’ll only ever see in pictures.'],
+   ['We look it up together', 'Your car goes up on screen for everyone on the stream to see and talk about.']]
+    .forEach(([t, d]) => { const li = el('li'); li.appendChild(el('span', 'v-step-t', t)); li.appendChild(el('span', 'v-step-d', d)); ol.appendChild(li); });
+  how.appendChild(ol); c.appendChild(how);
+  if (V_STREAMS.length) {
+    const s = el('section', 'v-sec');
+    s.appendChild(vHead('Replays', 'Missed a stream? Watch it here.', '#videos', 'See all videos'));
+    const g = el('div', 'v-grid v-grid--wide'); V_STREAMS.forEach((v, i) => g.appendChild(vCard(v, i, V_STREAMS, 'wide'))); s.appendChild(g);
+    c.appendChild(s);
+  }
+  if (V_LINKS.discord) {
+    const d = el('section', 'v-discord');
+    const t = el('div'); t.appendChild(el('h2', 'h2', 'Keep talking cars between streams')); t.appendChild(el('p', '', 'Join the RoadStar Discord to share your cars and keep the conversation going.'));
+    d.append(t, vOut(V_LINKS.discord, 'rs-btn rs-btn--solid rs-btn--lg', 'Join the Discord'));
+    c.appendChild(d);
+  }
+  c.appendChild(keptSignup('front-page'));
+  paintLive();
+}
+
+// The Videos menu's "Newest" column: the two newest Shorts, which open straight in the player.
+(function fillMenuNewest(){
+  const box = $('dd-videos-new'); if (!box) return;
+  if (!V_SHORTS.length) { box.closest('.n-mega-col').hidden = true; return; }
+  V_SHORTS.slice(0, 2).forEach((v, i) => {
+    const b = el('button', 'n-mega-item v-mini'); b.type = 'button';
+    b.appendChild(vThumb(v, 'short'));
+    const t = el('span'); t.appendChild(document.createTextNode(v.car || v.title)); t.appendChild(el('small', '', vDate(v.date, true))); b.appendChild(t);
+    b.onclick = () => { closeMenus(); openPlayer(V_SHORTS, i, 'short', document.querySelector('[aria-controls="dd-videos"]')); };
+    box.appendChild(b);
+  });
+})();
 
 // ---------- section, author and tag pages ----------
 function listPage(head, list, empty){
@@ -315,15 +670,15 @@ const CONTACT_EMAIL = 'roadstarjournal@gmail.com';
 const MAILTO = '[' + CONTACT_EMAIL + '](mailto:' + CONTACT_EMAIL + ')';
 const INFO = {
   about: { title: 'About RoadStar', md: `
-RoadStar Journal is the news site of RoadStar Media, made for people who love to drive.
+RoadStar is made by RoadStar Media for people who love to drive.
 
-We cover the car world from the driver’s seat: news from manufacturers and motorsport, reviews and buyer’s guides, opinion columns, and longer features about the cars and people that shaped driving.
+We make short videos about cars, with new ones on our [Videos](#videos) page every week. Most nights we go live for [Dream Car LIVE](#live) on TikTok and YouTube, where you tell us your dream car and we look it up together on screen.
 
-We also make free tools for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, and the [Car Budget Planner](#tools-car-budget), which starts with what you can spend each month and shows the most car it buys.
+We also make free tools for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, the [Car Budget Planner](#tools-car-budget), which starts with what you can spend each month and shows the most car it buys, and the [Loan Calculator](#tools-loan-calculator), which shows the payment, interest and payoff for any loan.
 
-RoadStar Media is building more for drivers, and the Journal is where it starts. To hear what’s next, [sign up for updates](#sign-up).
+RoadStar Media is building more for drivers, and this is where it starts. To hear what’s next, [sign up for updates](#sign-up).
 
-Got a story, a correction or a question? [Get in touch](#contact).` },
+Got a car we should cover, a correction or a question? [Get in touch](#contact).` },
 
   contact: { title: 'Contact', dek: 'Story tips, corrections, press and advertising.', md: `
 The best way to reach RoadStar is by email: ${MAILTO}
@@ -339,7 +694,7 @@ We read everything that comes in. To help us get to your message quickly, start 
 
 Writers who’d like to contribute are welcome to email too, with a few links to your work.` },
 
-  terms: { title: 'Terms of use', updated: 'December 1, 2026', md: `
+  terms: { title: 'Terms of use', updated: 'December 21, 2026', md: `
 These terms cover your use of RoadStar Journal at roadstarjournal.com (“RoadStar”, “we”, “us”), published by RoadStar Media. By using the site you agree to them. If you don’t agree, please don’t use the site.
 
 ## Our content
@@ -362,7 +717,7 @@ Car makes, model names and logos are trademarks of their owners. We use them onl
 
 ## Tools
 
-Our tools (the Automotive Safe Pricing Tool and the Car Budget Planner) give estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
+Our tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) give estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
 
 The Car Budget Planner's searches and AI prompt are starting points. We don't control what Google or any AI assistant shows you, so check prices, listings and advice for yourself.
 
@@ -407,14 +762,15 @@ These terms are governed by the laws of the State of Texas, United States.
 
 Questions about these terms: ${MAILTO}` },
 
-  privacy: { title: 'Privacy policy', updated: 'December 1, 2026', md: `
+  privacy: { title: 'Privacy policy', updated: 'December 21, 2026', md: `
 RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This policy explains what the site collects, why, who else receives it and the choices you have. If you have a question, email ${MAILTO}.
 
 ## The short version
 
 - You don’t need an account to read RoadStar, and we don’t ask readers for their name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
-- Our car tools (the Automotive Safe Pricing Tool and the Car Budget Planner) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
+- Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
+- Our videos come from YouTube. Their pictures load from YouTube’s servers, and a video loads from YouTube only when you open it. YouTube’s privacy policy covers what it collects then.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
 ## What we collect
@@ -423,6 +779,12 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 
 - **Technical information.** Like every website, our servers receive your IP address, your browser and device type, the address of the page you asked for and the time. Our hosting provider keeps this in server logs for a limited time, to run the site and protect it from abuse.
 - **No tracking of our own.** We don’t use our own analytics or tracking cookies. The advertising cookies described below are set by Google and other ad companies.
+
+### When you watch a video
+
+Videos on RoadStar are hosted on YouTube. The pictures for each video load from YouTube’s servers, so YouTube receives technical information such as your IP address. When you open a video, it plays in YouTube’s privacy-enhanced player, and YouTube receives information about your viewing, which it handles under [Google’s privacy policy](https://policies.google.com/privacy). Links to TikTok, YouTube and Discord take you to those sites, where their own policies apply.
+
+To show a “Live now” button, the site checks every minute whether RoadStar is live on TikTok or YouTube. Our server asks TikTok and YouTube about our own accounts; nothing about you is sent in that check.
 
 ### When you email us
 
@@ -442,6 +804,7 @@ Writers and editors have accounts, which RoadStar creates by invitation. For the
 
 - **Sign-in cookie:** set only when a staff member signs in, and needed for the writer’s desk.
 - **Browser storage:** used for staff draft backups. It stays on your device.
+- **Video player:** when you open a video, YouTube’s player may store information in your browser.
 - **Advertising cookies:** set by Google and other ad companies to show and measure ads. See the next section.
 
 You can block or delete cookies in your browser settings. The site still works for reading if you do, but staff won’t be able to sign in.
@@ -468,7 +831,7 @@ We use these companies to run the site. They handle information only to provide 
 
 - **Vercel** hosts the site and stores its photos.
 - **Neon** runs our database and staff sign-in.
-- **Google** serves ads, as described above, and provides our email.
+- **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
 - **An email service** such as Mailchimp will hold our email list and send updates on our behalf once we start sending them.
 
@@ -564,7 +927,7 @@ function signupBand(source){
   const t = el('div');
   t.appendChild(el('span', 'label muted', 'Sign up for updates'));
   t.appendChild(el('h2', 'h1', 'Be first to hear what’s next at RoadStar'));
-  t.appendChild(el('p', '', 'New stories, tools and ways to get involved, sent to your inbox.'));
+  t.appendChild(el('p', '', 'New videos, tools and ways to get involved, sent to your inbox.'));
   s.append(t, joinForm(source));
   return s;
 }
@@ -577,7 +940,7 @@ function renderSignup(){
   const c = el('div', 'n-container'); pg.appendChild(c);
   const art = el('article', 'n-article n-info');
   art.appendChild(el('h1', 'd-l', 'Sign up for updates'));
-  art.appendChild(el('p', 'dek body-l', 'RoadStar is just getting started. Share your email and we’ll keep you posted as it grows: new stories, new tools and features, and ways to get involved.'));
+  art.appendChild(el('p', 'dek body-l', 'RoadStar is just getting started. Share your email and we’ll keep you posted as it grows: new videos, new tools and features, and ways to get involved.'));
   art.appendChild(joinForm('signup-page'));
   c.appendChild(art);
 }
@@ -633,6 +996,17 @@ const BP_DESC = 'Start with what you can spend on a car each month. See what’s
 function renderCarBudget(){
   document.title = BP_TITLE; setDesc(BP_DESC);
   try { bpMount($('bp-host')); } catch (e) { console.error(e); }
+}
+
+// The Loan Calculator (/tools/loan-calculator, 21 Dec 2026): its own file, js/loan.js (window.RSLoan).
+const LN_TITLE = 'Loan Calculator | RoadStar Journal';
+const LN_DESC = 'Free car loan calculator: monthly payment, total interest and payoff date. Compare loans, see what you can borrow, and what extra payments save, with charts that change as you type.';
+function renderLoan(){
+  document.title = LN_TITLE; setDesc(LN_DESC);
+  const host = $('ln-host');
+  if (window.RSLoan) { try { window.RSLoan.mount(host); return; } catch (e) { console.error(e); } }
+  if (host.querySelector('.n-empty, .ln')) return;
+  const d = el('div', 'n-empty'); d.appendChild(el('h2', 'h2', 'The Loan Calculator didn’t load')); d.appendChild(el('p', '', 'Reload the page to try again.')); host.appendChild(d);
 }
 
 // ---------- tools: "Every Loan, Every Budget" ----------
@@ -3053,16 +3427,20 @@ function show(id, kind, groupOverride){
   pages.forEach(p => { if ($(p)) $(p).hidden = p !== id; });
   $('ftKind').textContent = kind || 'publication';
   const mod = MODULES.find(m => m.pages.includes(id));
-  const group = groupOverride || (mod ? mod.group : ['pg-front', 'pg-section', 'pg-story'].includes(id) ? 'news' : '');
+  const group = groupOverride || (mod ? mod.group : ARTICLES_ON && ['pg-front', 'pg-section', 'pg-story'].includes(id) ? 'news' : '');
   document.querySelectorAll('.n-dd>button, .n-tab').forEach(b => b.classList.toggle('on', !!group && b.dataset.group === group));
 }
 let modResult = null;
 function route(){
   closeMenus(); $('sheet').hidden = true; $('burger').setAttribute('aria-expanded', 'false');
   if (window.CMS) window.CMS.leaving();
+  closePlayer(true);
   const h = currentRoute() || 'home';
   setDesc(null);
   if (h === '' || h === 'home') { current = 'front'; show('pg-front'); renderFront(); }
+  else if (!ARTICLES_ON && !isStaff() && (SECTIONS[h] || /^(story|author|tag)-/.test(h))) { navTo('#home', true); return; }
+  else if (h === 'videos' || h === 'shorts') { current = 'videos'; show('pg-videos', null, 'videos'); renderVideos(); }
+  else if (h === 'live' || h === 'dream-car-live') { current = 'live'; show('pg-live', null, 'live'); renderLive(); }
   else if (SECTIONS[h]) { current = 'section:' + h; show('pg-section'); renderSection(h); }
   else if (h.indexOf('story-') === 0) { current = 'story:' + h.slice(6); show('pg-story'); renderStory(h.slice(6)); }
   else if (h.indexOf('author-') === 0) { current = 'author:' + h.slice(7); show('pg-section'); renderAuthor(h.slice(7)); }
@@ -3074,6 +3452,7 @@ function route(){
   else if (!POLLS_ON && (h === 'polls' || h.indexOf('poll-') === 0)) { navTo('#home', true); return; }
   else if (h === 'polls') { current = 'polls'; show('pg-polls', null, 'polls'); renderPolls(null); }
   else if (h === 'tools-car-budget' || h === 'car-budget') { current = 'tools-budget'; show('pg-car-budget', 'tool', 'tools'); renderCarBudget(); }
+  else if (h === 'tools-loan-calculator' || h === 'loan-calculator' || h === 'tools-loan') { current = 'tools-loan'; show('pg-loan', 'tool', 'tools'); renderLoan(); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
   else if (h.indexOf('poll-') === 0) { current = 'poll:' + h.slice(5); show('pg-polls', null, 'polls'); renderPolls(h.slice(5)); }
   else if (Object.prototype.hasOwnProperty.call(INFO, h)) { current = 'info:' + h; show('pg-info', null, ''); renderInfo(h); }
@@ -3083,14 +3462,15 @@ function route(){
   window.scrollTo(0, 0);
 }
 function rerender(){
-  if (current === 'front') renderFront();
+  if (current === 'front') { if (ARTICLES_ON) renderFront(); }
+  else if (current === 'videos' || current === 'live') { /* fixed lists from js/videos.js */ }
   else if (current.indexOf('section:') === 0) renderSection(current.slice(8));
   else if (current.indexOf('story:') === 0) renderStory(current.slice(6));
   else if (current.indexOf('author:') === 0) renderAuthor(current.slice(7));
   else if (current.indexOf('tag:') === 0) renderTag(current.slice(4));
   else if (current.indexOf('info:') === 0) { /* fixed text, nothing to refresh */ }
   else if (current === 'polls' || current.indexOf('poll:') === 0) { /* loads its own data; redrawing would lose a half-made vote */ }
-  else if (current === 'tools' || current === 'tools-budget') { /* the tools keep their own state */ }
+  else if (current === 'tools' || current === 'tools-budget' || current === 'tools-loan') { /* the tools keep their own state */ }
   else if (window.CMS) window.CMS.rerender(current);
 }
 if (LIVE_URLS) {
