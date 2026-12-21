@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<script src="js/runtime-live.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoadStar</title>
+<meta name="description" content="Free car tools for drivers: the Safe Pricing Tool, Car Budget Planner and Loan Calculator, plus weekly car videos and Dream Car LIVE.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/safe-pricing.css">
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header class="n-mast">
+  <div class="n-container n-mast-row">
+    <a class="n-logo" href="#home" aria-label="RoadStar home"><img src="brand/roadstar-logo-black.svg" alt="RoadStar" width="179" height="32"></a>
+    <nav class="n-nav" aria-label="Main">
+      <div class="n-dd n-dd--mega"><button type="button" aria-expanded="false" aria-controls="dd-tools" data-group="tools">Tools<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <div class="n-ddmenu n-mega" id="dd-tools" hidden>
+          <div class="n-mega-main">
+            <div class="n-mega-col">
+              <p class="n-mega-h">Before you buy</p>
+              <a class="n-mega-item" href="#tools-safe-pricing"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17a9 9 0 1 1 17 0M12 14l4-4"/></svg><span>Automotive Safe Pricing Tool<small>Start with a car’s price: what it really costs each month, and the pay it takes</small></span></a>
+              <a class="n-mega-item" href="#tools-car-budget"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 10h18M16 14.5h2"/></svg><span>Car Budget Planner<small>Start with your monthly budget and see the most car it buys</small></span></a>
+            </div>
+            <div class="n-mega-col">
+              <p class="n-mega-h">Your loan</p>
+              <a class="n-mega-item" href="#tools-loan-calculator"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 5 19M7 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M17 14.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5"/></svg><span>Loan Calculator <span class="n-mega-tag">New</span><small>Payments, interest and payoff. Compare loans or pay one off faster</small></span></a>
+              <div class="n-mega-item is-soon"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14a7 7 0 1 1 0-14M20 20l-4-4"/></svg><span>Used-Car Check <span class="n-mega-tag">Coming soon</span><small>Is this listing worth the money?</small></span></div>
+            </div>
+          </div>
+          <div class="n-mega-side">
+            <p class="n-mega-h">Good to know</p>
+            <p>All three tools are free. They run in your browser and save nothing.</p>
+            <a href="#sign-up">Hear about new tools first</a>
+            <a href="#privacy">How your numbers are handled</a>
+          </div>
+        </div></div>
+      <div class="n-dd n-dd--mega"><button type="button" aria-expanded="false" aria-controls="dd-games" data-group="games">Games<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <div class="n-ddmenu n-mega" id="dd-games" hidden>
+          <div class="n-mega-main">
+            <div class="n-mega-col">
+              <p class="n-mega-h">Play daily</p>
+              <div class="n-mega-item is-soon"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v4H3zM9 6h12M3 10h4v4H3zM9 12h8M3 16h4v4H3zM9 18h4"/></svg><span>Daily Tier List <span class="n-mega-tag">Coming soon</span><small>Rank today’s cars, then see how niche your taste is</small></span></div>
+            </div>
+            <div class="n-mega-col">
+              <p class="n-mega-h">On the way</p>
+              <div class="n-mega-item is-soon"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/></svg><span>Guess the Car <span class="n-mega-tag">Coming soon</span><small>Name the car from a close-up</small></span></div>
+            </div>
+          </div>
+          <div class="n-mega-side">
+            <p class="n-mega-h">Good to know</p>
+            <p>Free to play, with a new set every day.</p>
+            <a href="#sign-up">Hear when games launch</a>
+          </div>
+        </div></div>
+      <div class="n-dd n-dd--mega"><button type="button" aria-expanded="false" aria-controls="dd-videos" data-group="videos">Videos &amp; Live<span class="n-live-dot" hidden></span><span class="v-sr" id="nav-live-sr"></span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <div class="n-ddmenu n-mega" id="dd-videos" hidden>
+          <div class="n-mega-main">
+            <div class="n-mega-col">
+              <p class="n-mega-h">Watch</p>
+              <a class="n-mega-item" href="#videos"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM10.5 9.5v5l4-2.5z"/></svg><span>All videos<small>Every Short, newest first, with new ones each week</small></span></a>
+              <a class="n-mega-item" href="#live"><svg class="n-mega-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M10 9v4l3.5-2z"/></svg><span>Dream Car LIVE<small id="dd-live-sub">Tell us your dream car and we look it up live</small></span></a>
+            </div>
+            <div class="n-mega-col">
+              <p class="n-mega-h">Newest</p>
+              <div id="dd-videos-new"></div>
+            </div>
+          </div>
+          <div class="n-mega-side">
+            <p class="n-mega-h">Follow along</p>
+            <a href="https://www.tiktok.com/@roadstarjournal" target="_blank" rel="noopener">RoadStar on TikTok</a>
+            <a href="https://www.youtube.com/@roadstarjournal" target="_blank" rel="noopener">RoadStar on YouTube</a>
+            <a href="https://discord.gg/UvqxCmQpdr" target="_blank" rel="noopener">Join the Discord</a>
+          </div>
+        </div></div>
+      
+            <a class="n-tab" href="#sign-up" data-group="signup">Get updates</a>
+    </nav>
+    <div class="n-mast-r">
+      <a class="rs-btn rs-btn--sm rs-btn--outline" href="#desk" id="deskLink" hidden>Writer’s desk</a>
+      <div class="n-dd n-acct" hidden><button type="button" aria-expanded="false" aria-controls="dd-acct" data-group="account" aria-label="Sign in">
+          <span class="avatar n-acct-av" id="acctAv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9.2" r="4.2" fill="currentColor"/><path d="M3.8 21.5c1.3-4.3 4.5-6.6 8.2-6.6s6.9 2.3 8.2 6.6" fill="currentColor"/></svg></span>
+          <span class="n-acct-label">Sign in</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+        <div class="n-ddmenu n-acctmenu" id="dd-acct" hidden>
+          <p class="h3">Your RoadStar account</p>
+          <p class="n-acct-sub">Reader accounts are on the way. With one, you’ll be able to:</p>
+          <ul class="n-acct-list">
+            <li>Find car meets in your area</li>
+            <li>Choose and filter the stories you see</li>
+            <li>Manage your email updates and settings</li>
+          </ul>
+          <p class="n-acct-sub"><a href="#sign-up">Sign up for updates</a> to hear when they’re ready.</p>
+          <p class="caption muted n-acct-more"><a href="#about">Learn more about RoadStar</a></p>
+        </div></div>
+      <button class="rs-btn rs-btn--sm rs-btn--outline n-burger" id="burger" aria-expanded="false" aria-controls="sheet">Menu</button>
+    </div>
+  </div>
+  <div class="n-sheet" id="sheet" hidden><div class="n-container">
+    <h4 class="label muted">Tools</h4><a href="#tools-safe-pricing">Automotive Safe Pricing Tool</a><a href="#tools-car-budget">Car Budget Planner</a><a href="#tools-loan-calculator">Loan Calculator</a>
+    <h4 class="label muted">Games</h4><p class="n-sheet-soon">Daily Tier List <span>Coming soon</span></p>
+    <h4 class="label muted">Videos &amp; Live</h4><a href="#videos">All videos</a><a href="#live">Dream Car LIVE</a>
+    <h4 class="label muted">Updates</h4><a href="#sign-up">Sign up for updates</a>
+    <a href="#desk" id="deskLink2" hidden>Writer’s desk</a>
+  </div></div>
+</header>
+
+<main>
+  <section class="page" id="pg-front" hidden></section>
+  <section class="page" id="pg-section" hidden></section>
+  <section class="page" id="pg-story" hidden></section>
+  
+  <section class="page" id="pg-info" hidden></section>
+  <section class="page" id="pg-videos" hidden></section>
+  <section class="page" id="pg-live" hidden></section>
+    <section class="page" id="pg-safe-pricing" hidden><div class="n-container" id="stb-host"></div></section>
+  <section class="page" id="pg-car-budget" hidden><div class="n-container" id="bp-host"></div></section>
+  <section class="page" id="pg-loan" hidden><div class="n-container" id="ln-host"></div></section>
+  <section class="page" id="pg-desk" hidden></section>
+  <section class="page" id="pg-write" hidden></section>
+</main>
+
+<footer class="n-footer">
+  <div class="n-container">
+    <div class="n-follow" aria-label="Follow RoadStar">
+      <p class="n-follow-h">Follow RoadStar</p>
+      <div class="n-follow-links">
+        <a class="n-follow-a" href="https://www.tiktok.com/@roadstarjournal" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10v19H7zM10.5 9.5v5l4-2.5zM10.5 18.5h3"/></svg><span>TikTok<span class="n-live-dot" hidden></span><small>@roadstarjournal</small></span></a>
+        <a class="n-follow-a" href="https://www.youtube.com/@roadstarjournal" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5h19v13h-19zM10 9v6l5-3z"/></svg><span>YouTube<small>@roadstarjournal</small></span></a>
+        <a class="n-follow-a" href="https://discord.gg/UvqxCmQpdr" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5h18v12H9l-6 4.5zM8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg><span>Discord<small>Join the server</small></span></a>
+      </div>
+    </div>
+    <div class="n-callout"><span>A</span> <img src="brand/roadstar-logo-black.svg" alt="RoadStar" width="179" height="32"> <span id="ftKind">publication</span></div>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <a href="#terms">Terms</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#credits">Photo credits</a>
+    </nav>
+    <p class="caption muted"><a href="#staff" class="n-quiet" aria-label="Staff sign-in">©</a> 2026 RoadStar Media.</p>
+  </div>
+</footer>
+
+<div class="overlay" id="ov"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script src="js/data.js"></script>
+<script src="js/videos.js"></script>
+<script src="js/safe-pricing.js"></script>
+<script src="js/loan.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
