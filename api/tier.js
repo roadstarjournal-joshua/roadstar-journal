@@ -4,6 +4,7 @@
 //   GET  /api/tier?date=YYYY-MM-DD  that day's set plus everyone's results (public totals only)
 //   GET  /api/tier?day=N           the same, by day number (#1 is launch day)
 //   POST /api/tier                 lock in a list: { date, player, picks, took }
+//   GET  /api/tier?stats=1         owner stats (players per day), needs header x-tier-key = TIER_STATS_KEY
 //
 // Storage (Neon Postgres, tables made on first use):
 //   rs_tier_lists   one row per list: date, scrambled player ID, picks, scrambled connection, raw score, time taken
@@ -11,12 +12,12 @@
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
 //   rs_tier_days    a day's final results, written once after midnight Central
 // Nothing that identifies a person is stored or returned: player and connection IDs are one-way scrambled.
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { SETS } from './_lib/tier-sets.js';
 import { TIERS, NEVER, BINS, crowd, rawScore, binOf } from './_lib/tier-core.js';
 
 const MIN_MS = 15000;        // a list that took under 15 seconds is refused
-const PER_CONN = 25;         // lists per connection per day
+const PER_CONN = 5;          // lists per connection per day; more are kept but set aside
 const TZ = 'America/Chicago';
 
 // ---------- database ----------
@@ -47,6 +48,7 @@ function setup(sql) {
   return ready || (ready = (async () => {
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_lists (set_date date NOT NULL, player text NOT NULL, picks jsonb NOT NULL, conn text, raw real, took_ms int, at timestamptz NOT NULL DEFAULT now(), flagged boolean NOT NULL DEFAULT false, PRIMARY KEY (set_date, player))`);
     await sql(`CREATE INDEX IF NOT EXISTS rs_tier_lists_conn ON rs_tier_lists (set_date, conn)`);
+    await sql(`CREATE INDEX IF NOT EXISTS rs_tier_lists_at ON rs_tier_lists (set_date, at)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_counts (set_date date NOT NULL, car text NOT NULL, tier text NOT NULL, n int NOT NULL DEFAULT 0, PRIMARY KEY (set_date, car, tier))`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_hist (set_date date NOT NULL, bin int NOT NULL, n int NOT NULL DEFAULT 0, PRIMARY KEY (set_date, bin))`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_days (set_date date PRIMARY KEY, players int, closed_at timestamptz NOT NULL DEFAULT now())`);
@@ -178,9 +180,41 @@ async function lockIn(req) {
     const prev = await sql(`SELECT picks, raw, flagged FROM rs_tier_lists WHERE set_date = $1 AND player = $2`, [t, pid]);
     if (prev[0]) { ownPicks = typeof prev[0].picks === 'string' ? JSON.parse(prev[0].picks) : prev[0].picks; ownBin = prev[0].flagged ? -1 : binOf(prev[0].raw || 0); }
   }
+  // place in line: this browser's list was the Nth locked in today (every list counts, in the order they arrived)
+  const pl = await sql(`SELECT count(*)::int AS n FROM rs_tier_lists l, (SELECT at FROM rs_tier_lists WHERE set_date = $1 AND player = $2) me
+    WHERE l.set_date = $1 AND (l.at < me.at OR (l.at = me.at AND l.player <= $2))`, [t, pid]);
+  const place = pl[0] ? pl[0].n : 0;
   const after = await totals(sql, s);
-  return json({ ok: true, already, picks: ownPicks, bin: flagged ? -1 : ownBin, counted: !flagged,
+  return json({ ok: true, already, place, picks: ownPicks, bin: flagged ? -1 : ownBin, counted: !flagged,
     set: publicSet(s, true), counts: after.counts, prior: after.prior, hist: after.hist, players: after.players, final: false });
+}
+
+// ---------- owner stats ----------
+function keyOk(req) {
+  const want = process.env.TIER_STATS_KEY || '';
+  const got = req.headers.get('x-tier-key') || '';
+  if (!want || got.length !== want.length) return false;
+  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
+async function getStats(req) {
+  if (!process.env.TIER_STATS_KEY) return json({ error: 'Stats are off. Add a TIER_STATS_KEY environment variable in Vercel, then redeploy.' }, 503);
+  if (!keyOk(req)) return json({ error: 'That key is not right.' }, 401);
+  const sql = await getSql(); await setup(sql);
+  const t = today();
+  const [days, closed, all, back] = await Promise.all([
+    sql(`SELECT set_date::text AS d, count(*)::int AS lists, count(*) FILTER (WHERE NOT flagged)::int AS counted,
+           count(*) FILTER (WHERE flagged)::int AS flagged, count(DISTINCT conn)::int AS conns,
+           min(at) AS first, max(at) AS last, round(avg(took_ms) / 1000)::int AS avg_secs
+         FROM rs_tier_lists GROUP BY set_date ORDER BY set_date DESC LIMIT 120`),
+    sql(`SELECT set_date::text AS d, players FROM rs_tier_days ORDER BY set_date DESC LIMIT 120`),
+    sql(`SELECT count(DISTINCT player)::int AS players FROM rs_tier_lists`),
+    sql(`SELECT count(*)::int AS n FROM (SELECT player FROM rs_tier_lists GROUP BY player HAVING count(*) > 1) x`)
+  ]);
+  const byDay = {};
+  closed.forEach(r => { byDay[r.d] = { date: r.d, lists: r.players || 0, counted: r.players || 0, kept: false }; });
+  days.forEach(r => { byDay[r.d] = Object.assign(byDay[r.d] || {}, { date: r.d, lists: r.lists, counted: r.counted, flagged: r.flagged, connections: r.conns, first: r.first, last: r.last, avgSecs: r.avg_secs, kept: true }); });
+  const list = Object.values(byDay).sort((a, b) => a.date < b.date ? 1 : -1).map(x => { const s = setFor(x.date); return Object.assign(x, { day: s ? dayNo(x.date) : null, theme: s ? s.theme : '' }); });
+  return json({ today: t, keepDays: KEEP_DAYS, uniquePlayers: all[0] ? all[0].players : 0, returningPlayers: back[0] ? back[0].n : 0, days: list });
 }
 
 export default {
@@ -189,6 +223,7 @@ export default {
       const u = new URL(req.url);
       if (req.method === 'POST') return await lockIn(req);
       if (req.method !== 'GET') return json({ error: 'Not allowed.' }, 405);
+      if (u.searchParams.get('stats')) return await getStats(req);
       const n = u.searchParams.get('day');
       if (n) { const s = dated()[Number(n) - 1]; if (!s) return json({ error: 'No list for that day.' }, 404, PUBLIC_CACHE); return await getDay(s.date); }
       const d = u.searchParams.get('date');

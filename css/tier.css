@@ -265,3 +265,15 @@ html:has(.tl-stage){overflow-x:clip}
 .tlr-url{margin-top:auto;font:800 3cqh var(--font-sans);background:var(--accent);color:#fff;padding:1.6cqh 2.4cqh;align-self:flex-start}
 .tlr-count{position:absolute;inset:0;display:grid;place-items:center;font:italic 900 20cqh var(--font-sans);background:#000}
 body.tlr-recording .n-mast,body.tlr-recording .n-footer{display:none}
+/* place in line, and the owner stats page */
+.tl-place{margin:14px 0 0;font:400 11px/1.6 'Press Start 2P',monospace;color:#495057;text-transform:uppercase}
+.tl-place b{color:#AD0304;font-weight:400}
+.tl-stats{max-width:1080px;padding:28px 0 48px}
+.tl-keyform{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 4px}
+.tl-keyform label{font:700 14px var(--font-sans)}
+.tl-keyform input{height:48px;padding:0 12px;border:2px solid var(--ink);font:400 16px var(--font-sans);min-width:220px}
+.tl-statgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.tl-stable{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.tl-stable th,.tl-stable td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tl-stable th{font-weight:700;color:var(--ink-muted)}
+@media (max-width:720px){.tl-statgrid{grid-template-columns:minmax(0,1fr)}.tl-stable{display:block;overflow-x:auto}}

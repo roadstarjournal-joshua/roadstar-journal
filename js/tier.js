@@ -229,6 +229,7 @@ function render(el, h) {
   const rest = parts[0] === 'tier-list' ? parts.slice(1) : parts.filter(p => p !== 'tier-list');
   const reveal = rest.includes('reveal');
   const day = rest.find(p => /^\d+$/.test(p));
+  if (rest.includes('stats')) { view = host; document.title = 'Tier list stats · RoadStar'; return paintStats(); }
   if (reveal) { view = host; host.innerHTML = '<div class="n-container tl"><p class="tl-load">Loading the tier list…</p></div>'; }
   else {
     fonts();
@@ -359,11 +360,11 @@ function bindPlay() {
 async function lockIn() {
   const err = host.querySelector('#tl-err'), btn = host.querySelector('#tl-lock');
   err.textContent = '';
-  if (S.mode !== 'today') { S.mine = { picks: Object.assign({}, S.picks), counted: false, bin: -1, late: S.mode === 'late' }; if (S.mode === 'late') store.set('rs-tier-' + S.set.date, S.mine); S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0); return; }
+  if (S.mode !== 'today') { S.mine = { picks: Object.assign({}, S.picks), counted: false, bin: -1, late: S.mode === 'late', place: S.mode === 'practice' ? S.tot.players + 1 : 0 }; if (S.mode === 'late') store.set('rs-tier-' + S.set.date, S.mine); S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0); return; }
   btn.disabled = true; btn.textContent = 'Locking in…';
   try {
     const j = await api('', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ date: S.set.date, player: playerId(), picks: S.picks, took: Date.now() - S.started }) });
-    S.mine = { picks: j.picks, counted: j.counted, bin: j.bin };
+    S.mine = { picks: j.picks, counted: j.counted, bin: j.bin, place: j.place || 0 };
     store.set('rs-tier-' + S.set.date, S.mine);
     const days = store.get('rs-tier-days') || []; if (!days.includes(S.set.date)) { days.push(S.set.date); store.set('rs-tier-days', days.slice(-400)); }
     S.picks = j.picks; S.set = j.set; S.tot = j; S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0);
@@ -410,11 +411,12 @@ function paintResults() {
   const same = both.filter(c => picks[c.id] === set.rs[c.id]).length;
   const sq = { S: '🟥', A: '🟧', B: '🟨', C: '🟩', D: '🟦', F: '⬛', N: '⬜' };
   const title = S.mode === 'practice' ? 'RoadStar Daily Tier List · practice' : 'RoadStar Daily Tier List #' + set.day;
-  const shareText = title + ' · ' + set.theme + '\nNiche Score ' + r.score + ' · ' + r.label + '\n' + (hot ? 'Hottest take: ' + (hot.c.s || hot.c.n) + ' in ' + hot.t + '\n' : '') + set.cars.map(c => sq[picks[c.id]] || '⬜').join('') + '\nroadstarjournal.com/games/tier-list';
+  const shareText = title + ' · ' + set.theme + '\nNiche Score ' + r.score + ' · ' + r.label + (S.mine.place && S.mode === 'today' ? ' · Player #' + S.mine.place.toLocaleString() : '') + '\n' + (hot ? 'Hottest take: ' + (hot.c.s || hot.c.n) + ' in ' + hot.t + '\n' : '') + set.cars.map(c => sq[picks[c.id]] || '⬜').join('') + '\nroadstarjournal.com/games/tier-list';
   const revealHref = link(S.mode === 'practice' ? '/games/tier-list/reveal' : '/games/tier-list/' + set.day + '/reveal');
   view.innerHTML = '<div class="n-container tl">' +
     '<div class="tl-hero tl-panel"><div>' +
       '<div class="tl-pills">' + pills() + '</div>' +
+      (S.mine && S.mine.place ? '<p class="tl-place">You were player <b>#' + S.mine.place.toLocaleString() + '</b> ' + (S.mode === 'practice' ? 'on the practice list' : 'today') + '</p>' : '') +
       '<p class="tl-kick">Your Niche Score</p>' +
       '<div class="tl-score"><span id="tl-num">' + r.score + '</span><small> / 100</small></div>' +
       '<div class="tl-label" id="tl-lbl">' + esc(r.label) + '</div>' +
@@ -459,6 +461,37 @@ function paintResults() {
     let v = 0; const iv = setInterval(() => { v = Math.min(r.score, v + Math.max(1, Math.ceil(r.score / 30))); num.textContent = v; blip(300 + v * 6, .02); if (v >= r.score) { clearInterval(iv); lbl.style.visibility = ''; confetti(); } }, 45);
   } else { S.fresh = false; car.style.left = dest; }
   if (S.mode === 'today') { const tick = () => { const el = host.querySelector('#tl-count'); if (!el) return clearInterval(timer); el.textContent = hhmmss(msToMidnight()); }; tick(); timer = setInterval(tick, 1000); }
+}
+
+// ---------- owner stats (/games/tier-list/stats) ----------
+// Asks for the key set in Vercel as TIER_STATS_KEY, keeps it for this browser tab only, and shows players per day.
+function paintStats() {
+  if (!document.querySelector('meta[name="robots"][content*="noindex"]')) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m); }
+  let key = ''; try { key = sessionStorage.getItem('rs-tier-key') || ''; } catch (e) {}
+  const fmtT = v => v ? new Date(v).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : '—';
+  const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  view.innerHTML = '<div class="n-container tl tl-stats"><h1 class="tl-h1">Tier list stats</h1><p class="tl-small">Only for you. Each player is one browser, counted once per day.</p>' +
+    '<form class="tl-keyform" id="tl-keyform"><label for="tl-key">Stats key</label><input id="tl-key" type="password" autocomplete="current-password" value="' + esc(key) + '"><button class="tl-btn tl-btn--red" type="submit">Show stats</button></form>' +
+    '<p class="tl-error" id="tl-serr" role="alert"></p><div id="tl-sout"></div></div>';
+  const out = host.querySelector('#tl-sout'), err = host.querySelector('#tl-serr');
+  async function load() {
+    err.textContent = ''; out.innerHTML = '<p class="tl-small">Loading…</p>';
+    let j; try { const r = await fetch('/api/tier?stats=1', { headers: { accept: 'application/json', 'x-tier-key': key }, cache: 'no-store' }); j = await r.json(); if (!r.ok) throw new Error(j.error || 'Stats did not load.'); }
+    catch (e) { out.innerHTML = ''; err.textContent = e.message; return; }
+    try { sessionStorage.setItem('rs-tier-key', key); } catch (e) {}
+    const td = j.days.find(d => d.date === j.today);
+    out.innerHTML = '<div class="tl-statgrid">' +
+      '<div class="tl-take"><div class="k">Players today</div><div class="v">' + (td ? td.lists : 0).toLocaleString() + '</div></div>' +
+      '<div class="tl-take"><div class="k">Different players, last ' + j.keepDays + ' days</div><div class="v">' + j.uniquePlayers.toLocaleString() + '</div></div>' +
+      '<div class="tl-take"><div class="k">Played on more than one day</div><div class="v">' + j.returningPlayers.toLocaleString() + '</div></div></div>' +
+      '<table class="tl-stable"><thead><tr><th>Day</th><th>Theme</th><th>Players</th><th>Counted</th><th>Set aside</th><th>Connections</th><th>First</th><th>Latest</th><th>Avg time</th></tr></thead><tbody>' +
+      (j.days.length ? j.days.map(d => '<tr><td>' + esc(fmtD(d.date)) + (d.day ? ' · #' + d.day : '') + '</td><td>' + esc(d.theme || '') + '</td><td><b>' + d.lists.toLocaleString() + '</b></td><td>' + (d.counted || 0).toLocaleString() + '</td><td>' + (d.kept ? (d.flagged || 0) : '—') + '</td><td>' + (d.kept ? d.connections : '—') + '</td><td>' + (d.kept ? fmtT(d.first) : '—') + '</td><td>' + (d.kept ? fmtT(d.last) : '—') + '</td><td>' + (d.kept && d.avgSecs != null ? d.avgSecs + 's' : '—') + '</td></tr>').join('') : '<tr><td colspan="9">No lists yet.</td></tr>') +
+      '</tbody></table><p class="tl-small">Times are Central. "Set aside" lists came from a connection that had already sent 5 that day, so they don’t count toward the results. Detail columns go blank after ' + j.keepDays + ' days, when single lists are deleted.</p>' +
+      '<div class="tl-actions"><button class="tl-btn" type="button" id="tl-sref">Refresh</button></div>';
+    host.querySelector('#tl-sref').onclick = load;
+  }
+  host.querySelector('#tl-keyform').onsubmit = e => { e.preventDefault(); key = host.querySelector('#tl-key').value.trim(); if (key) load(); };
+  if (key) load();
 }
 
 // ---------- the reveal (for the daily video) ----------
