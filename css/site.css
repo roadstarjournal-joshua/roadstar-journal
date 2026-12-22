@@ -61,7 +61,7 @@ a{color:inherit}
 .n-ddhead:not(:first-child){margin-top:6px;border-top:1px solid var(--hair);padding-top:14px}
 .n-acct>button{padding:0 10px 0 6px;gap:8px}
 .n-acct-av{width:30px;height:30px;color:var(--ink-muted)}
-.n-acct .n-acct-av svg{width:22px;height:22px;margin-top:5px}
+.n-acct .n-acct-av svg{display:block;width:22px;height:22px;margin-top:-2px}
 .n-acctmenu{left:auto;right:0;width:min(360px,calc(100vw - 2 * var(--page-pad)));padding:20px}
 .n-acctmenu .h3{margin:0}
 .n-acct-sub{margin:8px 0 0;color:#2b2c2f;font-size:15px;line-height:22px}

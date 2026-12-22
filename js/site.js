@@ -223,7 +223,7 @@ function renderNewsFront(){
   c.appendChild(dl);
   if (!posts) { c.appendChild(loadingBlock()); return; }
   const all = live();
-  if (!all.length) { const e = el('div', 'n-empty'); e.appendChild(el('h2', 'h2', 'No stories yet')); e.appendChild(el('p', '', isStaff() ? 'Head to the writer’s desk to write the first one.' : 'Check back soon.')); if (isStaff()) e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'Write a story')); c.appendChild(e); c.appendChild(keptSignup('front-page')); return; }
+  if (!all.length) { const e = el('div', 'n-empty'); e.appendChild(el('h2', 'h2', 'No stories yet')); e.appendChild(el('p', '', isStaff() ? 'Head to the Pit Wall to write the first one.' : 'Check back soon.')); if (isStaff()) e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'Write a story')); c.appendChild(e); c.appendChild(keptSignup('front-page')); return; }
   const lead = all.find(p => p.featured) || all[0];
   const rest = all.filter(p => p !== lead);
   const top = el('section', 'n-lead');
@@ -821,7 +821,7 @@ When you sign up, we send ourselves an alert with your address, by email through
 
 ### If you’re on the RoadStar staff
 
-Writers and editors have accounts, which RoadStar creates by invitation. For these we keep your name, email address and password (stored only in scrambled, hashed form by our sign-in provider), the profile details you add (title, short bio and photo), the stories you write and edit, and a sign-in cookie that keeps you signed in. Your name, title, bio, photo and published stories appear publicly on the site. The writer’s desk also keeps a backup of an unsaved draft in your browser, so you don’t lose work.
+Writers and editors have accounts, which RoadStar creates by invitation. For these we keep your name, email address and password (stored only in scrambled, hashed form by our sign-in provider), the profile details you add (title, short bio and photo), the stories you write and edit, and a sign-in cookie that keeps you signed in. Your name, title, bio, photo and published stories appear publicly on the site. The Pit Wall also keeps a backup of an unsaved draft in your browser, so you don’t lose work.
 
 ## Cookies and similar technologies
 
@@ -882,7 +882,7 @@ RoadStar is for a general audience and isn’t directed at children under 13. We
 
 ## Security
 
-The whole site uses encrypted connections (HTTPS). Staff passwords are stored only in hashed form, and the writer’s desk checks each person’s role before showing or changing anything. No website can promise perfect security, but we work to protect what we hold.
+The whole site uses encrypted connections (HTTPS). Staff passwords are stored only in hashed form, and the Pit Wall, RoadStar’s staff area, checks each person’s role before showing or changing anything. No website can promise perfect security, but we work to protect what we hold.
 
 ## Changes to this policy
 
@@ -2310,11 +2310,11 @@ function toast(text, href, linkText){
   const t = el('div', 'ed-toast'); t.setAttribute('role', 'status'); t.appendChild(el('span', '', text)); if (href) t.appendChild(link(href, '', linkText || 'View'));
   document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
 }
-function msgPage(text, cta){ const c = el('div', 'n-container n-desk'); c.appendChild(el('h1', 'h1', 'Writer’s desk')); c.appendChild(el('p', 'body-l', text)); if (cta) c.appendChild(cta); return c; }
+function msgPage(text, cta){ const c = el('div', 'n-container n-desk'); c.appendChild(el('h1', 'h1', 'Pit Wall')); c.appendChild(el('p', 'body-l', text)); if (cta) c.appendChild(cta); return c; }
 function gateMsg(){
   if (!bootDone) return msgPage('Checking your access…');
-  if (!db) return msgPage('The writer’s desk needs you to be signed in. Open RoadStar on claude.ai while signed in to Claude.');
-  if (!isStaff()) return msgPage(DEMO ? 'The writer’s desk is for RoadStar writers and editors. In this test version, switch to Writer or Editor with the Test version menu at the bottom left.' : 'The writer’s desk is for RoadStar writers and editors.', link('#staff', 'rs-btn rs-btn--solid', 'Go to staff sign-in'));
+  if (!db) return msgPage('The Pit Wall needs you to be signed in. Open RoadStar on claude.ai while signed in to Claude.');
+  if (!isStaff()) return msgPage(DEMO ? 'The Pit Wall is for RoadStar writers and editors. In this test version, switch to Writer or Editor with the Test version menu at the bottom left.' : 'The Pit Wall is for RoadStar writers and editors.', link('#staff', 'rs-btn rs-btn--solid', 'Go to staff sign-in'));
   return null;
 }
 function field(label, input, hint, cls){ const f = el('div', 'field' + (cls ? ' ' + cls : '')); const l = el('label', '', label); if (!input.id) input.id = 'f' + rand4() + rand4(); l.htmlFor = input.id; f.appendChild(l); f.appendChild(input); if (hint) f.appendChild(el('span', 'hint', hint)); return f; }
@@ -2355,7 +2355,7 @@ function staffChanged(){ if (!bootDone || !isStaff()) return; if (isEditor()) Ob
 // ---------- routing ----------
 function cmsRoute(h){
   if (h === 'staff') { current = 'staff'; show('pg-desk'); renderStaff(); return true; }
-  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; if (POLLS_ON) pdEl = null; signupsEl = null; tierStatsEl = null; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } show('pg-desk'); renderDesk(); return true; }
+  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; if (POLLS_ON) pdEl = null; signupsEl = null; pwCache = {}; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } else deskTabPicked = false; show('pg-desk'); renderDesk(); return true; }
   if (h === 'write') { current = 'write'; show('pg-write'); renderChooser(); return true; }
   if (h.indexOf('new-') === 0) { current = 'new:' + h.slice(4); show('pg-write'); createStory(h.slice(4)); return true; }
   if (h.indexOf('edit-post-') === 0) { current = 'editpost:' + h.slice(10); show('pg-write'); openFromPost(h.slice(10)); return true; }
@@ -2379,7 +2379,7 @@ window.addEventListener('beforeunload', e => { if (ed && ed.unsaved()) { ed.flus
 // ---------- staff sign-in ----------
 // ---------- live sign-in (Neon Auth) ----------
 const authUI = { mode: 'in', email: '', note: '' };
-let lastAuthBox = null, accessEl = null, signupsEl = null, tierStatsEl = null;
+let lastAuthBox = null, accessEl = null, signupsEl = null;
 const authKey = () => authUI.mode + '|' + authUI.note;
 const authBoxKept = () => (lastAuthBox && lastAuthBox.dataset.key === authKey() ? lastAuthBox : authBox());
 function authError(e){
@@ -2495,7 +2495,7 @@ function signOutBtn(){
 function liveStaffHero(top){
   const S = window.RS_AUTH.now() || { signedIn: false };
   const label = S.user ? (S.user.name || S.user.email) : '';
-  if (!S.signedIn) { top.appendChild(el('p', 'body-l', 'Writers, editors and the owner sign in here to reach the writer’s desk.')); top.appendChild(authBoxKept()); return; }
+  if (!S.signedIn) { top.appendChild(el('p', 'body-l', 'Writers, editors and the owner sign in here to reach the Pit Wall.')); top.appendChild(authBoxKept()); return; }
   if (S.user && !S.user.emailVerified) {
     if (authUI.mode !== 'verify') { authUI.mode = 'verify'; authUI.email = S.user.email; }
     top.appendChild(el('p', 'body-l', 'You’re signed in as ' + label + ', but your email isn’t confirmed yet.'));
@@ -2504,10 +2504,10 @@ function liveStaffHero(top){
   if (isStaff()) {
     const who = el('div', 'who who--lg'); who.appendChild(avatar(me.id, myName(), 56)); const t = el('div');
     t.appendChild(el('b', '', 'Signed in as ' + myName())); t.appendChild(el('span', 'rs-pill rs-pill--active', ROLE_NAME[me.role])); who.appendChild(t); top.appendChild(who);
-    const acts = el('div', 'n-acts'); acts.appendChild(link('#desk', 'rs-btn rs-btn--lg rs-btn--solid', 'Open the writer’s desk')); acts.appendChild(link('#profile', 'rs-btn rs-btn--lg rs-btn--outline', 'Edit your profile')); acts.appendChild(signOutBtn()); top.appendChild(acts);
+    const acts = el('div', 'n-acts'); acts.appendChild(link('#desk', 'rs-btn rs-btn--lg rs-btn--solid', 'Open the Pit Wall')); acts.appendChild(link('#profile', 'rs-btn rs-btn--lg rs-btn--outline', 'Edit your profile')); acts.appendChild(signOutBtn()); top.appendChild(acts);
     return;
   }
-  top.appendChild(el('p', 'body-l', 'You’re signed in as ' + label + '. This account can’t write for RoadStar yet: the owner gives it a role under Writer’s desk, then Team.'));
+  top.appendChild(el('p', 'body-l', 'You’re signed in as ' + label + '. This account can’t write for RoadStar yet: the owner gives it a role in the Pit Wall, under Team.'));
   if (S.ownerExists === false) {
     const n = el('div', 'card-note card-note--col');
     n.appendChild(el('b', '', 'Setting up RoadStar?'));
@@ -2520,7 +2520,7 @@ function liveStaffHero(top){
 function liveAccessNode(){
   const A = window.RS_AUTH; const box = el('section', 'n-access');
   box.appendChild(el('h2', 'h3', 'Staff access'));
-  box.appendChild(el('p', 'muted', 'Everyone who has an account. Give someone a role to let them into the writer’s desk; set No access to take it away. Changes apply the next time they load a page.'));
+  box.appendChild(el('p', 'muted', 'Everyone who has an account. Give someone a role to let them into the Pit Wall; set No access to take it away. Changes apply the next time they load a page.'));
   const holder = el('div'); box.appendChild(holder);
   const load = () => {
     holder.textContent = ''; holder.appendChild(el('p', 'n-empty', 'Loading accounts…'));
@@ -2573,20 +2573,20 @@ function renderStaff(){
   else if (isStaff()) {
     const who = el('div', 'who who--lg'); who.appendChild(avatar(me.id, myName(), 56)); const t = el('div');
     t.appendChild(el('b', '', 'Signed in as ' + myName())); t.appendChild(el('span', 'rs-pill rs-pill--active', ROLE_NAME[me.role])); who.appendChild(t); top.appendChild(who);
-    const acts = el('div', 'n-acts'); acts.appendChild(link('#desk', 'rs-btn rs-btn--lg rs-btn--solid', 'Open the writer’s desk')); acts.appendChild(link('#profile', 'rs-btn rs-btn--lg rs-btn--outline', 'Edit your profile')); top.appendChild(acts);
+    const acts = el('div', 'n-acts'); acts.appendChild(link('#desk', 'rs-btn rs-btn--lg rs-btn--solid', 'Open the Pit Wall')); acts.appendChild(link('#profile', 'rs-btn rs-btn--lg rs-btn--outline', 'Edit your profile')); top.appendChild(acts);
   } else if (me.maybeWriter) {
     top.appendChild(el('p', 'body-l', 'You’re signed in' + (me.name ? ' as ' + me.name : '') + '. If RoadStar was shared with you as a writer, open the desk to get started.'));
-    const note = el('p', 'ed-msg'); const b = btn('Open the writer’s desk', 'rs-btn rs-btn--lg rs-btn--solid', async () => {
+    const note = el('p', 'ed-msg'); const b = btn('Open the Pit Wall', 'rs-btn rs-btn--lg rs-btn--solid', async () => {
       b.disabled = true; me.role = 'writer'; ensured = false;
       if (await ensureStaff()) { startStaff(); navTo('#desk'); } else { me.role = 'reader'; b.disabled = false; note.textContent = 'This account can read RoadStar but can’t write for it. Ask the owner to share RoadStar with you as a Contributor.'; }
     }); top.appendChild(b); top.appendChild(note);
   } else {
-    top.appendChild(el('p', 'body-l', DEMO ? 'You’re browsing as a reader. To try the writer’s desk, open the Test version menu at the bottom left of the page and switch to Writer or Editor.' : 'You’re signed in' + (me.name ? ' as ' + me.name : '') + '. This account can read RoadStar but can’t write for it. Ask the RoadStar owner to add you as a writer or an editor.'));
+    top.appendChild(el('p', 'body-l', DEMO ? 'You’re browsing as a reader. To try the Pit Wall, open the Test version menu at the bottom left of the page and switch to Writer or Editor.' : 'You’re signed in' + (me.name ? ' as ' + me.name : '') + '. This account can read RoadStar but can’t write for it. Ask the RoadStar owner to add you as a writer or an editor.'));
   }
   const r = el('section', 'n-row'); r.style.borderBottom = '0'; r.appendChild(rowHead('Who can do what'));
   const g = el('div', 'n-roles'); ['writer', 'editor', 'owner'].forEach(k => { const d = el('div', me.role === k ? 'on' : ''); d.appendChild(el('h3', 'h3', ROLE_NAME[k])); d.appendChild(el('p', '', ROLE_ABOUT[k])); g.appendChild(d); });
   r.appendChild(g);
-  r.appendChild(el('p', 'muted body-s n-fine', LIVE ? 'Staff sign in with their email and password. The owner gives each account a role under Writer’s desk, then Team, and can take it away there too.' : DEMO ? 'In this test version, the Test version menu at the bottom left switches between roles, and everything you write stays in this browser. At launch, staff sign in with their RoadStar account.' : 'In this preview, sign-in runs through the Claude account RoadStar is shared with: share it as a Contributor to add a writer, or as an Editor to add an editor. At launch, staff sign in with their RoadStar account and keep the same roles.'));
+  r.appendChild(el('p', 'muted body-s n-fine', LIVE ? 'Staff sign in with their email and password. The owner gives each account a role in the Pit Wall, under Team, and can take it away there too.' : DEMO ? 'In this test version, the Test version menu at the bottom left switches between roles, and everything you write stays in this browser. At launch, staff sign in with their RoadStar account.' : 'In this preview, sign-in runs through the Claude account RoadStar is shared with: share it as a Contributor to add a writer, or as an Editor to add an editor. At launch, staff sign in with their RoadStar account and keep the same roles.'));
   c.appendChild(r);
 }
 
@@ -2609,45 +2609,110 @@ function postRow(p){
   return tr;
 }
 function table(heads, rows){ const t = el('table'); const hr = el('tr'); heads.forEach(h => hr.appendChild(el('th', '', h))); t.appendChild(hr); rows.forEach(r => t.appendChild(r)); const w = el('div', 'tbl'); w.appendChild(t); return w; }
-function renderDesk(){
-  const pg = $('pg-desk'); pg.textContent = ''; document.title = 'Writer’s desk · RoadStar';
-  const gm = gateMsg(); if (gm) { pg.appendChild(gm); return; }
-  const c = el('div', 'n-container n-desk'); pg.appendChild(c);
-  const head = el('div', 'n-rowhead'); head.appendChild(el('h1', 'h1', 'Writer’s desk')); head.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story')); c.appendChild(head);
-  const who = el('div', 'who'); who.appendChild(avatar(me.id, myName(), 36)); const wt = el('div'); wt.appendChild(el('b', '', myName())); wt.appendChild(el('span', 'rs-pill', ROLE_NAME[me.role])); wt.appendChild(link('#profile', '', 'Edit your profile')); who.appendChild(wt); c.appendChild(who);
-  if (staffLoaded && !(staff[me.id] && staff[me.id].byline)) { const n = el('div', 'card-note'); n.appendChild(el('p', '', 'Set up your byline. Readers see your name, photo and bio on every story you write.')); n.appendChild(link('#profile', 'rs-btn rs-btn--sm rs-btn--solid', 'Set up your profile')); c.appendChild(n); }
-  if (!deskReady()) { c.appendChild(el('p', 'n-empty', 'Loading stories…')); return; }
-  const all = Object.values(desk).sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const now = Date.now(); let tabs;
+// ---------- Pit Wall: the staff back office (it used to be called the writer's desk) ----------
+// A side menu of sections, a top bar, and the section's page. The owner's Daily Tier List pages come from js/pitwall.js.
+// Addresses stay /desk and /desk/<section>, so old links and bookmarks keep working.
+const PW_ICON = {
+  overview: '<path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/>',
+  results: '<path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7M3 20h18"/>',
+  trends: '<path d="M3 17l5-5 4 3 8-8M15 7h5v5"/>',
+  picks: '<path d="M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10"/>',
+  players: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.3 3-5 5.5-5s4.7 1.7 5.5 5M16 5.5a3 3 0 010 5.6M17.5 14.3c1.6.6 2.6 2.2 3 4.7"/>',
+  mail: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
+  review: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  drafts: '<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+  scheduled: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+  published: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/>',
+  team: '<path d="M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6z"/>',
+  person: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.1-4 4-6.2 7.5-6.2s6.4 2.2 7.5 6.2"/>',
+  polls: '<path d="M5 20V12M10 20V6M15 20v-9M20 20v-5"/>',
+  game: '<path d="M7 9v4M5 11h4M15.5 10.5h.01M18 12.5h.01M3.5 8.5C4 7 5.2 6 7 6h10c1.8 0 3 1 3.5 2.5l1 6.5c.3 2-1.6 3.4-3.3 2.4L15 15H9l-3.2 2.4C4.1 18.4 2.2 17 2.5 15z"/>',
+  site: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'
+};
+function pwIcon(k){ const s = el('span', 'pw-ic'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter">' + (PW_ICON[k] || '') + '</svg>'; return s; }
+let pwCache = {};
+function deskSections(){
+  const all = deskReady() ? Object.values(desk).sort((a, b) => (b.updated || 0) - (a.updated || 0)) : null;
+  const now = Date.now(), S = [], owner = me.role === 'owner' && !!window.RSPit;
+  const add = (key, label, group, icon, opt) => S.push(Object.assign({ key, label, group, icon }, opt || {}));
+  if (owner) {
+    add('overview', 'Overview', '', 'overview');
+    add('results', 'Results', 'Daily Tier List', 'results');
+    add('trends', 'Trends', 'Daily Tier List', 'trends');
+    add('picks', 'Your picks', 'Daily Tier List', 'picks', { badge: 'picks' });
+    add('players', 'Players', 'Daily Tier List', 'players');
+    add('signups', 'Sign-ups', 'Audience', 'mail');
+  }
+  if (POLLS_ON && isEditor()) add('polls', 'Polls', 'Audience', 'polls');
   if (isEditor()) {
     const ps = (posts || []).slice().sort((a, b) => (b.published || 0) - (a.published || 0));
-    tabs = [['review', 'Needs review', all.filter(s => s.status === 'review'), 'Nothing is waiting for review.'],
-      ['drafts', 'Drafts', all.filter(s => s.status === 'draft' || s.status === 'changes'), 'No drafts. Start a new story.'],
-      ['scheduled', 'Scheduled', ps.filter(p => p.published > now), 'Nothing is scheduled.'],
-      ['published', 'Published', ps.filter(p => !(p.published > now)), 'Nothing published yet.']];
-    if (POLLS_ON) tabs.push(['polls', 'Polls', null]);
-    if (me.role === 'owner') tabs.push(['signups', 'Sign-ups', null]);
-    if (me.role === 'owner' && window.RSTier && window.RSTier.statsNode) tabs.push(['tierlist', 'Tier list', null]);
-    tabs.push(['team', 'Team', null]);
+    add('review', 'Needs review', 'Stories', 'review', { list: all && all.filter(s => s.status === 'review'), empty: 'Nothing is waiting for review.' });
+    add('drafts', 'Drafts', 'Stories', 'drafts', { list: all && all.filter(s => s.status === 'draft' || s.status === 'changes'), empty: 'No drafts. Start a new story.' });
+    add('scheduled', 'Scheduled', 'Stories', 'scheduled', { list: ps.filter(p => p.published > now), posts: true, empty: 'Nothing is scheduled.' });
+    add('published', 'Published', 'Stories', 'published', { list: ps.filter(p => !(p.published > now)), posts: true, empty: 'Nothing published yet.' });
+    add('team', 'Team', 'Settings', 'team');
   } else {
-    const mine = all.filter(s => s._uid === me.id);
-    tabs = [['mine', 'My stories', mine.filter(s => s.status !== 'published' && s.status !== 'scheduled'), 'You haven’t started a story yet.'],
-      ['published', 'Published', mine.filter(s => s.status === 'published' || s.status === 'scheduled'), 'None of your stories are published yet.']];
+    const mine = all && all.filter(s => s._uid === me.id);
+    add('mine', 'My stories', 'Stories', 'drafts', { list: mine && mine.filter(s => s.status !== 'published' && s.status !== 'scheduled'), empty: 'You haven’t started a story yet.' });
+    add('published', 'Published', 'Stories', 'published', { list: mine && mine.filter(s => s.status === 'published' || s.status === 'scheduled'), empty: 'None of your stories are published yet.' });
   }
-  const allLoaded = !isEditor() || Object.keys(staff).every(u => deskLoaded.has(u));
-  if (!deskTabPicked || !tabs.some(t => t[0] === deskTab)) deskTab = isEditor() ? (tabs[0][2].length || !allLoaded ? 'review' : 'drafts') : 'mine';
-  const tb = el('div', 'n-tabs'); tb.setAttribute('role', 'tablist');
-  tabs.forEach(([k, label, list]) => { const b = btn(label + (list ? ' ' + list.length : ''), 'rs-pill ' + (k === deskTab ? 'rs-pill--active' : 'rs-pill--outline'), () => { deskTab = k; deskTabPicked = true; renderDesk(); }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === deskTab)); tb.appendChild(b); });
-  c.appendChild(tb);
-  const tab = tabs.find(t => t[0] === deskTab);
-  if (deskTab === 'team') { c.appendChild(teamNode()); return; }
-  if (POLLS_ON && deskTab === 'polls') { if (!pdEl) pdEl = pollsDeskNode(); c.appendChild(pdEl); return; }
-  if (deskTab === 'tierlist') { if (!tierStatsEl) tierStatsEl = window.RSTier.statsNode(LIVE); c.appendChild(tierStatsEl); return; }
-  if (deskTab === 'signups') { if (!signupsEl) signupsEl = LIVE ? liveSignupsNode() : testSignupsNode(); c.appendChild(signupsEl); return; }
-  const list = tab[2];
-  if (!list.length) { const e = el('div', 'n-empty'); e.appendChild(el('p', '', tab[3])); if (deskTab === 'mine' || deskTab === 'drafts') e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story')); c.appendChild(e); return; }
-  const isPosts = isEditor() && (deskTab === 'scheduled' || deskTab === 'published');
-  c.appendChild(table(['Story', 'Writer', 'Status', isPosts ? 'Date' : 'Last change', ''], list.map(x => isPosts ? postRow(x) : storyRow(x))));
+  add('profile', 'Your profile', 'Settings', 'person', { to: '#profile' });
+  return S;
+}
+function renderDesk(){
+  const pg = $('pg-desk'); pg.textContent = ''; document.title = 'Pit Wall · RoadStar';
+  const gm = gateMsg(); if (gm) { pg.appendChild(gm); return; }
+  const secs = deskSections(), pages = secs.filter(s => !s.to);
+  if (deskTab === 'tierlist') deskTab = 'trends';
+  if (!deskTabPicked || !pages.some(s => s.key === deskTab)) {
+    const rv = secs.find(s => s.key === 'review');
+    deskTab = pages.some(s => s.key === 'overview') ? 'overview' : isEditor() ? (!rv.list || rv.list.length ? 'review' : 'drafts') : 'mine';
+  }
+  const sec = pages.find(s => s.key === deskTab);
+  document.title = sec.label + ' · Pit Wall · RoadStar';
+  const wrap = el('div', 'pw'); pg.appendChild(wrap);
+  // side menu
+  const side = el('aside', 'pw-side'); side.setAttribute('aria-label', 'Pit Wall');
+  const brand = el('div', 'pw-brand'); brand.appendChild(el('b', '', 'Pit Wall')); brand.appendChild(el('span', '', 'RoadStar back office')); side.appendChild(brand);
+  const who = el('div', 'pw-me'); who.appendChild(avatar(me.id, myName(), 36)); const wt = el('div'); wt.appendChild(el('b', '', myName())); wt.appendChild(el('span', '', ROLE_NAME[me.role])); who.appendChild(wt); side.appendChild(who);
+  const tog = el('button', 'pw-menu'); tog.type = 'button'; tog.setAttribute('aria-expanded', 'false'); tog.setAttribute('aria-controls', 'pwNav');
+  tog.appendChild(pwIcon(sec.icon)); tog.appendChild(el('span', '', sec.label)); tog.appendChild(el('i', '', 'Menu'));
+  tog.onclick = () => { const o = !side.classList.contains('pw-open'); side.classList.toggle('pw-open', o); tog.setAttribute('aria-expanded', String(o)); };
+  side.appendChild(tog);
+  const nav = el('nav', 'pw-nav'); nav.id = 'pwNav'; nav.setAttribute('aria-label', 'Pit Wall sections');
+  let grp = null;
+  secs.forEach(s => {
+    if (s.group !== grp) { grp = s.group; if (grp) nav.appendChild(el('p', 'pw-group', grp)); }
+    const a = link(s.to || ('#desk-' + s.key), 'pw-item'); a.appendChild(pwIcon(s.icon)); a.appendChild(el('span', 'pw-lbl', s.label));
+    if (s.key === deskTab) a.setAttribute('aria-current', 'page');
+    if (s.list && s.list.length && (s.key === 'review' || s.key === 'drafts' || s.key === 'mine')) a.appendChild(el('span', 'pw-count', String(s.list.length)));
+    if (s.badge && window.RSPit) { const b = el('span', 'pw-badge'); b.hidden = true; a.appendChild(b); window.RSPit.badge(b); }
+    nav.appendChild(a);
+  });
+  nav.appendChild(el('p', 'pw-group', 'Shortcuts'));
+  [['/games/tier-list', 'Open the game', 'game'], ['/', 'View the site', 'site']].forEach(([h, t, i]) => { const a = el('a', 'pw-item pw-item--out'); a.href = LIVE_URLS ? h : (h === '/' ? '#home' : '#games-tier-list'); a.appendChild(pwIcon(i)); a.appendChild(el('span', 'pw-lbl', t)); nav.appendChild(a); });
+  side.appendChild(nav);
+  wrap.appendChild(side);
+  // the page
+  const main = el('div', 'pw-main n-desk'); wrap.appendChild(main);
+  const top = el('header', 'pw-top'); const tl = el('div');
+  tl.appendChild(el('p', 'pw-crumbs', 'Pit Wall' + (sec.group ? ' / ' + sec.group : '')));
+  tl.appendChild(el('h1', 'pw-h1', sec.label)); top.appendChild(tl);
+  const acts = el('div', 'pw-topacts');
+  if (sec.group === 'Stories' || sec.key === 'overview' && isEditor() && !window.RSPit) acts.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story'));
+  top.appendChild(acts); main.appendChild(top);
+  const bodyEl = el('div', 'pw-body'); main.appendChild(bodyEl);
+  if (sec.group === 'Stories' && staffLoaded && !(staff[me.id] && staff[me.id].byline)) { const n = el('div', 'card-note'); n.appendChild(el('p', '', 'Set up your byline. Readers see your name, photo and bio on every story you write.')); n.appendChild(link('#profile', 'rs-btn rs-btn--sm rs-btn--solid', 'Set up your profile')); bodyEl.appendChild(n); }
+  const k = deskTab;
+  // pages that load their own data are kept while the stories list refreshes underneath
+  if (window.RSPit && window.RSPit.pages.includes(k)) { const rv = secs.find(s => s.key === 'review'); if (!pwCache[k]) pwCache[k] = window.RSPit.page(k, { review: rv && rv.list ? rv.list.length : 0 }); bodyEl.appendChild(pwCache[k]); return; }
+  const boxed = n => { const c = el('section', 'pw-card pw-card--pad'); c.appendChild(n); return c; };
+  if (k === 'team') { bodyEl.appendChild(boxed(teamNode())); return; }
+  if (POLLS_ON && k === 'polls') { if (!pdEl) pdEl = pollsDeskNode(); bodyEl.appendChild(boxed(pdEl)); return; }
+  if (k === 'signups') { if (!signupsEl) signupsEl = LIVE ? liveSignupsNode() : testSignupsNode(); bodyEl.appendChild(boxed(signupsEl)); return; }
+  if (!sec.list) { bodyEl.appendChild(el('p', 'n-empty', 'Loading stories…')); return; }
+  if (!sec.list.length) { const e = el('div', 'n-empty pw-card pw-card--pad'); e.appendChild(el('p', '', sec.empty)); if (k === 'mine' || k === 'drafts') e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story')); bodyEl.appendChild(e); return; }
+  bodyEl.appendChild(boxed(table(['Story', 'Writer', 'Status', sec.posts ? 'Date' : 'Last change', ''], sec.list.map(x => sec.posts ? postRow(x) : storyRow(x)))));
 }
 // The owner's list of readers who signed up for emails, with a CSV download for Mailchimp.
 // The owner's list of people who signed up for updates (api/subscribers.js), and the new-sign-up alerts.
@@ -2726,13 +2791,13 @@ function teamNode(){
   if (LIVE && me.role === 'owner') w.appendChild(el('h2', 'h3', 'Profiles and bylines'));
   if (me.role === 'owner' && !LIVE) {
     const n = el('div', 'card-note card-note--col');
-    n.appendChild(el('p', '', DEMO ? 'In this test version, everyone who opens the writer’s desk in this browser appears here. At launch, the owner adds writers and editors by giving their RoadStar accounts a staff role.' : 'To add someone, share RoadStar with them from Claude. Choose Contributor for a writer or Editor for an editor. They appear here the first time they open the writer’s desk.'));
+    n.appendChild(el('p', '', DEMO ? 'In this test version, everyone who opens the Pit Wall in this browser appears here. At launch, the owner adds writers and editors by giving their RoadStar accounts a staff role.' : 'To add someone, share RoadStar with them from Claude. Choose Contributor for a writer or Editor for an editor. They appear here the first time they open the Pit Wall.'));
     if (!DEMO) n.appendChild(el('p', 'muted', 'To remove someone, change their access in Claude, then switch off “Show on the team” in their profile.'));
     w.appendChild(n);
   }
   const order = { owner: 0, editor: 1, writer: 2 };
   const ids = Object.keys(staff).filter(id => me.role === 'owner' || staff[id].active !== false).sort((a, b) => (order[staff[a].role] ?? 3) - (order[staff[b].role] ?? 3) || String(staff[a].byline).localeCompare(String(staff[b].byline)));
-  if (!ids.length) { w.appendChild(el('p', 'n-empty', 'No one has opened the writer’s desk yet.')); return w; }
+  if (!ids.length) { w.appendChild(el('p', 'n-empty', 'No one has opened the Pit Wall yet.')); return w; }
   const rows = ids.map(id => {
     const s = staff[id]; const tr = el('tr'); if (s.active === false) tr.className = 'off';
     const td = el('td'); const p = el('div', 'who'); p.appendChild(avatar(id, s.byline, 32)); const t = el('div', 'stack'); t.appendChild(el('b', '', s.byline || 'No byline yet')); if (s.title) t.appendChild(el('span', 'caption muted', s.title)); if (s.active === false) t.appendChild(el('span', 'caption muted', 'Hidden from the team')); p.appendChild(t); td.appendChild(p); tr.appendChild(td);
@@ -2843,7 +2908,7 @@ function storyTools(p){
   const w = el('div', 'n-article ed-storytools');
   if (isEditor()) { w.appendChild(link('#edit-post-' + p.id, 'rs-btn rs-btn--sm rs-btn--outline', 'Edit this story')); return w; }
   const s = Object.values(desk).find(x => x.postId === p.id && x._uid === me.id); if (!s) return null;
-  w.appendChild(link('#edit-' + s.id, 'rs-btn rs-btn--sm rs-btn--outline', 'Open in the writer’s desk')); return w;
+  w.appendChild(link('#edit-' + s.id, 'rs-btn rs-btn--sm rs-btn--outline', 'Open in the Pit Wall')); return w;
 }
 
 // ---------- modal ----------
@@ -2981,7 +3046,7 @@ function renderEditor(sid){
   if (!s) { if (ed) { ed.destroy(); ed = null; } pg.textContent = ''; pg.appendChild(msgPage(deskReady() && (!isEditor() || Object.keys(staff).every(u => deskLoaded.has(u))) ? 'That story wasn’t found. It may have been deleted.' : 'Loading the story…', deskReady() ? link('#desk', 'rs-btn rs-btn--solid', 'Back to the desk') : null)); return; }
   if (ed && ed.sid === sid) return;
   if (ed) { ed.destroy(); ed = null; }
-  pg.textContent = ''; document.title = (s.title || 'Untitled story') + ' · Writer’s desk';
+  pg.textContent = ''; document.title = (s.title || 'Untitled story') + ' · Pit Wall';
   ed = makeEditor(pg, s);
 }
 function makeEditor(pg, s0){
@@ -2996,7 +3061,7 @@ function makeEditor(pg, s0){
   const c = el('div', 'n-container'); pg.appendChild(c);
   // top bar
   const top = el('div', 'ed-top'); c.appendChild(top);
-  top.appendChild(link('#desk', 'back', 'Writer’s desk'));
+  top.appendChild(link('#desk', 'back', 'Pit Wall'));
   const pillBox = el('span'); top.appendChild(pillBox);
   const saveEl = el('span', 'ed-save'); saveEl.setAttribute('aria-live', 'polite'); top.appendChild(saveEl);
   const acts = el('div', 'ed-acts'); top.appendChild(acts);
