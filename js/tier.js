@@ -639,6 +639,7 @@ function paintResults() {
   const hb = tot.hist.slice(0, maxBin), top = Math.max(1, ...hb), myBin = binOf(r.raw);
   const listOf = (get, withNever) => [...TIERS, ...(withNever ? [NEVER] : [])].map(t => { const names = set.cars.filter(c => get(c) === t).map(c => esc(c.s || c.n)).join(', '); return '<div class="tl-mini"><div class="tl-lab tl-' + t + '">' + (t === NEVER ? 'Never' : t) + '</div><div>' + (names || '<span class="tl-small">—</span>') + '</div></div>'; }).join('');
   const hasN = set.cars.some(c => picks[c.id] === NEVER);
+  const rsMine = set.rsMine !== false, seedName = rsMine ? 'RoadStar’s' : 'our starter';
   const both = set.cars.filter(c => picks[c.id] && picks[c.id] !== NEVER && set.rs && set.rs[c.id]);
   const agree = both.length ? Math.round(100 - both.reduce((a, c) => a + Math.abs(VAL[picks[c.id]] - VAL[set.rs[c.id]]), 0) / both.length / 5 * 100) : 0;
   const same = both.filter(c => picks[c.id] === set.rs[c.id]).length;
@@ -658,20 +659,20 @@ function paintResults() {
     '</div><div>' +
       '<p class="tl-small" style="margin:0">' + players.toLocaleString() + (players === 1 ? ' person has' : ' people have') + ' played' + (S.mode === 'practice' ? ' (made up)' : tot.final ? '' : ' so far') + '</p>' +
       (r.fixed ? '' : '<div class="tl-hist" aria-hidden="true">' + hb.map((n, i) => '<div class="' + (i === myBin ? 'me' : '') + '" style="height:' + Math.max(2, n / top * 100) + '%"></div>').join('') + '</div><div class="tl-axis"><span>In step with the crowd</span><span>Further from the crowd</span></div>') +
-      '<p class="tl-small" style="margin-top:12px">' + (r.fixed ? (alone ? 'Nobody else has played yet, so your score shows how far you are from RoadStar’s own list.' : tot.final ? 'Fewer than ' + EARLY_UNDER + ' other people played, so your score is based on how far you are from them, not a ranking.' : 'Not enough people have played to rank you yet, so your score shows how far you are from RoadStar’s list and the first players.') : r.score >= 50 ? 'Your picks are further from the crowd than ' + r.score + '% of players.' : 'Your picks are closer to the crowd than ' + (100 - r.score) + '% of players.') + '</p>' +
+      '<p class="tl-small" style="margin-top:12px">' + (r.fixed ? (alone ? 'Nobody else has played yet, so your score shows how far you are from ' + (rsMine ? 'RoadStar’s own list.' : 'our starter list.') : tot.final ? 'Fewer than ' + EARLY_UNDER + ' other people played, so your score is based on how far you are from them, not a ranking.' : 'Not enough people have played to rank you yet, so your score shows how far you are from ' + seedName + ' list and the first players.') : r.score >= 50 ? 'Your picks are further from the crowd than ' + r.score + '% of players.' : 'Your picks are closer to the crowd than ' + (100 - r.score) + '% of players.') + '</p>' +
     '</div></div>' +
     (S.mode === 'today' ? thenNow(r, players, fresh) + profPanel() : '') +
     (S.mode === 'late' && onTime && tot.final ? '<section class="tl-blk tl-then"><h2 class="tl-h2">Final score</h2><p class="tl-small">' + (S.mine.first ? 'You locked in at <b>' + S.mine.first.score + '</b> and finished at <b>' + r.score + '</b>.' : 'You finished at <b>' + r.score + '</b>.') + '</p><div class="tl-actions"><a class="tl-btn" href="' + link('/games/tier-list/mine') + '">My lists</a></div></section>' : '') +
-    '<div class="tl-takes">' + (hot ? '<div class="tl-take"><div class="k">Your hottest take</div><div class="v">' + esc(hot.c.n) + ' in ' + hot.t + '</div><p class="tl-small">' + (share(hot.c, hot.t) != null ? share(hot.c, hot.t) + '% put it there. ' : '') + '' + (alone ? 'RoadStar' : 'The crowd') + ' has it ' + (alone ? 'in ' : 'around ') + cr[hot.c.id].tier + '.</p></div>' +
-      '<div class="tl-take"><div class="k">Where you’re most in step</div><div class="v">' + esc(cool.c.n) + ' in ' + cool.t + '</div><p class="tl-small">' + (share(cool.c, cool.t) != null ? share(cool.c, cool.t) + '% agree with you.' : (alone ? 'Close to RoadStar’s pick.' : 'Close to the crowd’s pick.')) + '</p></div>'
+    '<div class="tl-takes">' + (hot ? '<div class="tl-take"><div class="k">Your hottest take</div><div class="v">' + esc(hot.c.n) + ' in ' + hot.t + '</div><p class="tl-small">' + (share(hot.c, hot.t) != null ? share(hot.c, hot.t) + '% put it there. ' : '') + '' + (alone ? (rsMine ? 'RoadStar' : 'Our starter list') : 'The crowd') + ' has it ' + (alone ? 'in ' : 'around ') + cr[hot.c.id].tier + '.</p></div>' +
+      '<div class="tl-take"><div class="k">Where you’re most in step</div><div class="v">' + esc(cool.c.n) + ' in ' + cool.t + '</div><p class="tl-small">' + (share(cool.c, cool.t) != null ? share(cool.c, cool.t) + '% agree with you.' : (alone ? (rsMine ? 'Close to RoadStar’s pick.' : 'Close to our starter list.') : 'Close to the crowd’s pick.')) + '</p></div>'
       : '<div class="tl-take"><div class="k">No score</div><div class="v">You hadn’t heard of any of these</div></div>') + '</div>' +
-    '<section class="tl-blk"><h2 class="tl-h2">Your list and everyone’s</h2><p class="tl-small">' + (alone ? 'Nobody else has played yet, so for now this is RoadStar’s list.' : 'The community’s list puts each car in the tier closest to its average.') + '</p><div class="tl-lists"><div><h3>Your list</h3>' + listOf(c => picks[c.id], hasN) + '</div><div><h3>Everyone’s list</h3>' + listOf(c => cr[c.id].tier, false) + '</div></div></section>' +
+    '<section class="tl-blk"><h2 class="tl-h2">Your list and everyone’s</h2><p class="tl-small">' + (alone ? 'Nobody else has played yet, so for now this is ' + seedName + ' list.' : 'The community’s list puts each car in the tier closest to its average.') + '</p><div class="tl-lists"><div><h3>Your list</h3>' + listOf(c => picks[c.id], hasN) + '</div><div><h3>Everyone’s list</h3>' + listOf(c => cr[c.id].tier, false) + '</div></div></section>' +
     '<section class="tl-blk"><h2 class="tl-h2">How everyone split on each car</h2><p class="tl-small">Your pick has the black outline. Cars in “Never heard of it” don’t count toward your score.</p><div class="tl-split">' +
       set.cars.map(c => { const cn = tot.counts[c.id] || {}, real = realTotal(cn), t = picks[c.id], nv = cn.N || 0;
         return '<div class="tl-nm">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<div><b>' + esc(c.n) + '</b><small>You: ' + (t === NEVER ? 'never heard of it' : t) + ' · ' + pct(nv, real + nv) + '% never heard of it</small></div></div>' +
           '<div class="tl-bar">' + (real ? TIERS.map(x => { const w = 100 * (cn[x] || 0) / real; return '<span class="tl-' + x + (x === t ? ' me' : '') + '" style="width:' + w + '%">' + (w >= 8 ? x + ' ' + Math.round(w) + '%' : '') + '</span>'; }).join('') : '<em>No votes yet</em>') + '</div>'; }).join('') +
     '</div></section>' +
-    (set.rs ? '<section class="tl-blk"><div class="tl-rs"><div><h2 class="tl-h2">RoadStar’s list</h2><p class="tl-small">How close you are to the channel’s own picks</p><div class="tl-big">' + agree + '%</div><p class="tl-small">You put ' + same + ' of ' + both.length + ' cars in the same tier.</p></div><div>' + listOf(c => set.rs[c.id], false) + '</div></div></section>' : '') +
+    (set.rs && rsMine ? '<section class="tl-blk"><div class="tl-rs"><div><h2 class="tl-h2">RoadStar’s list</h2><p class="tl-small">How close you are to the channel’s own picks</p><div class="tl-big">' + agree + '%</div><p class="tl-small">You put ' + same + ' of ' + both.length + ' cars in the same tier.</p></div><div>' + listOf(c => set.rs[c.id], false) + '</div></div></section>' : '') +
     '<section class="tl-blk"><h2 class="tl-h2">Share your score</h2><div class="tl-share"><div class="tl-card"><div class="t">' + esc(title.replace('RoadStar ', '')) + ' · ' + esc(set.theme) + '</div><div class="n">' + r.score + '</div><div class="l">' + esc(r.label) + '</div>' + (hot ? '<div class="t">Hottest take: ' + esc(hot.c.s || hot.c.n) + ' in ' + hot.t + '</div>' : '') +
       '<div class="sq">' + set.cars.map(c => '<span class="tl-' + (picks[c.id] || NEVER) + (hot && c.id === hot.c.id ? ' hot' : '') + '">' + (picks[c.id] === NEVER ? '?' : picks[c.id]) + '</span>').join('') + '</div><div class="u">roadstarjournal.com/games</div></div>' +
       '<div><pre class="tl-pre" id="tl-sharetext">' + esc(shareText) + '</pre><div class="tl-actions"><button type="button" class="tl-btn tl-btn--dark" id="tl-share">Share</button><button type="button" class="tl-btn" id="tl-copy">Copy</button><span class="tl-small" id="tl-copied" aria-live="polite"></span></div></div></div></section>' +
@@ -726,7 +727,43 @@ function statsNode(getData, note) {
     out.querySelector('.tl-actions button').onclick = load;
   }
   load();
-  if (note === undefined) box.appendChild(playersNode());
+  if (note === undefined) { box.prepend(picksNode()); box.appendChild(playersNode()); }
+  return box;
+}
+// RoadStar's list: the owner taps a tier for each car, for today and the days ahead
+function picksNode() {
+  const box = document.createElement('div'); box.className = 'tl-mypicks';
+  box.innerHTML = '<h2 class="h3">Your picks</h2><p class="muted">Your own list for each day, shown to players as RoadStar’s list after they lock in. Do tomorrow’s, or several days at once.</p><div class="tl-pk"><p class="n-empty">Loading your lists…</p></div>';
+  const out = box.querySelector('.tl-pk');
+  const D = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  let J = null, cur = null; const draft = {};
+  const same = (a, b) => !!a && !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => a[k] === b[k]);
+  const day = () => J.days.find(d => d.date === cur), when = d => d.date === J.today ? 'Today' : d.date === shiftDate(J.today, 1) ? 'Tomorrow' : D(d.date);
+  async function call(body) {
+    const r = await fetch('/api/tier?picks=1', { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: Object.assign({ accept: 'application/json' }, body ? { 'content-type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    let j = {}; try { j = await r.json(); } catch (e) {} if (!r.ok) throw new Error(j.error || 'the server answered ' + r.status); return j;
+  }
+  function use(d) { cur = d.date; if (!draft[cur]) draft[cur] = Object.assign({}, d.picks || {}); }
+  function draw(msg, bad) {
+    if (!J.days.length) { out.innerHTML = '<p class="tl-error">No lists are scheduled for today or later. Players see the practice list until more are added.</p>'; return; }
+    const d = day(), p = draft[cur], left = d.cars.filter(c => !p[c.id]).length, dirty = !same(p, d.picks), last = J.days[J.days.length - 1].date;
+    const gap = (() => { let x = J.today; while (J.days.some(q => q.date === x)) x = shiftDate(x, 1); return x; })();
+    const next = J.days.find(q => q.date !== cur && !q.picks);
+    out.innerHTML = '<div class="tl-pkdays" role="group" aria-label="Day">' + J.days.map(q => '<button type="button" data-day="' + q.date + '" aria-pressed="' + (q.date === cur) + '" class="' + (q.picks ? 'done' : 'todo') + '"><b>' + esc(when(q)) + '</b><span>' + esc(q.theme) + '</span><em>' + (q.picks ? '✓ Your picks are in' : 'Needs your picks') + '</em></button>').join('') + '</div>' +
+      '<h3 class="tl-pkh">' + esc(when(d)) + ' · Day #' + d.day + ' · ' + esc(d.theme) + '</h3>' +
+      (cur === J.today && J.playersToday ? '<p class="tl-small">' + J.playersToday.toLocaleString() + (J.playersToday === 1 ? ' person has' : ' people have') + ' played today. If you change your picks now, early scores can shift a little.</p>' : '') +
+      '<div class="tl-pkcars">' + d.cars.map(c => '<div class="tl-pkcar">' + (c.img ? '<img src="' + esc(c.img) + '" alt="" loading="lazy">' : '') + '<div class="n"><b>' + esc(c.n) + '</b><small>' + esc(c.y || '') + '</small></div><div class="t" role="group" aria-label="Tier for ' + esc(c.n) + '">' + TIERS.map(t => '<button type="button" data-car="' + esc(c.id) + '" data-t="' + t + '" aria-pressed="' + (p[c.id] === t) + '" class="k-' + t + '">' + t + '</button>').join('') + '</div></div>').join('') + '</div>' +
+      '<div class="tl-actions"><button type="button" class="rs-btn rs-btn--solid" data-save' + (left || !dirty ? ' disabled' : '') + '>' + (d.picks ? 'Save changes' : 'Save my picks') + '</button>' + (next && !dirty && d.picks ? '<button type="button" class="rs-btn rs-btn--outline" data-day="' + next.date + '">Do ' + esc(when(next)) + ' next</button>' : '') + '<span class="tl-small" role="status">' + (msg ? '<span' + (bad ? ' class="tl-error"' : '') + '>' + esc(msg) + '</span>' : left ? left + ' of ' + d.cars.length + ' cars left' : dirty ? 'Not saved yet' : '') + '</span></div>' +
+      '<p class="tl-small">' + (gap <= last ? 'Heads up: nothing is scheduled for ' + esc(D(gap)) + '. ' : '') + 'Lists are scheduled through <b>' + esc(D(last)) + '</b>. If you skip a day, players don’t see a RoadStar list, and the built-in starter picks are used only to get early scores going.</p>';
+  }
+  out.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.day) { use(J.days.find(q => q.date === b.dataset.day)); draw(); return; }
+    if (b.dataset.t) { draft[cur][b.dataset.car] = b.dataset.t; const sel = '[data-car="' + CSS.escape(b.dataset.car) + '"][data-t="' + b.dataset.t + '"]'; draw(); const f = out.querySelector(sel); if (f) f.focus({ preventScroll: true }); return; }
+    if ('save' in b.dataset) { b.disabled = true; b.textContent = 'Saving…'; const was = cur; try { J = await call({ date: cur, rs: draft[cur] }); if (!day()) cur = J.days[0] && J.days[0].date; draw('Saved for ' + D(was) + '.'); } catch (x) { draw('Not saved: ' + (x.message || x), true); } }
+  });
+  window.addEventListener('beforeunload', e => { if (box.isConnected && J && J.days.some(q => draft[q.date] && Object.keys(draft[q.date]).length && !same(draft[q.date], q.picks))) e.preventDefault(); });
+  call().then(j => { J = j; if (j.days.length) use(j.days.find(d => !d.picks) || j.days[0]); draw(); }).catch(x => { out.innerHTML = '<p class="tl-error" role="alert">Your lists couldn’t be loaded: ' + esc(x.message || x) + '</p>'; });
   return box;
 }
 // Who has a profile: usernames, emails and streaks, for the owner
@@ -774,6 +811,7 @@ function paintReveal(set, tot) {
   const real = c => realTotal(tot.counts[c.id] || {});
   const topShare = c => { const cn = tot.counts[c.id] || {}, t = cr[c.id].tier; return pct(cn[t] || 0, real(c)); };
   const divisive = set.cars.filter(c => real(c) > 0).sort((a, b) => cr[b.id].sd - cr[a.id].sd)[0] || set.cars[0];
+  const mineRs = set.rs && set.rsMine !== false; // only show "my pick" when the owner made the picks
   const rsSame = set.rs ? set.cars.filter(c => set.rs[c.id] === cr[c.id].tier).length : 0;
   const dayLabel = set.day ? 'Daily Tier List #' + set.day : 'Daily Tier List';
   host.innerHTML = '<div class="tlr-wrap"><div class="tlr-controls" id="tlr-controls"><button type="button" class="tl-btn tl-btn--red" id="tlr-play">Play</button><button type="button" class="tl-btn" id="tlr-rec">Record mode</button><span class="tl-small">Record mode hides these buttons, counts down 3 seconds, then plays. Press Esc to bring them back.</span></div>' +
@@ -781,7 +819,7 @@ function paintReveal(set, tot) {
       '<div class="tlr-scene on" data-s="title"><p class="tlr-kicker">' + esc(dayLabel) + '</p><h1>' + esc(set.theme) + '</h1><p class="tlr-big">' + tot.players.toLocaleString() + '</p><p class="tlr-sub">' + (tot.players === 1 ? 'person' : 'people') + ' ranked these ' + set.cars.length + ' cars.<br>Here’s where the crowd put them.</p></div>' +
       '<div class="tlr-scene" data-s="board"><p class="tlr-kicker">' + esc(dayLabel) + ' · ' + esc(set.theme) + '</p><div class="tlr-board">' + TIERS.map(t => '<div class="tlr-row"><div class="tl-lab tl-' + t + '">' + t + '</div><div class="tlr-drop" data-t="' + t + '"></div></div>').join('') + '</div><div class="tlr-cap" id="tlr-cap"></div></div>' +
       '<div class="tlr-scene" data-s="div"><p class="tlr-kicker">Most divisive car</p><h2>' + esc(divisive.n) + '</h2>' + (divisive.img ? '<img class="tlr-hero" src="' + esc(divisive.img) + '" alt="">' : '') + '<div class="tlr-bars">' + TIERS.map(t => { const p = pct((tot.counts[divisive.id] || {})[t] || 0, real(divisive)); return '<div class="tlr-brow"><span class="tl-lab tl-' + t + '">' + t + '</span><span class="tlr-btrack"><span class="tlr-bfill tl-' + t + '" style="--w:' + p + '%"></span></span><b>' + p + '%</b></div>'; }).join('') + '</div><p class="tlr-sub">Nobody could agree on this one.</p></div>' +
-      (set.rs ? '<div class="tlr-scene" data-s="rs"><p class="tlr-kicker">RoadStar vs everyone</p><p class="tlr-big">' + rsSame + '<small>/' + set.cars.length + '</small></p><p class="tlr-sub">cars where my pick matched the crowd’s tier.</p><div class="tlr-vs">' + set.cars.filter(c => set.rs[c.id] !== cr[c.id].tier).slice(0, 4).map(c => '<div><b>' + esc(c.s || c.n) + '</b><span>Me: <i class="tl-' + set.rs[c.id] + '">' + set.rs[c.id] + '</i> You all: <i class="tl-' + cr[c.id].tier + '">' + cr[c.id].tier + '</i></span></div>').join('') + '</div></div>' : '') +
+      (mineRs ? '<div class="tlr-scene" data-s="rs"><p class="tlr-kicker">RoadStar vs everyone</p><p class="tlr-big">' + rsSame + '<small>/' + set.cars.length + '</small></p><p class="tlr-sub">cars where my pick matched the crowd’s tier.</p><div class="tlr-vs">' + set.cars.filter(c => set.rs[c.id] !== cr[c.id].tier).slice(0, 4).map(c => '<div><b>' + esc(c.s || c.n) + '</b><span>Me: <i class="tl-' + set.rs[c.id] + '">' + set.rs[c.id] + '</i> You all: <i class="tl-' + cr[c.id].tier + '">' + cr[c.id].tier + '</i></span></div>').join('') + '</div></div>' : '') +
       '<div class="tlr-scene" data-s="end"><img class="tlr-logo" src="/brand/roadstar-logo-white.png" alt="RoadStar"><h2>How niche is your taste?</h2><p class="tlr-sub">Rank today’s list and get your Niche Score.</p><p class="tlr-url">roadstarjournal.com/games</p></div>' +
       '<div class="tlr-count" id="tlr-count" hidden></div>' +
     '</div></div>';
@@ -801,7 +839,7 @@ function paintReveal(set, tot) {
     }));
     t += 400 + order.length * 1500 + 1500;
     at(t, () => { cap.innerHTML = ''; scene('div'); }); t += 3800;
-    if (set.rs) { at(t, () => scene('rs')); t += 3600; }
+    if (mineRs) { at(t, () => scene('rs')); t += 3600; }
     at(t, () => scene('end'));
   }
   host.querySelector('#tlr-play').onclick = play;

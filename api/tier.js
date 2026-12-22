@@ -5,12 +5,14 @@
 //   GET  /api/tier?day=N           the same, by day number (#1 is launch day)
 //   POST /api/tier                 lock in a list: { date, player, picks, took }
 //   POST /api/tier?account=...     player profiles (see _lib/players.js); GET ?players=1 is the owner's list of them
+//   GET  /api/tier?picks=1         the owner's own picks for today and the days ahead; POST { date, rs } saves a day
 //   GET  /api/tier?stats=1         owner stats (players per day) for the staff desk; needs the owner signed in
 //
 // Storage (Neon Postgres, tables made on first use):
 //   rs_tier_lists   one row per list: date, scrambled player ID, picks, scrambled connection, raw score, time taken
 //   rs_tier_counts  running totals: how many put each car in each tier that day
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
+//   rs_tier_picks   RoadStar's own list for a day, saved by the owner in the staff desk
 //   rs_tier_days    a day's final results, written once after midnight Central
 // Nothing that identifies a person is stored or returned: player and connection IDs are one-way scrambled.
 import './_lib/env.js'; // finds the database setting under its Vercel name (RSJ_DATABASE_URL); must stay first
@@ -54,6 +56,7 @@ function setup(sql) {
     await sql(`CREATE INDEX IF NOT EXISTS rs_tier_lists_at ON rs_tier_lists (set_date, at)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_counts (set_date date NOT NULL, car text NOT NULL, tier text NOT NULL, n int NOT NULL DEFAULT 0, PRIMARY KEY (set_date, car, tier))`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_hist (set_date date NOT NULL, bin int NOT NULL, n int NOT NULL DEFAULT 0, PRIMARY KEY (set_date, bin))`);
+    await sql(`CREATE TABLE IF NOT EXISTS rs_tier_picks (set_date date PRIMARY KEY, rs jsonb NOT NULL, at timestamptz NOT NULL DEFAULT now())`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_days (set_date date PRIMARY KEY, players int, closed_at timestamptz NOT NULL DEFAULT now())`);
   })().catch(e => { ready = null; throw e; }));
 }
@@ -68,8 +71,20 @@ function nextSet(d) { return dated().find(s => s.date > d) || null; }
 function publicSet(s, withRs) {
   if (!s) return null;
   const o = { date: s.date || null, day: s.date ? dayNo(s.date) : 0, theme: s.theme, hint: s.hint || '', cars: s.cars.map(c => ({ id: c.id, n: c.n, s: c.s, y: c.y, f: c.f, img: c.img, by: c.by, lic: c.lic })) };
-  if (withRs) o.rs = s.rs;
+  if (withRs) { o.rs = s.rs; o.rsMine = !!s.rsMine; } // rsMine: the owner made these picks; if not, they only seed early scores
   return o;
+}
+
+// The day's set with the owner's saved picks in place of the starter ones in tier-sets.js.
+const goodRs = (s, rs) => !!rs && typeof rs === 'object' && Object.keys(rs).length === s.cars.length && s.cars.every(c => TIERS.includes(rs[c.id]));
+async function withPicks(sql, s) {
+  if (!s || !s.date) return s;
+  try {
+    const r = await sql(`SELECT rs FROM rs_tier_picks WHERE set_date = $1`, [s.date]);
+    const rs = r[0] && (typeof r[0].rs === 'string' ? JSON.parse(r[0].rs) : r[0].rs);
+    if (goodRs(s, rs)) return Object.assign({}, s, { rs, rsMine: true });
+  } catch (e) { console.error('picks', e); }
+  return s;
 }
 
 // ---------- helpers ----------
@@ -106,7 +121,7 @@ async function closeOldDays(sql) {
   for (const { d } of open) {
     const claim = await sql(`INSERT INTO rs_tier_days (set_date) VALUES ($1) ON CONFLICT DO NOTHING RETURNING set_date`, [d]);
     if (!claim.length) continue; // another request is closing it
-    const s = setFor(d); if (!s) continue;
+    const s = await withPicks(sql, setFor(d)); if (!s) continue;
     const tt = await totals(sql, s);
     const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null);
     const rows = await sql(`SELECT player, picks FROM rs_tier_lists WHERE set_date = $1 AND NOT flagged`, [d]);
@@ -131,16 +146,17 @@ async function getToday() {
   return json({ today: t, set: null, next: nx ? nx.date : null, practice: publicSet(p, true) }, 200, PUBLIC_CACHE);
 }
 async function getDay(d) {
-  const t = today(), s = setFor(d);
+  const t = today(); let s = setFor(d);
   if (!s || d > t) return json({ error: 'No list for that day.' }, 404, PUBLIC_CACHE);
   const sql = await getSql(); await setup(sql);
+  s = await withPicks(sql, s);
   if (d < t) await closeOldDays(sql).catch(() => {});
   const tt = await totals(sql, s);
   return json({ today: t, set: publicSet(s, true), counts: tt.counts, prior: tt.prior, hist: tt.hist, players: tt.players, final: tt.final }, 200, PUBLIC_CACHE);
 }
 async function lockIn(req) {
   let b; try { b = await req.json(); } catch (e) { return json({ error: 'That list could not be read.' }, 400); }
-  const t = today(), s = setFor(t);
+  const t = today(); let s = setFor(t);
   if (!s || b.date !== t) return json({ error: 'That list is no longer open. A new one starts at midnight Central.' }, 409);
   const player = String(b.player || '');
   if (!/^[a-z0-9-]{16,64}$/i.test(player)) return json({ error: 'Your browser’s game ID is missing. Reload and try again.' }, 400);
@@ -160,6 +176,7 @@ async function lockIn(req) {
   const [{ n: fromConn }] = await sql(`SELECT count(*)::int AS n FROM rs_tier_lists WHERE set_date = $1 AND conn = $2`, [t, conn]);
   const flagged = fromConn >= PER_CONN;
 
+  s = await withPicks(sql, s);
   // score against everyone so far (the player's list isn't in yet)
   const tt = await totals(sql, s);
   const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null);
@@ -230,6 +247,26 @@ async function getStats(req) {
   return json({ today: t, keepDays: KEEP_DAYS, uniquePlayers: all[0] ? all[0].players : 0, returningPlayers: back[0] ? back[0].n : 0, days: list });
 }
 
+// ---------- the owner's own picks (staff desk, Tier list tab) ----------
+async function ownerPicks(req) {
+  const role = await staffRole(req);
+  if (role !== 'owner') return json({ error: role ? 'Only the owner can make RoadStar’s picks.' : 'Sign in to the staff desk to make your picks.' }, role ? 403 : 401);
+  const sql = await getSql(); await setup(sql);
+  const t = today();
+  if (req.method === 'POST') {
+    const o = req.headers.get('origin'); let h = ''; try { h = o ? new URL(o).host : ''; } catch (e) { h = '?'; }
+    if ((o && ![new URL(req.url).host, req.headers.get('host'), req.headers.get('x-forwarded-host')].includes(h)) || !/json/i.test(req.headers.get('content-type') || '')) return json({ error: 'Not allowed.' }, 403);
+    const b = await req.json().catch(() => null) || {}, s = setFor(String(b.date || ''));
+    if (!s) return json({ error: 'There’s no list for that day.' }, 404);
+    if (s.date < t) return json({ error: 'That day is over, so its picks can’t change.' }, 409);
+    if (!goodRs(s, b.rs)) return json({ error: 'Every car needs a tier.' }, 400);
+    await sql(`INSERT INTO rs_tier_picks (set_date, rs) VALUES ($1, $2::jsonb) ON CONFLICT (set_date) DO UPDATE SET rs = excluded.rs, at = now()`, [s.date, JSON.stringify(b.rs)]);
+  }
+  const saved = {}; (await sql(`SELECT set_date::text AS d, rs FROM rs_tier_picks WHERE set_date >= $1`, [t])).forEach(r => { saved[r.d] = typeof r.rs === 'string' ? JSON.parse(r.rs) : r.rs; });
+  const n = (await sql(`SELECT count(*)::int AS n FROM rs_tier_lists WHERE set_date = $1`, [t]))[0].n;
+  return json({ today: t, playersToday: n, days: dated().filter(s => s.date >= t).map(s => Object.assign(publicSet(s, false), { picks: goodRs(s, saved[s.date]) ? saved[s.date] : null })) });
+}
+
 const DEPS = { getSql, setup, json, scramble, setFor, dayNo, today, shiftDay, binOf };
 
 export default {
@@ -238,6 +275,7 @@ export default {
       const u = new URL(req.url);
       const act = u.searchParams.get('account');
       if (act) return await (await profiles()).account(req, act, DEPS);
+      if (u.searchParams.get('picks')) return await ownerPicks(req);
       if (req.method === 'POST') return await lockIn(req);
       if (req.method !== 'GET') return json({ error: 'Not allowed.' }, 405);
       if (u.searchParams.get('stats')) return await getStats(req);
