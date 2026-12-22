@@ -12,6 +12,7 @@
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
 //   rs_tier_days    a day's final results, written once after midnight Central
 // Nothing that identifies a person is stored or returned: player and connection IDs are one-way scrambled.
+import './_lib/env.js';
 import { createHash } from 'node:crypto';
 import { SETS } from './_lib/tier-sets.js';
 import { TIERS, NEVER, BINS, crowd, rawScore, binOf } from './_lib/tier-core.js';
