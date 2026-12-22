@@ -180,7 +180,7 @@
 .stb-status[hidden],.stb-basis[hidden]{display:none!important}
 .stb-results .stb-math,.stb-int .stb-math{margin-top:12px}
 .stb-results .stb-math{background:var(--white)}
-.stb.is-video .stb-toolbar,.stb.is-video .stb-how,.stb.is-video .stb-foot,.stb.is-video .stb-back{display:none!important}
+.stb.is-video .stb-toolbar,.stb.is-video .stb-end,.stb.is-video .stb-how,.stb.is-video .stb-foot,.stb.is-video .stb-back{display:none!important}
 
 /* Sections below the calculator */
 .stb-sec{padding:56px 0 64px;border-top:1px solid var(--chrome)}
@@ -411,3 +411,28 @@
 .rp-math--cols{columns:2;column-gap:18pt}
 .rp-math--cols li{break-inside:avoid;page-break-inside:avoid}
 
+
+/* Toolbar and buttons (22 Dec 2026):
+   - "Budget around this car" sits under the estimated car payment in the results.
+   - Reset sits by "Show the math", apart from Save to my profile, Copy link and Download report.
+   - One-column layout (1000px and under, where the results drop below the form and the summary bar shows):
+     the buttons move to the bottom of the numbers, stacked (js moves .stb-toolbar-actions into #stb-end-slot),
+     with a second Reset under them. Full width on phones, at most 480px wide on bigger screens. */
+.stb-paylink{display:inline-block;margin:2px 0 6px;color:var(--black);font-size:14px;line-height:20px;font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+.stb-paylink:hover{text-decoration-thickness:2.5px}
+.stb-paylink:focus-visible{outline:2px solid var(--black);outline-offset:3px}
+.stb.is-video .stb-paylink{display:none}
+.stb-reset-top{display:inline-flex;align-items:center;min-height:44px;margin-right:auto}
+.stb-toolbar>.stb-toolbar-actions #stb-reset{display:none}
+.stb-end{display:none}
+@media (max-width:1000px){
+  #stb .stb-toolbar{flex-wrap:nowrap;align-items:flex-start;gap:16px}
+  #stb .stb-toolbar .stb-toggle{flex:1 1 auto;min-width:0}
+  .stb-reset-top{flex:none;margin:-8px 0 0}
+  .stb-end{display:block}
+  .stb-end .stb-wrap{padding-top:28px;padding-bottom:12px;border-top:1px solid var(--chrome)}
+  .stb-end-h{margin:0 0 14px;font-size:17px;line-height:24px;font-weight:800}
+  .stb-end .stb-toolbar-actions{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;max-width:480px}
+  .stb-end .stb-toolbar-actions>*{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:52px;margin:0;padding:0 16px;text-align:center}
+  .stb-end #stb-reset{align-self:center;width:auto;min-height:44px;margin-top:10px;border:0;background:none}
+}
