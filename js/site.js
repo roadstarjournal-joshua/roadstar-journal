@@ -508,12 +508,71 @@ function homeTools(){
   s.appendChild(g);
   return s;
 }
+// ---------- Home page: the Daily Tier List callout (22 Dec 2026) ----------
+// A thin strip under the tools. It names today's list (from /api/tier), and once
+// this browser has ranked it, points to the score instead.
+let HOME_GAME = null;   // { j, at }: today's list, kept for 10 minutes of the visit
+function homeGameFont(){
+  if (document.getElementById('v-game-font') || document.getElementById('tl-fonts')) return;
+  const l = document.createElement('link'); l.id = 'v-game-font'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap'; document.head.appendChild(l);
+}
+function homeGamePlayed(date){
+  if (!date) return false;
+  try { const m = JSON.parse(localStorage.getItem('rs-tier-' + date) || 'null'); return !!(m && m.picks); } catch (e) { return false; }
+}
+function paintHomeGame(a, j){
+  const set = j && j.set && j.today && j.set.date === j.today ? j.set : null;
+  const prac = !set && j && j.practice ? j.practice : null;
+  const day = a.querySelector('.v-game-day'), p = a.querySelector('.v-game-p'), go = a.querySelector('.v-game-go span');
+  const n = l => (l && l.cars && l.cars.length) || 0;
+  if (set && homeGamePlayed(set.date)) {
+    day.textContent = 'Day #' + set.day; day.hidden = false;
+    p.textContent = 'You’ve ranked today’s list, ' + set.theme + '. Your Niche Score moves as more people play, and it’s final at midnight Central.';
+    go.textContent = 'See your score';
+  } else if (set) {
+    day.textContent = 'Day #' + set.day; day.hidden = false;
+    p.textContent = 'Today: ' + set.theme + '. Rank ' + (n(set) || 'the') + ' cars from S to F and see how niche your taste is.';
+    go.textContent = 'Play today’s list';
+  } else if (prac) {
+    day.textContent = 'Practice'; day.hidden = false;
+    p.textContent = 'Practice list: ' + prac.theme + '. Rank ' + (n(prac) || 'the') + ' cars from S to F and see how niche your taste is.';
+    go.textContent = 'Play the practice list';
+  }
+}
+function homeGame(){
+  homeGameFont();
+  const s = el('section', 'v-gamesec'); s.setAttribute('aria-label', 'Daily Tier List');
+  const a = link('#games-tier-list', 'v-game');
+  const tiers = el('span', 'v-game-tiers'); tiers.setAttribute('aria-hidden', 'true');
+  ['S', 'A', 'B', 'C', 'D', 'F'].forEach(t => tiers.appendChild(el('i', '', t)));
+  const t = el('span', 'v-game-t');
+  const name = el('span', 'v-game-name', 'Daily Tier List');
+  const day = el('span', 'v-game-day'); day.hidden = true; name.appendChild(day);
+  t.appendChild(name);
+  t.appendChild(el('span', 'v-game-p', 'A new car list every day. Rank the cars from S to F and see how niche your taste is.'));
+  const go = el('span', 'v-game-go'); go.appendChild(el('span', '', 'Play today’s list'));
+  const arw = el('i', 'tl-arw'); arw.setAttribute('aria-hidden', 'true'); go.appendChild(arw);
+  a.append(tiers, t, go); s.appendChild(a);
+  if (!LIVE_URLS) {
+    const core = window.RSTier && window.RSTier.core;
+    if (core && core.SAMPLE) paintHomeGame(a, { today: null, set: null, practice: core.SAMPLE });
+  } else if (HOME_GAME && Date.now() - HOME_GAME.at < 600000) paintHomeGame(a, HOME_GAME.j);
+  else {
+    fetch('/api/tier', { headers: { accept: 'application/json' } })
+      .then(r => r.ok ? r.json() : null)
+      .then(j => { if (!j) return; HOME_GAME = { j, at: Date.now() }; paintHomeGame(a, j); })
+      .catch(() => {});
+  }
+  return s;
+}
 function renderHome(){
   const pg = $('pg-front'); pg.textContent = ''; document.title = 'RoadStar';
   const c = el('div', 'n-container'); pg.appendChild(c);
   c.appendChild(liveSlot('bar'));
   if (!LIVE_URLS) c.appendChild(livePreview());
   c.appendChild(homeTools());
+  c.appendChild(homeGame());
   const vs = el('section', 'v-sec');
   vs.appendChild(vHead('Latest videos', 'New Shorts every week from our YouTube channel. Tap one to watch it here.', '#videos', 'See all videos'));
   if (V_SHORTS.length) { const g = el('div', 'v-shelf'); V_SHORTS.slice(0, 6).forEach((v, i) => g.appendChild(vCard(v, i, V_SHORTS, 'short'))); vs.appendChild(g); }
