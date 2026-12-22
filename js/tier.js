@@ -516,23 +516,27 @@ async function syncNow() {
 function syncSoon() { if (!LIVE || !inNow()) return; clearTimeout(syncT); syncT = setTimeout(() => { const k = JSON.stringify(myNotes()); if (k === sent) return; sent = k; syncNow().catch(() => {}); }, 1500); }
 
 // A line for the title screen and My lists
+const staffNow = () => window.RS_STAFF || null;
 function profLine() {
   if (!LIVE) return '';
-  const p = prof();
+  const p = prof(), st = staffNow();
+  if (st && !(p && !p.out)) return '<p class="tl-small tl-who">Signed in as <b>' + esc(st.name) + '</b> with staff access.</p>';
   if (p && !p.out) return '<p class="tl-small tl-who">Playing as <b>' + esc(p.username) + '</b>. Your lists are saved to your profile.</p>';
   return '<p class="tl-small tl-who">' + (p ? 'You’re signed out. ' : 'Have a profile? ') + '<button type="button" class="tl-linkbtn" data-prof="in">Sign in</button></p>';
 }
 // The panel under today's results and on My lists
 function profPanel() {
-  if (!LIVE || inNow()) return '';
+  if (!LIVE || inNow() || staffNow()) return '';
   const back = prof();
   return '<section class="tl-blk tl-savep"><h2 class="tl-h2">' + (back ? 'You’re signed out' : 'Keep your history') + '</h2><p class="tl-small">' + (back ? 'Sign in to keep saving your lists to your profile, ' + esc(back.username) + '.' : notSaved + ' A free profile keeps every list, score and streak, plus reports you save from our car tools.') + '</p>' +
     '<div class="tl-actions">' + (back ? '' : '<button type="button" class="tl-btn tl-btn--red" data-prof="new">Make a profile</button>') + '<button type="button" class="tl-btn" data-prof="in">Sign in</button></div></section>';
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prof]'); if (b && host && host.contains(b)) openProfile(b.dataset.prof); });
+// staff sign-in arrives after the page has drawn: redraw the title screen so its sign-in line goes away
+document.addEventListener('rs-staff', () => { if (S && host && host.isConnected && S.view !== 'results' && S.screen === 'title') paint(); });
 // After locking in: ask, but not over the score animation, and not for ever
 function askLater() {
-  if (!LIVE || inNow() || (store.get('rs-tier-asks') || 0) >= ASKS) return;
+  if (!LIVE || inNow() || staffNow() || (store.get('rs-tier-asks') || 0) >= ASKS) return;
   const at = S; setTimeout(() => { if (S === at && S.view === 'results' && !document.querySelector('dialog[open]')) openProfile(prof() ? 'in' : 'new', true); }, STILL ? 600 : 3600);
 }
 const LEGAL = 'By making a profile you confirm you’re 13 or older and agree to RoadStar’s <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.';

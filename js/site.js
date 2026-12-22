@@ -2343,14 +2343,22 @@ function subscribeDesk(uid){
     deskLoaded.add(uid); cmsRerender(current);
   }, () => { deskLoaded.add(uid); cmsRerender(current); });
 }
+// The header's account menu (js/profile.js) and the game read window.RS_STAFF, so a signed-in staff member
+// sees their name and photo there instead of "Sign in". Sent again when their byline or photo changes.
+function shareStaff(){
+  const s = staff[me.id] || {}, raw = String(s.byline || me.name || '').trim();
+  const next = isStaff() && me.id ? { id: me.id, name: raw && raw.indexOf('@') < 0 ? raw : ROLE_NAME[me.role], role: me.role, roleName: ROLE_NAME[me.role], photo: s.photo && s.photo.src || '' } : null;
+  const k = JSON.stringify(next); if (k === shareStaff.k) return; shareStaff.k = k;
+  window.RS_STAFF = next; document.dispatchEvent(new CustomEvent('rs-staff'));
+}
 function startStaff(){
-  $('deskLink').hidden = false; $('deskLink2').hidden = false;
+  $('deskLink').hidden = false; $('deskLink2').hidden = false; shareStaff();
   subscribeDesk(me.id); if (isEditor()) Object.keys(staff).forEach(subscribeDesk);
   ensureStaff();
   if (!assets) window.claude.use('assets').then(a => { assets = a; }).catch(() => {});
 }
 function start(){ bootDone = true; if (db && isStaff()) startStaff(); rerender(); }
-function staffChanged(){ if (!bootDone || !isStaff()) return; if (isEditor()) Object.keys(staff).forEach(subscribeDesk); ensureStaff(); }
+function staffChanged(){ if (!bootDone || !isStaff()) return; if (isEditor()) Object.keys(staff).forEach(subscribeDesk); ensureStaff(); shareStaff(); }
 
 // ---------- routing ----------
 function cmsRoute(h){

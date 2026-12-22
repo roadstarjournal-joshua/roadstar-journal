@@ -24,9 +24,35 @@ const opened = tool => { try { const o = JSON.parse(sessionStorage.getItem(OKEY)
 const setOpened = o => { try { if (o) sessionStorage.setItem(OKEY, JSON.stringify(o)); else sessionStorage.removeItem(OKEY); } catch (e) {} };
 
 // ---------- the account menu ----------
+// Staff signed in through the staff page (window.RS_STAFF, set by js/site.js) see their name and photo here.
+// A player profile is separate; if they have one too, its pages are in the same menu.
+const AV0 = $('acctAv') ? $('acctAv').innerHTML : '';
+const go = p => LIVE ? p : '#' + p.slice(1).replace('/', '-');
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+function face(st) {
+  const a = $('acctAv'); if (!a) return;
+  a.classList.toggle('n-acct-av--me', !!st);
+  if (!st) { if (a.dataset.who) { a.innerHTML = AV0; delete a.dataset.who; } return; }
+  const who = st.photo || initials(st.name); if (a.dataset.who === who) return; a.dataset.who = who;
+  a.textContent = '';
+  if (st.photo) { const i = document.createElement('img'); i.src = st.photo; i.alt = ''; i.onerror = () => { a.textContent = initials(st.name); }; a.appendChild(i); }
+  else a.textContent = initials(st.name);
+}
+function staffMenu(st, p, box, label, sheet) {
+  const first = st.name.split(/\s+/)[0];
+  if (label) label.textContent = first;
+  const b = document.querySelector('#acct>button'); if (b) b.setAttribute('aria-label', 'Your account, ' + st.name);
+  if (sheet) { sheet.textContent = st.name + ' (' + st.roleName + ')'; sheet.setAttribute('href', go('/profile')); }
+  face(st);
+  box.innerHTML = '<div class="rsp-staff"><span class="avatar">' + (st.photo ? '<img src="' + esc(st.photo) + '" alt="">' : esc(initials(st.name))) + '</span><div><p class="h3">' + esc(st.name) + '</p><p class="n-acct-sub">' + esc(st.roleName) + ', signed in with staff access</p></div></div>' +
+    '<nav class="rsp-menu" aria-label="Your account"><a href="' + go('/desk') + '">Pit Wall</a><a href="' + go('/profile') + '">Edit your staff profile</a>' + (p ? '<a href="/me">Player profile (' + esc(p.username) + ')</a><a href="/games/tier-list/mine">My tier lists</a>' : '') + '</nav>' +
+    (LIVE ? '<p class="rsp-menu-out"><button type="button" class="rsp-link" data-rsp="staff-out">Sign out</button></p>' : '<p class="n-acct-sub">Test version: switch roles with the Test version menu at the bottom left.</p>');
+}
 function menu() {
   const box = $('acctBody'), label = document.querySelector('#acct .n-acct-label'), sheet = $('sheetMe'); if (!box || !P) return;
-  const p = P.current(), was = P.last();
+  const p = P.current(), was = P.last(), st = window.RS_STAFF;
+  if (st) return staffMenu(st, p, box, label, sheet);
+  face(null); if (sheet) sheet.setAttribute('href', go('/me'));
   if (label) label.textContent = p ? p.username : 'Sign in';
   const b = document.querySelector('#acct>button'); if (b) b.setAttribute('aria-label', p ? 'Your profile, ' + p.username : 'Sign in');
   if (sheet) sheet.textContent = p ? 'Your profile (' + p.username + ')' : 'Sign in or make a profile';
@@ -37,12 +63,15 @@ function menu() {
 }
 const closeMenu = () => { const b = document.querySelector('#acct>button'), m = $('dd-acct'); if (b) b.setAttribute('aria-expanded', 'false'); if (m) m.hidden = true; };
 document.addEventListener('click', async e => {
+  if (e.target.closest && e.target.closest('#acctBody a')) closeMenu();
   const b = e.target.closest && e.target.closest('[data-rsp]'); if (!b || !P) return; const a = b.dataset.rsp;
+  if (a === 'staff-out') { if (!confirm('Sign out of RoadStar?')) return; b.disabled = true; try { if (window.RS_AUTH) await window.RS_AUTH.signOut(); } catch (x) {} try { if (P.current()) await P.signOut(); } catch (x) {} location.href = '/'; return; }
   if (a === 'new' || a === 'in') { closeMenu(); P.open(a); }
   if (a === 'reports') toReports = true;
   if (a === 'out') { if (!confirm('Sign out? Your lists and reports stay in your profile.')) return; b.disabled = true; try { await P.signOut(); setOpened(null); closeMenu(); } catch (x) { b.disabled = false; alert(x.message); } }
 });
 document.addEventListener('rs-profile', () => { cache = null; menu(); if (pageHost && !pageHost.hidden) draw(); });
+document.addEventListener('rs-staff', menu);
 
 // ---------- the profile page ----------
 let pageHost = null, cache = null, toReports = false, note = '';

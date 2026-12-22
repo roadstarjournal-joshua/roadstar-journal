@@ -56,3 +56,11 @@
 @media print{.rsp-save{display:none!important}}
 .rsp-box .rs-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #rsp-reports{scroll-margin-top:96px}
+
+/* signed in with staff access: name and photo in the header (22 Dec 2026) */
+.n-acct .n-acct-av--me{color:var(--ink);font:700 12px/1 var(--font-sans);background:var(--surface)}
+.n-acct .n-acct-av--me img{width:100%;height:100%;object-fit:cover;display:block}
+.rsp-staff{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.rsp-staff .avatar{width:44px;height:44px;font-size:15px}
+.rsp-staff .h3{margin:0}
+.rsp-staff .n-acct-sub{margin:2px 0 0}
