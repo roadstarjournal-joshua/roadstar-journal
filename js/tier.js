@@ -229,7 +229,7 @@ function render(el, h) {
   const rest = parts[0] === 'tier-list' ? parts.slice(1) : parts.filter(p => p !== 'tier-list');
   const reveal = rest.includes('reveal');
   const day = rest.find(p => /^\d+$/.test(p));
-  if (rest.includes('stats')) { view = host; document.title = 'Tier list stats · RoadStar'; return paintStats(); }
+  if (rest.includes('stats')) { view = host; document.title = 'Tier list stats · RoadStar'; host.innerHTML = '<div class="n-container tl"><h1 class="tl-h1">Tier list stats</h1><p>Tier list stats are in the staff desk now, under the Tier list tab.</p><p><a class="tl-btn tl-btn--red" href="' + (LIVE ? '/desk/tierlist' : '#desk-tierlist') + '">Open the staff desk</a></p></div>'; return; }
   if (reveal) { view = host; host.innerHTML = '<div class="n-container tl"><p class="tl-load">Loading the tier list…</p></div>'; }
   else {
     fonts();
@@ -280,7 +280,7 @@ function paintTitle() {
   host.querySelector('#tl-how').onclick = () => { blip(440); S.screen = 'how'; S.back = 'title'; paint(); };
   host.querySelector('#tl-start').focus({ preventScroll: true });
 }
-function startPlay() { if (S.screen === 'title') S.started = Date.now(); S.screen = 'play'; paint(); }
+function startPlay() { if (S.screen === 'title') S.started = Date.now(); S.screen = 'play'; paint(); window.scrollTo(0, 0); }
 function paintHow() {
   view.innerHTML = '<div class="n-container tl"><div class="tl-how tl-panel"><h2 class="tl-h2">How to play</h2><div class="tl-steps">' +
     '<div class="tl-step"><div class="n">1</div><p>Tap a car to pick it up.</p></div>' +
@@ -303,13 +303,16 @@ function pills() {
 const fmtDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 function paintPlay() {
   const rows = [...TIERS, NEVER];
-  view.innerHTML = '<div class="n-container tl">' +
-    '<div class="tl-hud"><span class="tl-hc tl-hc--red">' + esc(dayTag()) + '</span><span class="tl-hc">' + esc(S.set.theme) + '</span><span class="tl-meter" aria-hidden="true"><i id="tl-meter"></i></span><span class="tl-hc" id="tl-count2"></span>' +
-      '<button type="button" class="tl-hc tl-hbtn" id="tl-help">? How to play</button><button type="button" class="tl-hc tl-hbtn" id="tl-snd" aria-pressed="' + soundOn() + '">Sound: ' + (soundOn() ? 'on' : 'off') + '</button></div>' +
+  // the board is on the left; the picked car, the cars still to place and Lock in sit beside it on the right
+  const n = S.set.cars.length;
+  view.innerHTML = '<div class="n-container tl tl--play" style="--r3:' + Math.ceil(n / 3) + ';--r2:' + Math.ceil(n / 2) + '">' +
+    '<div class="tl-hud"><span class="tl-hc tl-hc--red">' + esc(dayTag()) + '</span><span class="tl-hc tl-hc--theme">' + esc(S.set.theme) + '</span><span class="tl-meter" aria-hidden="true"><i id="tl-meter"></i></span><span class="tl-hc" id="tl-count2"></span>' +
+      '<button type="button" class="tl-hc tl-hbtn" id="tl-help" aria-label="How to play">?<span class="tl-long">&nbsp;How to play</span></button><button type="button" class="tl-hc tl-hbtn" id="tl-snd" aria-pressed="' + soundOn() + '">Sound: ' + (soundOn() ? 'on' : 'off') + '</button></div>' +
+    '<div class="tl-play"><div class="tl-board" id="tl-board">' + rows.map(t => '<div class="tl-row' + (t === NEVER ? ' tl-row--never' : '') + '" data-tier="' + t + '" tabindex="0" role="button" aria-label="' + (t === NEVER ? 'Never heard of it' : 'Tier ' + t) + '"><div class="tl-lab tl-' + t + '">' + (t === NEVER ? '???<small>Never heard of it</small>' : t) + '</div><div class="tl-drop"></div></div>').join('') + '</div>' +
+    '<div class="tl-side">' +
     '<div class="tl-hint tl-panel" id="tl-hint" aria-live="polite"></div>' +
-    '<div class="tl-board" id="tl-board">' + rows.map(t => '<div class="tl-row' + (t === NEVER ? ' tl-row--never' : '') + '" data-tier="' + t + '" tabindex="0" role="button" aria-label="' + (t === NEVER ? 'Never heard of it' : 'Tier ' + t) + '"><div class="tl-lab tl-' + t + '">' + (t === NEVER ? '???<small>Never heard of it</small>' : t) + '</div><div class="tl-drop"></div></div>').join('') + '</div>' +
     '<div class="tl-pool" id="tl-pool" aria-label="Cars still to place"></div>' +
-    '<div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" id="tl-lock" disabled>Lock in</button><span class="tl-left" id="tl-left"></span><span class="tl-error" id="tl-err" role="alert"></span></div>' +
+    '<div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" id="tl-lock" disabled>Lock in</button><span class="tl-left" id="tl-left"></span><span class="tl-error" id="tl-err" role="alert"></span></div></div></div>' +
     '<p class="tl-small tl-credits">' + S.set.cars.filter(c => c.by).map(c => esc(c.n) + ': ' + esc(c.by) + ', ' + esc(c.lic)).join(' · ') + (S.set.cars.some(c => c.by) ? '. Photos via Wikimedia Commons, cropped.' : '') + '</p>' +
     '</div>' +
     '<dialog class="tl-dialog" id="tl-confirm"><h2 class="tl-h2">Lock in your list?</h2><p>' + (S.mode === 'today' ? 'A locked list can’t change. You’ll see your Niche Score and how everyone else ranked these cars.' : 'This list won’t count toward the results, but you’ll see how you compare.') + '</p><div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" id="tl-yes">Lock it in</button><button type="button" class="tl-btn" id="tl-no">Keep ranking</button></div></dialog>';
@@ -326,7 +329,7 @@ function drawBoard() {
   const c = S.sel && S.set.cars.find(x => x.id === S.sel);
   host.querySelector('#tl-hint').innerHTML = c
     ? '<div class="tl-hl">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<div><b>' + esc(c.n) + '</b><span class="tl-y">' + esc(c.y) + '</span><span>' + esc(c.f) + '</span><span class="tl-cred">' + credit(c) + '</span><span class="tl-next">Now tap a tier, or drag it there</span></div></div>'
-    : '<div><b>Pick a car</b><span>Tap a car to see it big here, then tap a tier to park it. On a computer you can drag cars too. Cars can move until you lock in.</span></div>';
+    : '<div><b>Pick a car</b><span>Tap a car, then tap a tier to park it.<span class="tl-long"> On a computer you can drag cars too. Cars can move until you lock in.</span></span></div>';
 }
 function place(t, ev) {
   if (!S.sel) return; const id = S.sel;
@@ -463,35 +466,45 @@ function paintResults() {
   if (S.mode === 'today') { const tick = () => { const el = host.querySelector('#tl-count'); if (!el) return clearInterval(timer); el.textContent = hhmmss(msToMidnight()); }; tick(); timer = setInterval(tick, 1000); }
 }
 
-// ---------- owner stats (/games/tier-list/stats) ----------
-// Asks for the key set in Vercel as TIER_STATS_KEY, keeps it for this browser tab only, and shows players per day.
-function paintStats() {
-  if (!document.querySelector('meta[name="robots"][content*="noindex"]')) { const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex'; document.head.appendChild(m); }
-  let key = ''; try { key = sessionStorage.getItem('rs-tier-key') || ''; } catch (e) {}
+// ---------- owner stats (shown in the staff desk's "Tier list" tab) ----------
+// statsNode(getData) returns the stats section. getData resolves to the /api/tier?stats=1 answer;
+// on the live site it is fetched with the staff sign-in cookie, in the test version it is made up.
+function statsNode(getData, note) {
   const fmtT = v => v ? new Date(v).toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' }) : '—';
   const fmtD = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  view.innerHTML = '<div class="n-container tl tl-stats"><h1 class="tl-h1">Tier list stats</h1><p class="tl-small">Only for you. Each player is one browser, counted once per day.</p>' +
-    '<form class="tl-keyform" id="tl-keyform"><label for="tl-key">Stats key</label><input id="tl-key" type="password" autocomplete="current-password" value="' + esc(key) + '"><button class="tl-btn tl-btn--red" type="submit">Show stats</button></form>' +
-    '<p class="tl-error" id="tl-serr" role="alert"></p><div id="tl-sout"></div></div>';
-  const out = host.querySelector('#tl-sout'), err = host.querySelector('#tl-serr');
+  const box = document.createElement('section'); box.className = 'tl tl-stats tl-stats--desk';
+  box.innerHTML = '<h2 class="h3">Daily Tier List</h2><p class="muted">How many people lock in a list each day. Each player is one browser, counted once per day.' + (note ? ' ' + esc(note) : '') + '</p>' +
+    '<p class="tl-error" role="alert"></p><div class="tl-sout"></div>';
+  const out = box.querySelector('.tl-sout'), err = box.querySelector('.tl-error');
   async function load() {
-    err.textContent = ''; out.innerHTML = '<p class="tl-small">Loading…</p>';
-    let j; try { const r = await fetch('/api/tier?stats=1', { headers: { accept: 'application/json', 'x-tier-key': key }, cache: 'no-store' }); j = await r.json(); if (!r.ok) throw new Error(j.error || 'Stats did not load.'); }
-    catch (e) { out.innerHTML = ''; err.textContent = e.message; return; }
-    try { sessionStorage.setItem('rs-tier-key', key); } catch (e) {}
+    err.textContent = ''; out.innerHTML = '<p class="n-empty">Loading tier list stats…</p>';
+    let j; try { j = await getData(); } catch (e) { out.innerHTML = ''; err.textContent = 'Tier list stats couldn’t be loaded: ' + (e.message || e); return; }
     const td = j.days.find(d => d.date === j.today);
     out.innerHTML = '<div class="tl-statgrid">' +
       '<div class="tl-take"><div class="k">Players today</div><div class="v">' + (td ? td.lists : 0).toLocaleString() + '</div></div>' +
       '<div class="tl-take"><div class="k">Different players, last ' + j.keepDays + ' days</div><div class="v">' + j.uniquePlayers.toLocaleString() + '</div></div>' +
       '<div class="tl-take"><div class="k">Played on more than one day</div><div class="v">' + j.returningPlayers.toLocaleString() + '</div></div></div>' +
-      '<table class="tl-stable"><thead><tr><th>Day</th><th>Theme</th><th>Players</th><th>Counted</th><th>Set aside</th><th>Connections</th><th>First</th><th>Latest</th><th>Avg time</th></tr></thead><tbody>' +
+      '<div class="tl-stablewrap"><table class="tl-stable"><thead><tr><th>Day</th><th>Theme</th><th>Players</th><th>Counted</th><th>Set aside</th><th>Connections</th><th>First</th><th>Latest</th><th>Avg time</th></tr></thead><tbody>' +
       (j.days.length ? j.days.map(d => '<tr><td>' + esc(fmtD(d.date)) + (d.day ? ' · #' + d.day : '') + '</td><td>' + esc(d.theme || '') + '</td><td><b>' + d.lists.toLocaleString() + '</b></td><td>' + (d.counted || 0).toLocaleString() + '</td><td>' + (d.kept ? (d.flagged || 0) : '—') + '</td><td>' + (d.kept ? d.connections : '—') + '</td><td>' + (d.kept ? fmtT(d.first) : '—') + '</td><td>' + (d.kept ? fmtT(d.last) : '—') + '</td><td>' + (d.kept && d.avgSecs != null ? d.avgSecs + 's' : '—') + '</td></tr>').join('') : '<tr><td colspan="9">No lists yet.</td></tr>') +
-      '</tbody></table><p class="tl-small">Times are Central. "Set aside" lists came from a connection that had already sent 5 that day, so they don’t count toward the results. Detail columns go blank after ' + j.keepDays + ' days, when single lists are deleted.</p>' +
-      '<div class="tl-actions"><button class="tl-btn" type="button" id="tl-sref">Refresh</button></div>';
-    host.querySelector('#tl-sref').onclick = load;
+      '</tbody></table></div><p class="tl-small">Times are Central. "Set aside" lists came from a connection that had already sent 25 that day, so they don’t count toward the results. Detail columns go blank after ' + j.keepDays + ' days, when single lists are deleted.</p>' +
+      '<div class="tl-actions"><button class="rs-btn rs-btn--sm rs-btn--outline" type="button">Refresh</button></div>';
+    out.querySelector('.tl-actions button').onclick = load;
   }
-  host.querySelector('#tl-keyform').onsubmit = e => { e.preventDefault(); key = host.querySelector('#tl-key').value.trim(); if (key) load(); };
-  if (key) load();
+  load();
+  return box;
+}
+// The live desk's loader: the staff sign-in cookie goes with the request.
+async function liveStats() {
+  const r = await fetch('/api/tier?stats=1', { credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store' });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error(j.error || 'the server answered ' + r.status);
+  return j;
+}
+// The test version's loader: made-up numbers so the tab can be seen.
+function sampleStats() {
+  const t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }), days = [];
+  for (let i = 0; i < 6; i++) { const d = new Date(Date.parse(t + 'T12:00:00Z') - i * 864e5).toISOString().slice(0, 10); const n = Math.round(1500 / (1 + i * .35)); const at = Date.parse(d + 'T06:05:00Z'); days.push({ date: d, day: 6 - i, theme: SAMPLE.theme, lists: n, counted: n - 12, flagged: 12, connections: Math.round(n * .93), first: at, last: at + 16 * 36e5, avgSecs: 74, kept: true }); }
+  return Promise.resolve({ today: t, keepDays: 90, uniquePlayers: 4321, returningPlayers: 1777, days });
 }
 
 // ---------- the reveal (for the daily video) ----------
@@ -550,5 +563,5 @@ function paintReveal(set, tot) {
   };
 }
 
-window.RSTier = { render };
+window.RSTier = { render, statsNode: (live) => live ? statsNode(liveStats) : statsNode(sampleStats, 'Test version: these numbers are made up.') };
 })();

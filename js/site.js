@@ -2331,7 +2331,7 @@ function staffChanged(){ if (!bootDone || !isStaff()) return; if (isEditor()) Ob
 // ---------- routing ----------
 function cmsRoute(h){
   if (h === 'staff') { current = 'staff'; show('pg-desk'); renderStaff(); return true; }
-  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; if (POLLS_ON) pdEl = null; signupsEl = null; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } show('pg-desk'); renderDesk(); return true; }
+  if (h === 'desk' || h.indexOf('desk-') === 0) { current = 'desk'; if (POLLS_ON) pdEl = null; signupsEl = null; tierStatsEl = null; if (h !== 'desk') { deskTab = h.slice(5); deskTabPicked = true; } show('pg-desk'); renderDesk(); return true; }
   if (h === 'write') { current = 'write'; show('pg-write'); renderChooser(); return true; }
   if (h.indexOf('new-') === 0) { current = 'new:' + h.slice(4); show('pg-write'); createStory(h.slice(4)); return true; }
   if (h.indexOf('edit-post-') === 0) { current = 'editpost:' + h.slice(10); show('pg-write'); openFromPost(h.slice(10)); return true; }
@@ -2355,7 +2355,7 @@ window.addEventListener('beforeunload', e => { if (ed && ed.unsaved()) { ed.flus
 // ---------- staff sign-in ----------
 // ---------- live sign-in (Neon Auth) ----------
 const authUI = { mode: 'in', email: '', note: '' };
-let lastAuthBox = null, accessEl = null, signupsEl = null;
+let lastAuthBox = null, accessEl = null, signupsEl = null, tierStatsEl = null;
 const authKey = () => authUI.mode + '|' + authUI.note;
 const authBoxKept = () => (lastAuthBox && lastAuthBox.dataset.key === authKey() ? lastAuthBox : authBox());
 function authError(e){
@@ -2603,6 +2603,7 @@ function renderDesk(){
       ['published', 'Published', ps.filter(p => !(p.published > now)), 'Nothing published yet.']];
     if (POLLS_ON) tabs.push(['polls', 'Polls', null]);
     if (me.role === 'owner') tabs.push(['signups', 'Sign-ups', null]);
+    if (me.role === 'owner' && window.RSTier && window.RSTier.statsNode) tabs.push(['tierlist', 'Tier list', null]);
     tabs.push(['team', 'Team', null]);
   } else {
     const mine = all.filter(s => s._uid === me.id);
@@ -2617,6 +2618,7 @@ function renderDesk(){
   const tab = tabs.find(t => t[0] === deskTab);
   if (deskTab === 'team') { c.appendChild(teamNode()); return; }
   if (POLLS_ON && deskTab === 'polls') { if (!pdEl) pdEl = pollsDeskNode(); c.appendChild(pdEl); return; }
+  if (deskTab === 'tierlist') { if (!tierStatsEl) tierStatsEl = window.RSTier.statsNode(LIVE); c.appendChild(tierStatsEl); return; }
   if (deskTab === 'signups') { if (!signupsEl) signupsEl = LIVE ? liveSignupsNode() : testSignupsNode(); c.appendChild(signupsEl); return; }
   const list = tab[2];
   if (!list.length) { const e = el('div', 'n-empty'); e.appendChild(el('p', '', tab[3])); if (deskTab === 'mine' || deskTab === 'drafts') e.appendChild(link('#write', 'rs-btn rs-btn--solid', 'New story')); c.appendChild(e); return; }

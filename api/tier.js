@@ -4,7 +4,7 @@
 //   GET  /api/tier?date=YYYY-MM-DD  that day's set plus everyone's results (public totals only)
 //   GET  /api/tier?day=N           the same, by day number (#1 is launch day)
 //   POST /api/tier                 lock in a list: { date, player, picks, took }
-//   GET  /api/tier?stats=1         owner stats (players per day), needs header x-tier-key = TIER_STATS_KEY
+//   GET  /api/tier?stats=1         owner stats (players per day) for the staff desk; needs the owner signed in
 //
 // Storage (Neon Postgres, tables made on first use):
 //   rs_tier_lists   one row per list: date, scrambled player ID, picks, scrambled connection, raw score, time taken
@@ -12,12 +12,12 @@
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
 //   rs_tier_days    a day's final results, written once after midnight Central
 // Nothing that identifies a person is stored or returned: player and connection IDs are one-way scrambled.
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { SETS } from './_lib/tier-sets.js';
 import { TIERS, NEVER, BINS, crowd, rawScore, binOf } from './_lib/tier-core.js';
 
 const MIN_MS = 15000;        // a list that took under 15 seconds is refused
-const PER_CONN = 5;          // lists per connection per day; more are kept but set aside
+const PER_CONN = 25;         // lists per connection per day; more are kept but set aside
 const TZ = 'America/Chicago';
 
 // ---------- database ----------
@@ -190,15 +190,21 @@ async function lockIn(req) {
 }
 
 // ---------- owner stats ----------
-function keyOk(req) {
-  const want = process.env.TIER_STATS_KEY || '';
-  const got = req.headers.get('x-tier-key') || '';
-  if (!want || got.length !== want.length) return false;
-  return timingSafeEqual(Buffer.from(got), Buffer.from(want));
+// Shown in the staff desk (the © in the footer). The site's own /api/me says who is signed in,
+// using the same staff sign-in cookie, so this function needs no login code or key of its own.
+async function staffRole(req) {
+  const cookie = req.headers.get('cookie') || '';
+  if (!cookie) return '';
+  try {
+    const r = await fetch(new URL('/api/me', req.url), { headers: { cookie, accept: 'application/json' }, cache: 'no-store' });
+    if (!r.ok) return '';
+    const j = await r.json();
+    return (j && j.role) || '';
+  } catch (e) { return ''; }
 }
 async function getStats(req) {
-  if (!process.env.TIER_STATS_KEY) return json({ error: 'Stats are off. Add a TIER_STATS_KEY environment variable in Vercel, then redeploy.' }, 503);
-  if (!keyOk(req)) return json({ error: 'That key is not right.' }, 401);
+  const role = await staffRole(req);
+  if (role !== 'owner') return json({ error: role ? 'Only the owner can see tier list stats.' : 'Sign in to the staff desk to see tier list stats.' }, role ? 403 : 401);
   const sql = await getSql(); await setup(sql);
   const t = today();
   const [days, closed, all, back] = await Promise.all([
