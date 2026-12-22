@@ -2719,7 +2719,7 @@ function deskSections(){
   const add = (key, label, group, icon, opt) => S.push(Object.assign({ key, label, group, icon }, opt || {}));
   if (owner) {
     add('overview', 'Overview', '', 'overview');
-    add('results', 'Results', 'Daily Tier List', 'results');
+    add('results', 'Day report', 'Daily Tier List', 'results');
     add('trends', 'Trends', 'Daily Tier List', 'trends');
     add('picks', 'Your picks', 'Daily Tier List', 'picks', { badge: 'picks' });
     add('players', 'Players', 'Daily Tier List', 'players');

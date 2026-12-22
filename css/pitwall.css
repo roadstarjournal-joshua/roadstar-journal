@@ -230,3 +230,103 @@
 @media (max-width:520px){#deskLink{display:none!important}}
 /* in the black tooltip, swatches get a white edge so black series still show */
 .pw-tip .pw-sw--line{height:4px;box-shadow:0 0 0 1px #fff}
+
+/* ---------- Day report (22 Dec 2026): one day, every card driven by the day picker ----------
+   Tiers in data run dark to light, S black to F light gray, always with the letter on them
+   (the game's pastel tier colors sit too close together to read as data). */
+.pw-span12{grid-column:span 12}
+.pw-rep{transition:opacity .15s}
+.pw-rep.is-busy{opacity:.45;pointer-events:none}
+.pw-rgrid>.pw-kpis{margin:0}
+.pw-tip--float{position:fixed;z-index:50}
+.pw-chart--pick{cursor:pointer}
+.pw-t{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;font:800 14px/1 var(--font-sans);vertical-align:middle}
+.pw-t--S,.pw-ts-S{background:#000;color:#fff}.pw-t--A,.pw-ts-A{background:#2A2B2F;color:#fff}.pw-t--B,.pw-ts-B{background:#55575C;color:#fff}
+.pw-t--C,.pw-ts-C{background:#86888D;color:#000}.pw-t--D,.pw-ts-D{background:#B5B7BB;color:#000}.pw-t--F,.pw-ts-F{background:#E9EAEC;color:#000;box-shadow:inset 0 0 0 1px var(--chrome)}
+.pw-t--none{background:#fff;color:var(--steel);box-shadow:inset 0 0 0 1px var(--chrome)}
+.pw-thumb{width:72px;aspect-ratio:16/9;object-fit:cover;display:block;flex:none;background:var(--smoke)}
+
+/* the day: theme, players and what changed */
+.pw-hero .pw-cb{padding:20px 22px 22px}
+.pw-kick{margin:0;font:600 13px/18px var(--font-sans);color:var(--steel)}
+.pw-theme{margin:4px 0 0;font:italic 900 26px/1.1 var(--font-sans);letter-spacing:-.01em}
+.pw-big{margin-top:18px;font:italic 900 56px/1 var(--font-sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pw-bigl{margin:4px 0 0;font:600 14px/18px var(--font-sans);color:var(--asphalt)}
+.pw-facts{list-style:none;margin:16px 0 0;padding:0;border-top:1px solid var(--hair)}
+.pw-facts li{padding:8px 0;border-bottom:1px solid var(--hair);font:500 13px/18px var(--font-sans);color:var(--asphalt)}
+.pw-facts li:last-child{border-bottom:0}
+
+/* callouts for the post, and the caption draft */
+.pw-calls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.pw-call{display:flex;flex-direction:column;gap:10px;min-width:0;padding:14px 16px 16px;border:1px solid var(--hair);border-top:3px solid #000;background:#fff}
+.pw-call.hot{border-top-color:var(--accent)}
+.pw-callh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pw-callk{font:700 13px/18px var(--font-sans);color:var(--steel)}
+.pw-copy{height:28px;padding:0 10px;border:1px solid var(--steel);background:#fff;color:#000;font:600 12px/1 var(--font-sans);cursor:pointer}
+.pw-copy:hover{border-color:#000}
+.pw-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pw-callcar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.pw-callcar>div:only-child{grid-column:1/-1}
+.pw-callcar .pw-thumb{width:84px}
+.pw-callcar b{display:block;margin-bottom:6px;font:800 16px/20px var(--font-sans)}
+.pw-callcar b.pw-callbig{margin:0;font:italic 900 28px/1.1 var(--font-sans)}
+.pw-line{margin:0;font:600 15px/22px var(--font-sans);color:#000}
+.pw-callf{margin:auto 0 0;font:500 12px/17px var(--font-sans);color:var(--steel)}
+.pw-capt{display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--hair)}
+.pw-captt h3{margin:0;font:700 15px/20px var(--font-sans)}
+.pw-captt p{margin:2px 0 0;font:500 13px/18px var(--font-sans);color:var(--steel)}
+.pw-capta{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--steel);background:#fff;color:#000;font:500 14px/21px var(--font-sans);resize:vertical}
+.pw-capta:focus{outline:2px solid #000;outline-offset:1px}
+.pw-capt .pw-actions{margin-top:0}
+@media (min-width:1320px){.pw-callbody{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}.pw-callbody .pw-capt{margin-top:0;padding:0;border-top:0;position:sticky;top:96px}}
+
+/* everyone's list and yours */
+.pw-boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.pw-boards h3{margin:0 0 8px;font:700 14px/18px var(--font-sans)}
+.pw-board{border:1px solid var(--hair)}
+.pw-brow{display:grid;grid-template-columns:48px minmax(0,1fr);min-height:50px;border-bottom:1px solid var(--hair)}
+.pw-brow:last-child{border-bottom:0}
+.pw-blab{display:grid;place-items:center;background:var(--smoke);border-right:1px solid var(--hair)}
+.pw-bcars{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 8px}
+.pw-bcar{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border:1px solid var(--hair);background:#fff;font:600 12px/16px var(--font-sans)}
+.pw-bcar.diff{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);cursor:help}
+.pw-bcar.diff:focus-visible{outline:2px solid #000;outline-offset:2px}
+.pw-bimg{width:40px;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--smoke)}
+.pw-bnone{font:600 13px/1 var(--font-sans);color:var(--chrome)}
+
+/* each car's split: one 100% bar, S to F, 2px gaps; the red outline is your pick */
+.pw-legend--tiers .pw-t{width:22px;height:22px;font-size:12px}
+.pw-sw--nv{background:repeating-linear-gradient(135deg,var(--steel) 0 2px,#fff 2px 4px);box-shadow:inset 0 0 0 1px var(--steel)}
+.pw-sw--rs{width:14px;height:14px;background:#fff;box-shadow:inset 0 0 0 2px var(--accent)}
+.pw-splits{display:flex;flex-direction:column}
+.pw-srow{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) 120px;gap:16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--hair)}
+.pw-srow:last-child{border-bottom:0}
+.pw-srow .pw-car{min-width:0}
+.pw-split{display:flex;gap:2px;height:30px;min-width:0}
+.pw-split>span{display:flex;align-items:center;justify-content:center;min-width:2px;overflow:hidden}
+.pw-split>span i{font:700 11px/1 var(--font-sans);font-style:normal;white-space:nowrap;pointer-events:none}
+.pw-split>span.rs{box-shadow:inset 0 0 0 3px var(--accent)}
+.pw-split--sm{height:12px;gap:1px}
+.pw-split--sm>span.rs{box-shadow:inset 0 0 0 2px var(--accent)}
+.pw-split--empty{display:flex;align-items:center;font:500 13px/1 var(--font-sans);color:var(--steel)}
+.pw-snv{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;align-items:center;font:600 13px/1 var(--font-sans)}
+.pw-snv i{display:block;height:10px;max-width:100%;background:repeating-linear-gradient(135deg,var(--steel) 0 2px,#fff 2px 4px);box-shadow:inset 0 0 0 1px var(--steel)}
+.pw-snv span{text-align:right;font-variant-numeric:tabular-nums}
+
+/* small charts made of bars */
+.pw-ptl{font:600 12px var(--font-sans);fill:var(--asphalt)}
+.pw-ptl.hi{font-weight:800;fill:#000}
+.pw-hbars{display:flex;flex-direction:column;gap:8px}
+.pw-hbar{display:grid;grid-template-columns:minmax(90px,150px) minmax(0,1fr) 44px;gap:12px;align-items:center;font:600 13px/18px var(--font-sans)}
+.pw-hbar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pw-hbar .t{height:18px;background:var(--smoke)}
+.pw-hbar .t i{display:block;height:100%;background:repeating-linear-gradient(135deg,var(--steel) 0 2px,#fff 2px 4px);box-shadow:inset 0 0 0 1px var(--steel)}
+.pw-hbar--tier{grid-template-columns:32px minmax(0,1fr) 44px}
+.pw-hbar--tier .t{height:28px}
+.pw-hbar--tier .t i.pw-ts-S,.pw-hbar--tier .t i.pw-ts-A,.pw-hbar--tier .t i.pw-ts-B,.pw-hbar--tier .t i.pw-ts-C,.pw-hbar--tier .t i.pw-ts-D{box-shadow:none}
+.pw-hbar--tier .t i.pw-ts-S{background:#000}.pw-hbar--tier .t i.pw-ts-A{background:#2A2B2F}.pw-hbar--tier .t i.pw-ts-B{background:#55575C}.pw-hbar--tier .t i.pw-ts-C{background:#86888D}.pw-hbar--tier .t i.pw-ts-D{background:#B5B7BB}.pw-hbar--tier .t i.pw-ts-F{background:#E9EAEC;box-shadow:inset 0 0 0 1px var(--chrome)}
+.pw-hbar b{text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:980px){.pw-boards{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.pw-big{font-size:46px}.pw-srow{grid-template-columns:minmax(0,1fr);gap:8px}.pw-snv{grid-template-columns:minmax(0,1fr) 40px}}
+@media (max-width:420px){.pw-calls{grid-template-columns:minmax(0,1fr)}.pw-callcar .pw-thumb{width:64px}.pw-brow{grid-template-columns:40px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){.pw-rep{transition:none}}
