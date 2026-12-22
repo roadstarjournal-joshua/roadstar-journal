@@ -8,7 +8,7 @@ const POLLS_ON = false;
 // Articles are off for now (21 Dec 2026). The front page shows videos, the live stream and the tools instead.
 // Story, section, author and tag pages send readers to the front page. The stories stay saved, and signed-in staff can still open them.
 const ARTICLES_ON = false;
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live', 'pg-tier', 'pg-me'].concat(POLLS_ON ? ['pg-polls'] : []);
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-pay', 'pg-videos', 'pg-live', 'pg-tier', 'pg-me'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -270,7 +270,8 @@ const V_ICON = {
   out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   gauge: 'M3.5 17a9 9 0 1 1 17 0M12 14l4-4',
   wallet: 'M3 6h18v13H3zM3 10h18M16 14.5h2',
-  loan: 'M19 5 5 19M7 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M17 14.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5'
+  loan: 'M19 5 5 19M7 4.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5M17 14.5a2.5 2.5 0 1 1 0 5a2.5 2.5 0 1 1 0-5',
+  paycheck: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h4'
 };
 function vSvg(name, cls){
   const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
@@ -480,18 +481,19 @@ function liveBand(onPage){
 }
 
 // ---------- front page (while articles are off) ----------
-// 1. Live now bar (only while live)  2. The three tools  3. Latest Shorts  4. Dream Car LIVE  5. Sign up
+// 1. Live now bar (only while live)  2. The four tools  3. Latest Shorts  4. Dream Car LIVE  5. Sign up
 // TikTok, YouTube and Discord links sit in the footer on every page (Follow RoadStar).
 const HOME_TOOLS = [
   ['#tools-safe-pricing', 'gauge', 'Automotive Safe Pricing Tool', 'Start with a car’s price', 'See the monthly payment, insurance, gas and upkeep, and the pay it takes to own it comfortably.', 'Price a car'],
   ['#tools-car-budget', 'wallet', 'Car Budget Planner', 'Start with your monthly budget', 'Work back from what you can spend each month to the most car it buys, with searches to help you find it.', 'Plan a budget'],
-  ['#tools-loan-calculator', 'loan', 'Loan Calculator', 'Start with a loan', 'Payments, interest and payoff, with charts that change as you type. Compare loans, or see what paying extra saves.', 'Open the calculator', 'New']
+  ['#tools-loan-calculator', 'loan', 'Loan Calculator', 'Start with a loan', 'Payments, interest and payoff, with charts that change as you type. Compare loans, or see what paying extra saves.', 'Open the calculator'],
+  ['#tools-paycheck-planner', 'paycheck', 'Paycheck Planner', 'Start with your paycheck', 'Your take-home pay after taxes, then a budget for everything else, with your car in it. See what’s left each month.', 'Plan your paycheck', 'New']
 ];
 function homeTools(){
   const s = el('section', 'v-hero');
   const t = el('div', 'v-hero-t');
   t.appendChild(el('h1', 'd-l', 'Run the numbers before you buy.'));
-  t.appendChild(el('p', 'v-hero-p', 'Three free calculators from the RoadStar videos. Start with a car, a budget or a loan, and see what it really costs. They run in your browser, and nothing is saved unless you save a report to your profile.'));
+  t.appendChild(el('p', 'v-hero-p', 'Free tools from the RoadStar videos. Start with a car, a budget, a loan or your paycheck, and see what it really costs. They run in your browser, and nothing is sent to us unless you save a report to your profile.'));
   s.appendChild(t);
   const g = el('div', 'v-toolcards');
   HOME_TOOLS.forEach(([href, ic, name, start, desc, go, tag]) => {
@@ -674,7 +676,7 @@ RoadStar is made by RoadStar Media for people who love to drive.
 
 We make short videos about cars, with new ones on our [Videos](#videos) page every week. Most nights we go live for [Dream Car LIVE](#live) on TikTok and YouTube, where you tell us your dream car and we look it up together on screen.
 
-We also make free tools for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, the [Car Budget Planner](#tools-car-budget), which starts with what you can spend each month and shows the most car it buys, and the [Loan Calculator](#tools-loan-calculator), which shows the payment, interest and payoff for any loan.
+We also make free tools for drivers: the [Automotive Safe Pricing Tool](#tools-safe-pricing), which shows what a car really costs each month and the pay it takes to afford it, the [Car Budget Planner](#tools-car-budget), which starts with what you can spend each month and shows the most car it buys, the [Loan Calculator](#tools-loan-calculator), which shows the payment, interest and payoff for any loan, and the [Paycheck Planner](#tools-paycheck-planner), which works out your take-home pay and helps you budget around it, car included.
 
 RoadStar Media is building more for drivers, and this is where it starts. To hear what’s next, [sign up for updates](#sign-up).
 
@@ -717,7 +719,9 @@ Car makes, model names and logos are trademarks of their owners. We use them onl
 
 ## Tools
 
-Our tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) give estimates, not financial advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
+Our tools (the Automotive Safe Pricing Tool, the Car Budget Planner, the Loan Calculator and the Paycheck Planner) give estimates, not financial or tax advice. Your real rate, taxes, insurance and running costs depend on your credit, the car and where you live, so check the numbers with your lender and dealer before you buy.
+
+The Paycheck Planner's taxes are estimates for wages from one job, using 2026 federal and state rates. Your pay stub, your employer or a tax professional has the final word.
 
 The Car Budget Planner's searches and AI prompt are starting points. We don't control what Google or any AI assistant shows you, so check prices, listings and advice for yourself.
 
@@ -773,7 +777,7 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 
 - You don’t need an account to read RoadStar or play its games, and we don’t ask readers for their real name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
-- Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved, unless you choose Save to my profile. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
+- Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner, the Loan Calculator and the Paycheck Planner) work entirely in your browser. The Paycheck Planner also keeps your pay and budget in your browser’s storage on your device, so they’re there when you come back; we never receive them, and Start over clears them. What you type into them isn’t sent to us or saved, unless you choose Save to my profile. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
 - The Daily Tier List doesn’t need an account. If you choose to make a RoadStar profile, we keep your username, your email address, the lists you play and any tool reports you save. Without one, your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
 - Our videos come from YouTube. Their pictures load from YouTube’s servers, and a video loads from YouTube only when you open it. YouTube’s privacy policy covers what it collects then.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
@@ -1034,6 +1038,17 @@ function renderLoan(){
   if (window.RSLoan) { try { window.RSLoan.mount(host); if (window.RSProfile) window.RSProfile.tool('loan-calculator', host); return; } catch (e) { console.error(e); } }
   if (host.querySelector('.n-empty, .ln')) return;
   const d = el('div', 'n-empty'); d.appendChild(el('h2', 'h2', 'The Loan Calculator didn’t load')); d.appendChild(el('p', '', 'Reload the page to try again.')); host.appendChild(d);
+}
+
+// The Paycheck Planner (/tools/paycheck-planner, 22 Dec 2026): its own file, js/paycheck.js (window.RSPay).
+const PP_TITLE = 'Paycheck Planner | RoadStar Journal';
+const PP_DESC = 'Free paycheck and budget planner: your 2026 take-home pay after federal, state, Social Security and Medicare taxes, then a monthly budget with your car costs in it.';
+function renderPay(){
+  document.title = PP_TITLE; setDesc(PP_DESC);
+  const host = $('pp-host');
+  if (window.RSPay) { try { window.RSPay.mount(host); return; } catch (e) { console.error(e); } }
+  if (host.querySelector('.n-empty, .pp')) return;
+  const d = el('div', 'n-empty'); d.appendChild(el('h2', 'h2', 'The Paycheck Planner didn’t load')); d.appendChild(el('p', '', 'Reload the page to try again.')); host.appendChild(d);
 }
 
 // ---------- tools: "Every Loan, Every Budget" ----------
@@ -3561,6 +3576,7 @@ function route(){
   else if (h === 'polls') { current = 'polls'; show('pg-polls', null, 'polls'); renderPolls(null); }
   else if (h === 'tools-car-budget' || h === 'car-budget') { current = 'tools-budget'; show('pg-car-budget', 'tool', 'tools'); renderCarBudget(); }
   else if (h === 'tools-loan-calculator' || h === 'loan-calculator' || h === 'tools-loan') { current = 'tools-loan'; show('pg-loan', 'tool', 'tools'); renderLoan(); }
+  else if (h === 'tools-paycheck-planner' || h === 'paycheck-planner' || h === 'tools-paycheck') { current = 'tools-pay'; show('pg-pay', 'tool', 'tools'); renderPay(); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
   else if (h === 'me') { current = 'me'; show('pg-me', null, 'account'); if (window.RSProfile) window.RSProfile.page($('pg-me')); }
   else if (h === 'games' || h.indexOf('games-') === 0) { current = 'games'; show('pg-tier', 'game', 'games'); if (window.RSTier) window.RSTier.render($('pg-tier'), h === 'games' ? 'games-tier-list' : h); }
@@ -3580,7 +3596,7 @@ function rerender(){
   else if (current.indexOf('tag:') === 0) renderTag(current.slice(4));
   else if (current.indexOf('info:') === 0) { /* fixed text, nothing to refresh */ }
   else if (current === 'polls' || current.indexOf('poll:') === 0) { /* loads its own data; redrawing would lose a half-made vote */ }
-  else if (current === 'tools' || current === 'tools-budget' || current === 'tools-loan') { /* the tools keep their own state */ }
+  else if (current === 'tools' || current === 'tools-budget' || current === 'tools-loan' || current === 'tools-pay') { /* the tools keep their own state */ }
   else if (current === 'me') { /* js/profile.js keeps this page up to date */ }
   else if (current === 'games') { /* the tier list keeps its own state; redrawing would lose a half-made list */ }
   else if (window.CMS) window.CMS.rerender(current);

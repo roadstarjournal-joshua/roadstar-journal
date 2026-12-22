@@ -1,0 +1,157 @@
+/* RoadStar Paycheck Planner (22 Dec 2026). Builds on the pricing tool's .stb-* styles (css/safe-pricing.css)
+   and the Loan Calculator's .ln-* page parts. Brand: black and grays for money, Taillight Red only for the car
+   and for being over budget. Straight edges throughout. */
+#pg-pay{--stb-sticky-top:97px}
+.pp .stb-results{z-index:1}
+.pp-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pp-flash{margin:-24px 0 32px;padding:12px 16px;background:var(--smoke);border-left:3px solid var(--black);font-size:15px;line-height:22px}
+.pp-flash[hidden]{display:none}
+.pp .stb-seg button{text-align:center;padding:0 8px}
+.pp-intro{margin:12px 0 18px;font-size:15px;line-height:24px;color:var(--asphalt);max-width:640px}
+
+/* more options */
+.pp-more{border-top:1px solid var(--chrome);border-bottom:1px solid var(--chrome)}
+.pp-more summary{display:flex;align-items:center;gap:10px;min-height:52px;font-size:15px;font-weight:700;cursor:pointer;list-style:none}
+.pp-more summary::-webkit-details-marker{display:none}
+.pp-more summary::before{content:"";width:8px;height:8px;margin:0 4px 3px 2px;border-right:2px solid var(--black);border-bottom:2px solid var(--black);transform:rotate(-45deg);transition:transform .15s}
+.pp-more[open] summary::before{transform:rotate(45deg);margin-bottom:6px}
+.pp-more summary:focus-visible{outline:2px solid var(--black);outline-offset:2px}
+.pp-more .stb-fields{margin:4px 0 22px}
+
+/* where your pay goes first */
+.pp-pay{margin-top:32px;padding:24px;background:var(--white);box-shadow:inset 0 0 0 1px var(--chrome)}
+.pp-pay-h{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
+.pp-pay-h h3{margin:0;font-size:18px;line-height:24px;font-weight:800;font-style:italic}
+.pp-pay-h p{margin:0;font-size:14px;color:var(--steel);font-weight:600}
+.pp-bar{display:flex;gap:2px;height:28px;margin:16px 0 6px}
+.pp-bar span{display:flex;align-items:center;padding:0 8px;min-width:0;overflow:hidden;font-size:12px;font-weight:700;white-space:nowrap}
+.pp-bar-take{background:var(--black);color:var(--white)}
+.pp-bar-tax{background:var(--steel);color:var(--white)}
+.pp-bar-pre{background:var(--chrome);color:var(--black)}
+.pp-sw{display:inline-block;width:10px;height:10px;margin-right:8px;vertical-align:-1px}
+.pp-paytbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}
+.pp-paytbl th,.pp-paytbl td{padding:9px 0;border-top:1px solid var(--chrome);text-align:left;font-weight:500}
+.pp-paytbl td.num,.pp-paytbl th.num{text-align:right;padding-left:16px;white-space:nowrap}
+.pp-paytbl thead th{border-top:0;padding-top:4px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--steel)}
+.pp-paytbl tbody th small{display:block;font-size:12px;color:var(--steel);margin-left:18px}
+.pp-paytbl tfoot th,.pp-paytbl tfoot td{border-top:2px solid var(--black);font-weight:800}
+
+/* the budget table */
+.pp-tblwrap{overflow-x:auto}
+.pp-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.pp-tbl thead th:nth-child(2){width:140px}.pp-tbl thead th:nth-child(3){width:124px}.pp-tbl thead th:nth-child(4){width:92px}.pp-tbl thead th:nth-child(5){width:96px}.pp-tbl thead th:nth-child(6){width:40px}
+.pp-tbl thead th{padding:0 10px 8px 0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--steel);text-align:left;white-space:nowrap}
+.pp-tbl th.num,.pp-tbl td.num{text-align:right}
+.pp-tbl .pp-gh th,.pp-tbl .pp-gh td{padding:22px 10px 8px 0;border-bottom:2px solid var(--black);font-size:17px;line-height:22px;font-weight:800;font-style:italic;text-align:left}
+.pp-tbl .pp-gh td.num{text-align:right;font-style:normal;font-size:15px}
+.pp-gh-link{margin-left:14px;font-size:13px;font-weight:700;font-style:normal;color:var(--black);text-underline-offset:3px}
+.pp-tbl .pp-row td{padding:6px 10px 6px 0;border-bottom:1px solid var(--chrome);vertical-align:middle}
+.pp-name{width:100%;height:40px;padding:0 10px;border:0;background:transparent;font-size:15px;font-weight:600;box-shadow:inset 0 0 0 1px transparent}
+.pp-name:hover{box-shadow:inset 0 0 0 1px var(--chrome)}
+.pp-name:focus{outline:0;box-shadow:inset 0 0 0 2px var(--black);background:var(--white)}
+.pp-name::placeholder,.pp-a::placeholder{color:var(--steel);opacity:1;font-weight:500}
+.pp-c-amt{width:130px}
+.pp-amt,.pp-f{height:40px}
+.pp-amt input,.pp-f select{font-size:15px;padding:0 10px}
+.pp-amt .stb-pre{padding-left:10px;font-size:15px}
+.pp-c-f{width:122px}
+.pp-f.stb-box--select select{padding-right:30px}
+.pp-f.stb-box--select::after{right:12px;width:7px;height:7px}
+.pp-c-mo{width:84px;font-weight:700;font-size:15px;white-space:nowrap}
+.pp-c-p{width:64px;color:var(--steel);font-size:14px;white-space:nowrap}
+.pp-c-x{width:40px;text-align:right}
+.pp-x{width:36px;height:36px;display:inline-grid;place-items:center;border:0;background:none;color:var(--steel);cursor:pointer}
+.pp-x svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.pp-x:hover{color:var(--black);background:var(--smoke)}
+.pp-x:focus-visible{outline:2px solid var(--black);outline-offset:-2px}
+.pp-tbl .pp-add td{padding:8px 0 0}
+.pp-addbtn{height:40px;padding:0 2px;border:0;background:none;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.pp-addbtn::before{content:"+";display:inline-block;margin-right:8px;text-decoration:none;font-size:18px;line-height:1}
+.pp-addbtn:focus-visible{outline:2px solid var(--black);outline-offset:2px}
+.pp-tbl tfoot th,.pp-tbl tfoot td{padding:12px 10px 12px 0;font-size:16px;font-weight:700;text-align:left;border-top:2px solid var(--black)}
+.pp-tbl tfoot td.num{text-align:right}
+.pp-tbl tfoot .pp-left th,.pp-tbl tfoot .pp-left td{border-top:1px solid var(--chrome);font-size:19px;font-weight:900;font-style:italic}
+.pp-tbl.is-over tfoot .pp-left th,.pp-tbl.is-over tfoot .pp-left td{color:var(--red)}
+
+/* results panel */
+.pp-leftbig.is-over b{color:var(--red)}
+.pp-sub{margin:0;font-size:15px;line-height:22px;color:var(--asphalt)}
+.pp-results{position:sticky}
+.pp-split{position:relative;display:flex;gap:2px;height:16px;margin-top:22px;background:transparent}
+.pp-split span{display:block;height:100%;min-width:0}
+.pp-bar span[style^="flex:0.0000 "],.pp-split span[style^="flex:0.000 "]{display:none}
+.pp-s-car{background:var(--red)}
+.pp-s-other{background:var(--black)}
+.pp-s-left{background:var(--white);box-shadow:inset 0 0 0 1px var(--steel)}
+.stb-split-key i.pp-s-left{box-shadow:inset 0 0 0 1px var(--steel)}
+.pp-overmark{position:relative;height:0}
+.pp-overmark::before{content:"";position:absolute;left:0;top:-20px;width:2px;height:22px;background:var(--red);margin-left:-1px}
+.pp-overmark span{position:absolute;top:4px;left:0;transform:translateX(-50%);font-size:11px;font-weight:700;color:var(--red);white-space:nowrap}
+.pp-results .stb-split-key{margin-top:12px}
+.pp-results .stb-overmark + .stb-split-key{margin-top:22px}
+.pp-carchk{margin-top:24px;padding:18px 18px 16px;border-top:0;background:var(--white)}
+.pp-carchk .stb-k-row{justify-content:space-between}
+.pp-carchk .stb-pill{height:26px;font-size:12px}
+.pp-carchk .stb-earn-m small{font-size:15px;font-weight:700;color:var(--steel);margin-left:4px}
+.pp-carline{margin:8px 0 0;font-size:14px;line-height:21px;color:var(--asphalt)}
+
+/* month at a glance */
+.pp-barlist{display:grid;gap:4px;max-width:980px}
+.pp-barrow{display:grid;grid-template-columns:200px minmax(0,1fr) 250px 60px;align-items:center;gap:16px;padding:8px 0;border-bottom:1px solid var(--chrome);font-size:15px}
+.pp-br-l{font-weight:700}
+.pp-br-t{height:14px;background:var(--smoke)}
+.pp-br-t i{display:block;height:100%;max-width:100%;background:var(--black)}
+.pp-br-car .pp-br-t i{background:var(--red)}
+.pp-br-left .pp-br-t i{background:var(--white);box-shadow:inset 0 0 0 1px var(--steel)}
+.pp-br-v{color:var(--steel);font-size:14px;font-variant-numeric:tabular-nums}
+.pp-br-v b{color:var(--black)}
+.pp-br-p{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.pp-overnote{margin:16px 0 0;font-size:15px;color:var(--red);font-weight:600}
+
+/* phones: a bar with what's left, and the table as stacked lines */
+.pp-phonebar{display:none}
+@media (max-width:900px){
+  .pp-phonebar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--black);color:var(--white)}
+  .pp-phonebar div{display:flex;flex-direction:column}
+  .pp-phonebar span{font-size:12px;font-weight:600;color:var(--chrome)}
+  .pp-phonebar b{font-size:22px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+  .pp-phonebar.is-over b{color:#ff8a8a}
+  .pp-phonebar a{display:inline-flex;align-items:center;height:40px;padding:0 14px;background:var(--white);color:var(--black);font-size:14px;font-weight:700;text-decoration:none}
+  .pp{padding-bottom:72px}
+  .pp-barrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .pp-br-t{grid-column:1/-1;grid-row:2}
+  .pp-br-v{grid-column:1/-1;grid-row:3}
+  .pp-br-p{grid-row:1;grid-column:2}
+}
+@media (max-width:700px){
+  .pp-tbl thead{display:none}
+  .pp-tbl,.pp-tbl tbody,.pp-tbl tfoot{display:block}
+  .pp-tbl tr{display:grid}
+  .pp-tbl .pp-gh{grid-template-columns:minmax(0,1fr) auto auto;align-items:baseline;gap:10px;border-bottom:2px solid var(--black);padding:22px 0 8px}
+  .pp-tbl .pp-gh th,.pp-tbl .pp-gh td{padding:0;border:0}
+  .pp-tbl .pp-gh td:empty{display:none}
+  .pp-gh-link{display:block;margin:4px 0 0}
+  .pp-tbl .pp-row{grid-template-columns:minmax(0,1fr) 112px 40px;grid-template-areas:"name name x" "amt f f" "mo p p";gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--chrome)}
+  .pp-tbl .pp-row td{padding:0;border:0;width:auto}
+  .pp-c-name{grid-area:name}.pp-c-amt{grid-area:amt}.pp-c-f{grid-area:f}.pp-c-x{grid-area:x}
+  .pp-c-mo{grid-area:mo;text-align:left!important;font-size:14px}
+  .pp-c-mo::after{content:" a month"}
+  .pp-c-p{grid-area:p;text-align:right}
+  .pp-c-p::after{content:" of take-home"}
+  .pp-tbl tfoot tr{grid-template-columns:minmax(0,1fr) auto auto;gap:12px;border-top:2px solid var(--black)}
+  .pp-tbl tfoot .pp-left{border-top:1px solid var(--chrome)}
+  .pp-tbl tfoot th,.pp-tbl tfoot td{border:0}
+  .pp-tbl tfoot td:empty{display:none}
+  .pp-pay{padding:16px}
+  .pp-paytbl{font-size:14px}
+  .pp-paytbl td.num,.pp-paytbl th.num{padding-left:10px}
+  .pp-paytbl th:nth-child(4),.pp-paytbl td:nth-child(4){display:none}
+}
+@media (max-width:480px){.pp-half{grid-column:1/-1}}
+@media (max-width:420px){
+  .pp-tbl .pp-row{grid-template-columns:minmax(0,1fr) 104px 36px}
+  .pp-c-p::after{content:""}
+}
+@media print{.pp-phonebar,.pp-addbtn,.pp-x,.stb-toolbar{display:none!important}}
+/* the pricing tool's "Budget around this car" is a link among buttons: line it up with them */
+.stb-toolbar-actions a.stb-link{display:inline-flex;align-items:center;color:inherit}

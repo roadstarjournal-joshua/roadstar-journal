@@ -9,7 +9,7 @@ import { POLLS_ON } from './_lib/features.js';
 // front page, so the sitemap leaves out the sections and stories until they come back.
 const ARTICLES_ON = false;
 const PAGES = ['/', ...(ARTICLES_ON ? ['/news', '/reviews', '/opinion', '/features'] : []), ...(POLLS_ON ? ['/polls'] : []),
-  '/tools/safe-pricing', '/tools/car-budget', '/tools/loan-calculator', '/videos', '/live',
+  '/tools/safe-pricing', '/tools/car-budget', '/tools/loan-calculator', '/tools/paycheck-planner', '/games/tier-list', '/videos', '/live',
   '/sign-up', '/about', '/contact', '/terms', '/privacy', '/credits'];
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = ms => new Date(ms).toISOString().slice(0, 10);
