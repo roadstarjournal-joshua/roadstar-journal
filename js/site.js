@@ -783,7 +783,7 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 ### When you read the site
 
 - **Technical information.** Like every website, our servers receive your IP address, your browser and device type, the address of the page you asked for and the time. Our hosting provider keeps this in server logs for a limited time, to run the site and protect it from abuse.
-- **No tracking of our own.** We don’t use our own analytics or tracking cookies. The advertising cookies described below are set by Google and other ad companies.
+- **Visit counts.** We use Vercel Web Analytics to count page views and see which pages people visit and where they came from. It doesn’t use cookies. It tells visits apart with a code made from each request that resets every day, so it can’t follow you from day to day or across other websites. We don’t set tracking cookies of our own; the advertising cookies described below are set by Google and other ad companies.
 
 ### When you watch a video
 
@@ -852,7 +852,7 @@ An ad on RoadStar isn’t an endorsement of the product or company it promotes.
 
 We use these companies to run the site. They handle information only to provide their service to us:
 
-- **Vercel** hosts the site and stores its photos.
+- **Vercel** hosts the site, stores its photos and counts page visits.
 - **Neon** runs our database and sign-in, emails sign-in codes, and stores Daily Tier List results, RoadStar profiles and saved reports.
 - **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
