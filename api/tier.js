@@ -4,6 +4,7 @@
 //   GET  /api/tier?date=YYYY-MM-DD  that day's set plus everyone's results (public totals only)
 //   GET  /api/tier?day=N           the same, by day number (#1 is launch day)
 //   POST /api/tier                 lock in a list: { date, player, picks, took }
+//   POST /api/tier?account=...     player profiles (see _lib/players.js); GET ?players=1 is the owner's list of them
 //   GET  /api/tier?stats=1         owner stats (players per day) for the staff desk; needs the owner signed in
 //
 // Storage (Neon Postgres, tables made on first use):
@@ -12,9 +13,11 @@
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
 //   rs_tier_days    a day's final results, written once after midnight Central
 // Nothing that identifies a person is stored or returned: player and connection IDs are one-way scrambled.
+import './_lib/env.js'; // finds the database setting under its Vercel name (RSJ_DATABASE_URL); must stay first
 import { createHash } from 'node:crypto';
 import { SETS } from './_lib/tier-sets.js';
 import { TIERS, NEVER, BINS, crowd, rawScore, binOf } from './_lib/tier-core.js';
+const profiles = () => import('./_lib/players.js'); // loaded only when needed, so a problem there can't stop the game
 
 const MIN_MS = 15000;        // a list that took under 15 seconds is refused
 const PER_CONN = 25;         // lists per connection per day; more are kept but set aside
@@ -148,9 +151,12 @@ async function lockIn(req) {
   if (took < MIN_MS) return json({ error: 'That was quick. Take a little longer with your list and try again.' }, 400);
 
   const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || req.headers.get('x-real-ip') || '';
-  const conn = scramble('c', t, ip), pid = scramble('p', player);
+  const conn = scramble('c', t, ip); let pid = scramble('p', player);
   const sql = await getSql(); await setup(sql);
   if (closedThrough !== t) { closedThrough = t; await closeOldDays(sql).catch(() => {}); } // once a day per server instance
+  // Signed in? One profile gets one list a day, whichever device it's on. A profile problem never stops a lock-in.
+  const who = await (/session/i.test(req.headers.get('cookie') || '') ? profiles().then(p => p.samePerson(req, sql, t)) : Promise.resolve(null)).catch(e => { console.error('profile check', e); return null; });
+  if (who && who.player) pid = who.player;
   const [{ n: fromConn }] = await sql(`SELECT count(*)::int AS n FROM rs_tier_lists WHERE set_date = $1 AND conn = $2`, [t, conn]);
   const flagged = fromConn >= PER_CONN;
 
@@ -184,8 +190,9 @@ async function lockIn(req) {
   const pl = await sql(`SELECT count(*)::int AS n FROM rs_tier_lists l, (SELECT at FROM rs_tier_lists WHERE set_date = $1 AND player = $2) me
     WHERE l.set_date = $1 AND (l.at < me.at OR (l.at = me.at AND l.player <= $2))`, [t, pid]);
   const place = pl[0] ? pl[0].n : 0;
+  if (who) await profiles().then(p => p.keep(sql, who.uid, pid)).catch(e => console.error('profile save', e));
   const after = await totals(sql, s);
-  return json({ ok: true, already, place, picks: ownPicks, bin: flagged ? -1 : ownBin, counted: !flagged,
+  return json({ ok: true, already, place, picks: ownPicks, bin: already ? ownBin : flagged ? -1 : ownBin, counted: already ? ownBin >= 0 : !flagged,
     set: publicSet(s, true), counts: after.counts, prior: after.prior, hist: after.hist, players: after.players, final: false });
 }
 
@@ -223,13 +230,22 @@ async function getStats(req) {
   return json({ today: t, keepDays: KEEP_DAYS, uniquePlayers: all[0] ? all[0].players : 0, returningPlayers: back[0] ? back[0].n : 0, days: list });
 }
 
+const DEPS = { getSql, setup, json, scramble, setFor, dayNo, today, shiftDay, binOf };
+
 export default {
   async fetch(req) {
     try {
       const u = new URL(req.url);
+      const act = u.searchParams.get('account');
+      if (act) return await (await profiles()).account(req, act, DEPS);
       if (req.method === 'POST') return await lockIn(req);
       if (req.method !== 'GET') return json({ error: 'Not allowed.' }, 405);
       if (u.searchParams.get('stats')) return await getStats(req);
+      if (u.searchParams.get('players')) {
+        const role = await staffRole(req);
+        if (role !== 'owner') return json({ error: 'Only the owner can see players.' }, role ? 403 : 401);
+        return await (await profiles()).players(req, DEPS);
+      }
       const n = u.searchParams.get('day');
       if (n) { const s = dated()[Number(n) - 1]; if (!s) return json({ error: 'No list for that day.' }, 404, PUBLIC_CACHE); return await getDay(s.date); }
       const d = u.searchParams.get('date');

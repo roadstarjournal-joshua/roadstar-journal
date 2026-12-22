@@ -230,14 +230,20 @@ function render(el, h) {
   const reveal = rest.includes('reveal');
   const day = rest.find(p => /^\d+$/.test(p));
   if (rest.includes('stats')) { view = host; document.title = 'Tier list stats · RoadStar'; host.innerHTML = '<div class="n-container tl"><h1 class="tl-h1">Tier list stats</h1><p>Tier list stats are in the staff desk now, under the Tier list tab.</p><p><a class="tl-btn tl-btn--red" href="' + (LIVE ? '/desk/tierlist' : '#desk-tierlist') + '">Open the staff desk</a></p></div>'; return; }
+  const mineList = rest.includes('mine');
   if (reveal) { view = host; host.innerHTML = '<div class="n-container tl"><p class="tl-load">Loading the tier list…</p></div>'; }
   else {
     fonts();
     host.innerHTML = '<div class="tl-stage"><canvas class="tl-scene" aria-hidden="true"></canvas><div class="tl-view"><div class="n-container tl"><p class="tl-load">LOADING…</p></div></div></div>';
     view = host.querySelector('.tl-view'); Scene.start(host.querySelector('.tl-scene'));
   }
-  document.title = (reveal ? 'Tier list reveal' : 'Daily Tier List') + ' · RoadStar';
-  (reveal ? loadReveal(day) : load(day)).catch(e => fail(e));
+  document.title = (reveal ? 'Tier list reveal' : mineList ? 'My tier lists' : 'Daily Tier List') + ' · RoadStar';
+  (reveal ? loadReveal(day) : mineList ? paintMine() : load(day)).then(() => reveal ? null : firstSync()).catch(e => fail(e));
+}
+let synced = false;
+function firstSync() {
+  if (synced || !LIVE || !inNow()) return; synced = true;
+  syncNow().then(r => { if (host.querySelector('.tl-mylists')) return paintMine(); if (r === 'news' && S && S.mode === 'today' && S.view === 'play') render(host, 'games-tier-list'); else if (S && S.view === 'play' && S.screen === 'title') paint(); }).catch(() => {});
 }
 function fail(e) { view.innerHTML = '<div class="n-container tl"><div class="tl-msg"><h1 class="tl-h1">The tier list didn’t load</h1><p>' + esc(e && e.message || '') + '</p><a class="tl-btn" href="' + link('/games/tier-list') + '">Try again</a></div></div>'; }
 
@@ -275,7 +281,11 @@ function paintTitle() {
     '<p class="tl-tag">Rank ' + (S.mode === 'today' ? 'today’s' : 'these') + ' cars. Find out how niche your taste is.</p>' +
     '<div class="tl-tbtns"><button type="button" class="tl-btn tl-btn--red" id="tl-start"><span class="tl-blink">▶</span> Press start</button><button type="button" class="tl-btn" id="tl-how">How to play</button></div>' +
     '<p class="tl-small tl-tnote">' + (S.mode === 'practice' ? (S.next ? 'Practice list. Day #1 starts ' + esc(fmtDay(S.next)) + '.' : 'Practice list. Daily lists are coming soon.') : S.mode === 'late' ? 'A past list: your picks won’t count toward the results.' : 'A new list every day at midnight Central.') + '</p>' +
+    '<div class="tl-lastcard" id="tl-lastcard" hidden></div>' +
+    profLine() +
+    (playedDates().length ? '<p class="tl-small tl-tnote"><a href="' + link('/games/tier-list/mine') + '">My lists</a></p>' : '') +
   '</div></div>';
+  lastCard();
   host.querySelector('#tl-start').onclick = () => { tune([523, 659, 784]); startPlay(); };
   host.querySelector('#tl-how').onclick = () => { blip(440); S.screen = 'how'; S.back = 'title'; paint(); };
   host.querySelector('#tl-start').focus({ preventScroll: true });
@@ -296,9 +306,9 @@ function paintHow() {
 const pic = c => c.img ? '<img src="' + esc(c.img) + '" alt="" width="1280" height="720" draggable="false" loading="lazy" decoding="async">' : '<span class="tl-noimg"></span>';
 const chip = c => '<button type="button" class="tl-chip' + (S.sel === c.id ? ' sel' : '') + (S.just === c.id ? ' tl-in' : '') + '" draggable="true" data-car="' + esc(c.id) + '" aria-pressed="' + (S.sel === c.id) + '" aria-label="' + esc(c.n) + '" title="' + esc(c.n + ' · ' + c.y) + '">' + pic(c) + '<b>' + esc(c.s || c.n) + '</b></button>';
 const credit = c => c.by ? 'Photo: ' + esc(c.by) + (c.lic ? ', ' + esc(c.lic) : '') + ', via Wikimedia Commons' : '';
-function pills() {
+function pills(onTime) {
   if (S.mode === 'practice') return '<span class="tl-pill tl-pill--red">Practice</span><span class="tl-pill">' + S.set.cars.length + ' cars</span><span class="tl-pill">' + (S.next ? 'Day #1 starts ' + esc(fmtDay(S.next)) : 'Daily lists coming soon') + '</span>';
-  return '<span class="tl-pill tl-pill--red">Day #' + S.set.day + '</span><span class="tl-pill">' + S.set.cars.length + ' cars</span><span class="tl-pill">' + (S.mode === 'late' ? 'Past list: your picks won’t count' : 'New list at midnight Central') + '</span>';
+  return '<span class="tl-pill tl-pill--red">Day #' + S.set.day + '</span><span class="tl-pill">' + S.set.cars.length + ' cars</span><span class="tl-pill">' + (S.mode === 'late' ? (onTime ? 'Past list: final results' : 'Past list: your picks won’t count') : 'New list at midnight Central') + '</span>';
 }
 const fmtDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 function paintPlay() {
@@ -374,9 +384,229 @@ async function lockIn() {
   } catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = 'Lock in'; }
 }
 
+// ---------- a player's own history (kept in this browser only) ----------
+// rs-tier-<date> holds the locked list, plus: first (score when locked in), last (score when last looked at),
+// final (score after the day closed), and the day's number and theme for My lists.
+const keyOf = d => 'rs-tier-' + d;
+function playedDates() {
+  const out = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const m = /^rs-tier-(\d{4}-\d{2}-\d{2})$/.exec(localStorage.key(i) || ''); if (m) out.push(m[1]); } } catch (e) {}
+  return out.sort().reverse();
+}
+const snap = (r, players) => ({ score: r.score, label: r.label, fixed: !!r.fixed, players, at: Date.now() });
+function saveMine(date, patch) { const m = store.get(keyOf(date)); if (m && m.picks) { Object.assign(m, patch); store.set(keyOf(date), m); syncSoon(); } return m; }
+// The final score for a past day: from this browser if it's saved, otherwise worked out once from the day's results.
+async function finalFor(date) {
+  const m = store.get(keyOf(date)); if (!m || !m.picks) return null;
+  if (m.final && m.day) return m;
+  const j = await api('?date=' + date);
+  const got = { day: j.set.day, theme: j.set.theme };
+  if (j.final) got.final = snap(scoreOf(j.set, j, m), j.players);
+  return saveMine(date, got) || Object.assign(m, got);
+}
+const shortDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+// "Locked in at 62, now 71", under today's score
+function thenNow(r, players, fresh) {
+  const m = S.mine, now = snap(r, players);
+  const prev = m.last || null, first = m.first || null;
+  if (fresh) m.first = now;
+  m.last = now; m.day = S.set.day; m.theme = S.set.theme;
+  saveMine(S.set.date, { first: m.first, last: m.last, day: m.day, theme: m.theme });
+  const again = '<button type="button" class="tl-btn" id="tl-recheck">Check again</button>';
+  const wrap = (big, note) => '<section class="tl-blk tl-then" id="tl-then"><h2 class="tl-h2">Then and now</h2>' + big + '<p class="tl-small" aria-live="polite">' + note + '</p><div class="tl-actions">' + again + '<a class="tl-btn" href="' + link('/games/tier-list/mine') + '">My lists</a></div></section>';
+  const base = first || prev;
+  if (fresh || !base) return wrap('', 'You ' + (fresh ? 'locked in at' : 'are at') + ' <b>' + r.score + '</b>. Your score moves as more people play. Come back to this page today' + (inNow() ? '' : ', in this browser,') + ' to see where it goes. It’s final at midnight Central.');
+  const d = r.score - base.score, more = Math.max(0, players - base.players);
+  const cell = (k, v, l) => '<div><span class="k">' + k + '</span><b>' + v + '</b><span class="l">' + esc(l) + '</span></div>';
+  const big = '<div class="tl-tn">' + cell(first ? 'Locked in at' : 'Last time', base.score, base.label) + '<i aria-hidden="true">▶</i>' + cell('Now', r.score, r.label) + '</div>';
+  let note = (more ? '<b>' + more.toLocaleString() + '</b> more ' + (more === 1 ? 'person has' : 'people have') + ' played since. ' : 'Nobody else has played since. ')
+    + (d > 0 ? 'You’re <b>' + d + '</b> nichier than you were.' : d < 0 ? 'You’re <b>' + -d + '</b> closer to the crowd than you were.' : 'Your score hasn’t moved.');
+  if (d && base.fixed && !r.fixed) note += ' Your first score came before there were enough players to rank you, so a jump is normal.';
+  if (first && prev && prev.score !== first.score && prev.score !== r.score) note += ' Last time you looked: ' + prev.score + '.';
+  return wrap(big, note);
+}
+async function recheck() {
+  const b = host.querySelector('#tl-recheck'); if (b) { b.disabled = true; b.textContent = 'Checking…'; }
+  try {
+    const j = await api('?date=' + S.set.date);
+    if (j.today !== S.set.date) return go('/games/tier-list/' + S.set.day); // midnight has passed: show the final results
+    S.tot = j; S.set = j.set; paint();
+    const t = host.querySelector('#tl-then'); if (t) t.scrollIntoView({ block: 'center' });
+  } catch (e) { if (b) { b.disabled = false; b.textContent = 'Try again'; } }
+}
+// The last list they played before today, on the title screen
+async function lastCard() {
+  const el = host.querySelector('#tl-lastcard'); if (!el || !S.today) return;
+  const d = playedDates().find(x => x < S.today); if (!d) return;
+  let m = null; try { m = await finalFor(d); } catch (e) {}
+  if (!m || !m.final || !el.isConnected) return;
+  const yest = d === shiftDate(S.today, -1);
+  el.innerHTML = '<span class="k">' + (yest ? 'Yesterday’s final score' : 'Your last list') + ' · ' + esc(m.theme) + '</span><b>' + m.final.score + '</b><span class="l">' + esc(m.final.label) + '</span>' +
+    (m.first && m.first.score !== m.final.score ? '<span class="s">You locked in at ' + m.first.score + '</span>' : '') +
+    '<a href="' + link('/games/tier-list/' + m.day) + '">See the final results</a>';
+  el.hidden = false;
+}
+// My lists: every day played in this browser
+async function paintMine() {
+  const dates = playedDates();
+  view.innerHTML = '<div class="n-container tl"><div class="tl-blk tl-mylists"><h1 class="tl-h1">My lists</h1><div id="tl-mine"><p class="tl-small">Loading…</p></div>' +
+    (inNow() ? '' : '<p class="tl-small">Your lists are saved in this browser only. Clearing it, or playing on another device, starts a new history.</p>') +
+    '<div class="tl-actions"><a class="tl-btn tl-btn--red" href="' + link('/games/tier-list') + '">Today’s list</a></div></div>' + (LIVE ? profSettings() : '') + '</div>';
+  bindSettings();
+  const box = host.querySelector('#tl-mine');
+  if (!dates.length) { box.innerHTML = '<p class="tl-small">You haven’t locked in a daily list yet. Once you do, it shows up here with your score.</p>'; return; }
+  const today = (await api('')).today, rows = {};
+  const need = dates.slice(0, 60);
+  for (let i = 0; i < need.length; i += 4) await Promise.all(need.slice(i, i + 4).map(async d => { try { rows[d] = d < today ? await finalFor(d) : store.get(keyOf(d)); } catch (e) { rows[d] = store.get(keyOf(d)); } }));
+  if (!box.isConnected) return;
+  const all = need.map(d => ({ d, m: rows[d] || {} })), done = all.filter(x => x.m.final), top = done.length ? done.reduce((a, b) => b.m.final.score > a.m.final.score ? b : a) : null;
+  const n = streak(today), stat = (k, v) => '<div class="tl-take"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>';
+  box.innerHTML = '<div class="tl-statgrid">' + stat('Lists played', dates.length.toLocaleString()) + stat('Streak', n + ' day' + (n === 1 ? '' : 's')) +
+      stat('Average final score', done.length ? Math.round(done.reduce((a, x) => a + x.m.final.score, 0) / done.length) : '—') + '</div>' +
+    (top ? '<p class="tl-small">Your nichest day: <b>' + esc(top.m.theme) + '</b>, with ' + top.m.final.score + '.</p>' : '') +
+    '<div class="tl-hist2">' + all.map(({ d, m }) => {
+      const live = d >= today, sc = live ? m.last : m.final;
+      const note = live ? 'Not final until midnight Central' : m.late ? 'Played late' : !sc ? 'Final score isn’t ready yet' : m.first && m.first.score !== sc.score ? 'Locked in at ' + m.first.score : '';
+      return '<a href="' + link(live ? '/games/tier-list' : '/games/tier-list/' + (m.day || '')) + '"><span class="t"><b>' + esc(m.theme || 'Daily list') + '</b><small>' + (m.day ? 'Day #' + m.day + ' · ' : '') + esc(shortDay(d)) + (note ? ' · ' + note : '') + '</small></span><span class="n">' + (sc ? sc.score : '—') + '<small>' + (sc ? esc(sc.label) : '') + '</small></span></a>';
+    }).join('') + '</div>';
+}
+
+// ---------- profiles: a username and an email, so lists outlive this browser ----------
+// The server part is api/_lib/players.js. Sign-in is a 6-digit code by email; there is no password.
+const PKEY = 'rs-tier-profile', ASKS = 3; // the pop-up stops after this many "Not now"s; the panel stays
+const prof = () => { const p = store.get(PKEY); return p && p.username ? p : null; };
+const inNow = () => { const p = prof(); return p && !p.out ? p : null; };
+const notSaved = 'Right now your lists are saved only in this browser. If it gets cleared, or you switch phones, they’ll be gone.';
+async function acct(action, body) {
+  const r = await fetch('/api/tier?account=' + action, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body || {}) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error(j.error || 'That didn’t work. Try again in a minute.'); e.code = j.code; throw e; }
+  return j;
+}
+function myNotes() {
+  const out = {}; for (const d of playedDates().slice(0, 60)) { const m = store.get(keyOf(d)); if (m && m.picks && !m.late && (m.first || m.last || m.final)) out[d] = { first: m.first, last: m.last, final: m.final }; } return out;
+}
+function forgetLocal() { try { playedDates().forEach(d => localStorage.removeItem(keyOf(d))); ['rs-tier-days', 'rs-tier-player'].forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+const samePicks = (a, b) => a && b && Object.keys(b).every(k => a[k] === b[k]);
+// Bring the profile's saved lists into this browser. True if today's list arrived from another device.
+function takeIn(j) {
+  if (j.otherPlayer) forgetLocal(); // this browser's old lists belong to a different profile
+  store.set(PKEY, { username: j.profile.username, updates: j.profile.updates });
+  const days = new Set(store.get('rs-tier-days') || []); let news = false;
+  (j.lists || []).forEach(l => {
+    const m = store.get(keyOf(l.date)), same = m && !m.late && samePicks(m.picks, l.picks);
+    const n = { picks: l.picks, counted: l.counted, bin: l.bin, place: l.place, day: l.day || (same && m.day) || 0, theme: l.theme || (same && m.theme) || '' };
+    ['first', 'last', 'final'].forEach(k => { const v = (k === 'last' && same && m.last) || l[k] || (same && m[k]); if (v) n[k] = v; });
+    if (!same && S && l.date === S.today) news = true;
+    store.set(keyOf(l.date), n); days.add(l.date);
+  });
+  store.set('rs-tier-days', [...days].sort().slice(-400));
+  return news;
+}
+let syncT = null, sent = '';
+async function syncNow() {
+  if (!LIVE || !inNow()) return null;
+  const j = await acct('sync', { player: playerId(), notes: myNotes() });
+  if (!j.signedIn || j.needUsername) { store.set(PKEY, Object.assign(prof() || {}, { out: true })); return null; }
+  return takeIn(j) ? 'news' : 'ok';
+}
+function syncSoon() { if (!LIVE || !inNow()) return; clearTimeout(syncT); syncT = setTimeout(() => { const k = JSON.stringify(myNotes()); if (k === sent) return; sent = k; syncNow().catch(() => {}); }, 1500); }
+
+// A line for the title screen and My lists
+function profLine() {
+  if (!LIVE) return '';
+  const p = prof();
+  if (p && !p.out) return '<p class="tl-small tl-who">Playing as <b>' + esc(p.username) + '</b>. Your lists are saved to your profile.</p>';
+  return '<p class="tl-small tl-who">' + (p ? 'You’re signed out. ' : 'Have a profile? ') + '<button type="button" class="tl-linkbtn" data-prof="in">Sign in</button></p>';
+}
+// The panel under today's results and on My lists
+function profPanel() {
+  if (!LIVE || inNow()) return '';
+  const back = prof();
+  return '<section class="tl-blk tl-savep"><h2 class="tl-h2">' + (back ? 'You’re signed out' : 'Keep your history') + '</h2><p class="tl-small">' + (back ? 'Sign in to keep saving your lists to your profile, ' + esc(back.username) + '.' : notSaved + ' A free profile keeps every list, score and streak.') + '</p>' +
+    '<div class="tl-actions">' + (back ? '' : '<button type="button" class="tl-btn tl-btn--red" data-prof="new">Make a profile</button>') + '<button type="button" class="tl-btn" data-prof="in">Sign in</button></div></section>';
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prof]'); if (b && host && host.contains(b)) openProfile(b.dataset.prof); });
+// After locking in: ask, but not over the score animation, and not for ever
+function askLater() {
+  if (!LIVE || inNow() || (store.get('rs-tier-asks') || 0) >= ASKS) return;
+  const at = S; setTimeout(() => { if (S === at && S.view === 'results' && !document.querySelector('dialog[open]')) openProfile(prof() ? 'in' : 'new', true); }, STILL ? 600 : 3600);
+}
+const LEGAL = 'By making a profile you confirm you’re 13 or older and agree to RoadStar’s <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.';
+const UPD = 'Updates from RoadStar: news about the site, the company, and ways to get involved'; // the exact wording in api/_lib/consent.js
+function openProfile(step, asked) {
+  const old = document.getElementById('tl-prof'); if (old) old.remove();
+  const dlg = document.createElement('dialog'); dlg.id = 'tl-prof'; dlg.className = 'tl-dialog tl-prof'; dlg.setAttribute('aria-labelledby', 'tl-proft');
+  (host.querySelector('.tl-stage') || host).appendChild(dlg);
+  const f = { username: '', email: '', updates: false }; let done = false;
+  const close = () => { if (dlg.open) dlg.close(); };
+  dlg.addEventListener('close', () => { if (asked && !done) store.set('rs-tier-asks', (store.get('rs-tier-asks') || 0) + 1); dlg.remove(); });
+  const row = (label, input, hint) => '<label class="tl-field"><span>' + label + '</span>' + input + (hint ? '<small>' + hint + '</small>' : '') + '</label>';
+  const userIn = () => row('Username', '<input name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required value="' + esc(f.username) + '">', '3 to 20 letters, numbers or underscores');
+  const mailIn = () => row('Email', '<input name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required value="' + esc(f.email) + '">', 'We’ll send a 6-digit code. No password needed.');
+  const updIn = () => '<label class="tl-check"><input type="checkbox" name="updates"' + (f.updates ? ' checked' : '') + '><span>Email me too. ' + UPD + '. Unsubscribe any time. <em>(Optional)</em></span></label>';
+  function show(st, msg) {
+    step = st;
+    const V = {
+      new: ['Save your history?', '<p>' + notSaved + '</p><p>Make a free profile to keep every list, score and streak.</p>' + userIn() + mailIn() + updIn() + '<p class="tl-fine">' + LEGAL + '</p>', 'Email me a code', asked ? 'Not now' : 'Close', '<button type="button" class="tl-linkbtn" data-go="in">I already have a profile</button>'],
+      in: ['Sign in', '<p>Use the email from your profile.</p>' + mailIn(), 'Email me a code', asked ? 'Not now' : 'Close', '<button type="button" class="tl-linkbtn" data-go="new">Make a new profile</button>'],
+      code: ['Check your email', '<p>We sent a 6-digit code to <b>' + esc(f.email) + '</b>. It can take a minute. Check your spam folder too.</p>' + row('Code', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>'), 'Save my history', 'Close', '<button type="button" class="tl-linkbtn" data-go="resend">Send a new code</button> <button type="button" class="tl-linkbtn" data-go="back">Change email</button>'],
+      name: ['Pick a username', '<p>You’re signed in. Choose the name for your profile.</p>' + userIn() + updIn() + '<p class="tl-fine">' + LEGAL + '</p>', 'Make my profile', 'Close', '']
+    }[st];
+    dlg.innerHTML = '<form novalidate><h2 class="tl-h2" id="tl-proft">' + V[0] + '</h2>' + V[1] + '<p class="tl-error" role="alert">' + esc(msg || '') + '</p><div class="tl-actions"><button type="submit" class="tl-btn tl-btn--red">' + V[2] + '</button><button type="button" class="tl-btn" data-go="close">' + V[3] + '</button></div><div class="tl-alt">' + V[4] + '</div></form>';
+    const first = dlg.querySelector('input'); if (first) first.focus({ preventScroll: true });
+    dlg.scrollTop = 0;
+  }
+  const flow = { made: true };
+  function read() { const g = n => dlg.querySelector('[name=' + n + ']'); ['username', 'email'].forEach(n => { if (g(n)) f[n] = g(n).value.trim(); }); if (g('updates')) f.updates = g('updates').checked; }
+  function finish(j) {
+    done = true; const hadToday = takeIn(j), p = j.profile;
+    dlg.innerHTML = '<div><h2 class="tl-h2" id="tl-proft">' + (j.made ? 'You’re in, ' : 'Welcome back, ') + esc(p.username) + '</h2><p>' + (j.lists.length ? j.lists.length + (j.lists.length === 1 ? ' list is' : ' lists are') + ' saved to your profile.' : 'Your lists will be saved to your profile from now on.') + ' Sign in with your email on any device to see them.</p><div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" data-go="close">Done</button></div></div>';
+    dlg.addEventListener('close', () => { if (rowsUp()) return; if (S && (S.view === 'results' || hadToday)) render(host, S.mode === 'late' ? 'games-tier-list/' + S.set.day : 'games-tier-list'); else if (S) paint(); }, { once: true });
+    const b = dlg.querySelector('button'); b.focus({ preventScroll: true });
+  }
+  const rowsUp = () => { if (host.querySelector('.tl-mylists')) { paintMine().catch(() => {}); return true; } return false; };
+  async function send() { await acct('code', flow.made ? { email: f.email, username: f.username } : { email: f.email }); show('code'); }
+  dlg.addEventListener('click', async e => {
+    const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; read();
+    if (g === 'close') return close();
+    if (g === 'in' || g === 'new') return show(g);
+    if (g === 'back') return show(flow.made ? 'new' : 'in');
+    if (g === 'resend') { b.disabled = true; try { await send(); dlg.querySelector('.tl-error').textContent = 'New code sent.'; } catch (x) { b.disabled = false; dlg.querySelector('.tl-error').textContent = x.message; } }
+  });
+  dlg.addEventListener('submit', async e => {
+    e.preventDefault(); read(); const err = dlg.querySelector('.tl-error'), btn = dlg.querySelector('[type=submit]'), was = btn.textContent, codeV = (dlg.querySelector('[name=code]') || {}).value;
+    err.textContent = '';
+    if ((step === 'new' || step === 'name') && !/^[A-Za-z0-9_]{3,20}$/.test(f.username)) { err.textContent = 'Usernames are 3 to 20 letters, numbers or underscores.'; return; }
+    if ((step === 'new' || step === 'in') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) { err.textContent = 'Enter a valid email address.'; return; }
+    btn.disabled = true; btn.textContent = 'One moment…';
+    try {
+      if (step === 'new' || step === 'in') { flow.made = step === 'new'; await send(); return; }
+      const base = { player: playerId(), notes: myNotes() };
+      const j = step === 'code' ? await acct('verify', Object.assign(base, { email: f.email, code: codeV }, flow.made ? { username: f.username, updates: f.updates } : {})) : await acct('profile', Object.assign(base, { username: f.username, updates: f.updates }));
+      if (j.needUsername) return show('name', j.error);
+      finish(j);
+    } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = was; }
+  });
+  show(step); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+// Profile settings, on My lists
+function profSettings() {
+  const p = inNow(); if (!p) return profPanel();
+  return '<section class="tl-blk tl-pset"><h2 class="tl-h2">Your profile</h2><p class="tl-small">Playing as <b>' + esc(p.username) + '</b></p><label class="tl-check"><input type="checkbox" id="tl-pupd"' + (p.updates ? ' checked' : '') + '><span>' + UPD + ', by email.</span></label><p class="tl-error" role="alert" id="tl-perr"></p>' +
+    '<div class="tl-actions"><button type="button" class="tl-btn" id="tl-pout">Sign out</button><button type="button" class="tl-linkbtn" id="tl-pdel">Delete my profile</button></div></section>';
+}
+function bindSettings() {
+  const err = host.querySelector('#tl-perr'), u = host.querySelector('#tl-pupd'), o = host.querySelector('#tl-pout'), x = host.querySelector('#tl-pdel'); if (!o) return;
+  const lost = e => { err.textContent = e.message; if (e.code === 'signed-out') { store.set(PKEY, Object.assign(prof() || {}, { out: true })); paintMine().catch(() => {}); } };
+  u.onchange = async () => { u.disabled = true; err.textContent = ''; try { const j = await acct('updates', { on: u.checked }); store.set(PKEY, Object.assign(prof(), { updates: j.updates })); } catch (e) { u.checked = !u.checked; lost(e); } u.disabled = false; };
+  o.onclick = async () => { if (!confirm('Sign out? Your lists stay in your profile and leave this browser.')) return; try { await syncNow(); await acct('signout'); forgetLocal(); store.set(PKEY, null); S = null; paintMine().catch(() => {}); } catch (e) { lost(e); } };
+  x.onclick = async () => { if (!confirm('Delete your profile? This removes your username, email and saved lists, and stops RoadStar update emails. It can’t be undone.')) return; try { await acct('delete'); forgetLocal(); store.set(PKEY, null); S = null; paintMine().catch(() => {}); } catch (e) { lost(e); } };
+}
+
 // ---------- results ----------
-function scoreOf() {
-  const set = S.set, tot = S.tot, mine = S.mine, counted = !!(mine && mine.counted);
+function scoreOf(set = S.set, tot = S.tot, mine = S.mine) {
+  const counted = !!(mine && mine.counted);
   const minus = counted ? mine.picks : null;
   const others = Math.max(0, tot.players - (counted ? 1 : 0));
   const cr = crowd(set.cars, tot.counts, tot.prior || {}, others, set.rs || {}, minus);
@@ -386,9 +616,9 @@ function scoreOf() {
   const ns = nicheScore(raw, tot.hist, others, ownBin);
   return { cr, raw, others, score: ns.score, fixed: ns.fixed, label: labelOf(ns.score) };
 }
-function streak() {
+function streak(on) {
   const days = (store.get('rs-tier-days') || []).slice().sort(); if (!days.length) return 0;
-  let n = 0, d = S.today || days[days.length - 1];
+  let n = 0, d = on || (S && S.today) || days[days.length - 1];
   if (!days.includes(d)) d = shiftDate(d, -1);
   while (days.includes(d)) { n++; d = shiftDate(d, -1); }
   return n;
@@ -399,10 +629,10 @@ function paintResults() {
   const share = (c, t) => { const cn = tot.counts[c.id] || {}; const m = S.mine.counted ? 1 : 0; const real = realTotal(cn) - m; return real > 0 ? pct(Math.max(0, (cn[t] || 0) - (S.mine.counted && picks[c.id] === t ? 1 : 0)), real) : null; };
   const hot = ranked.length ? ranked.reduce((a, b) => b.d > a.d ? b : a) : null;
   const cool = ranked.length ? ranked.reduce((a, b) => b.d < a.d ? b : a) : null;
-  const isToday = S.mode === 'today' && !tot.final;
+  const fresh = !!S.fresh, onTime = S.mode === 'today' || (S.mode === 'late' && !S.mine.late), alone = r.others === 0;
   const status = S.mode === 'practice' ? 'Practice: scored against a made-up crowd'
-    : S.mode === 'late' ? (tot.final ? 'Played late: compared with the final results' : 'Played late: not counted')
-    : tot.final ? 'Final score' : r.fixed ? 'Early score: fewer than ' + EARLY_UNDER + ' players so far, so it uses a fixed scale until more play' : 'Early score: settles as more people play, final at midnight Central';
+    : !onTime ? (tot.final ? 'Played late: compared with the final results' : 'Played late: not counted')
+    : tot.final ? 'Final score' : r.fixed ? 'Early score: it becomes a ranking against everyone once ' + EARLY_UNDER + ' other people have played' : 'Early score: settles as more people play, final at midnight Central';
   const players = S.mode === 'practice' ? tot.players : tot.players;
   // histogram
   const maxBin = Math.max(20, tot.hist.reduce((m, n, i) => n ? i : m, 0) + 2);
@@ -414,12 +644,12 @@ function paintResults() {
   const same = both.filter(c => picks[c.id] === set.rs[c.id]).length;
   const sq = { S: '🟥', A: '🟧', B: '🟨', C: '🟩', D: '🟦', F: '⬛', N: '⬜' };
   const title = S.mode === 'practice' ? 'RoadStar Daily Tier List · practice' : 'RoadStar Daily Tier List #' + set.day;
-  const shareText = title + ' · ' + set.theme + '\nNiche Score ' + r.score + ' · ' + r.label + (S.mine.place && S.mode === 'today' ? ' · Player #' + S.mine.place.toLocaleString() : '') + '\n' + (hot ? 'Hottest take: ' + (hot.c.s || hot.c.n) + ' in ' + hot.t + '\n' : '') + set.cars.map(c => sq[picks[c.id]] || '⬜').join('') + '\nroadstarjournal.com/games/tier-list';
+  const shareText = title + ' · ' + set.theme + '\nNiche Score ' + r.score + ' · ' + r.label + (S.mine.place && onTime && S.mode !== 'practice' ? ' · Player #' + S.mine.place.toLocaleString() : '') + '\n' + (hot ? 'Hottest take: ' + (hot.c.s || hot.c.n) + ' in ' + hot.t + '\n' : '') + set.cars.map(c => sq[picks[c.id]] || '⬜').join('') + '\nroadstarjournal.com/games/tier-list';
   const revealHref = link(S.mode === 'practice' ? '/games/tier-list/reveal' : '/games/tier-list/' + set.day + '/reveal');
   view.innerHTML = '<div class="n-container tl">' +
     '<div class="tl-hero tl-panel"><div>' +
-      '<div class="tl-pills">' + pills() + '</div>' +
-      (S.mine && S.mine.place ? '<p class="tl-place">You were player <b>#' + S.mine.place.toLocaleString() + '</b> ' + (S.mode === 'practice' ? 'on the practice list' : 'today') + '</p>' : '') +
+      '<div class="tl-pills">' + pills(onTime) + '</div>' +
+      (S.mine && S.mine.place ? '<p class="tl-place">You were player <b>#' + S.mine.place.toLocaleString() + '</b> ' + (S.mode === 'practice' ? 'on the practice list' : S.mode === 'today' ? 'today' : 'that day') + '</p>' : '') +
       '<p class="tl-kick">Your Niche Score</p>' +
       '<div class="tl-score"><span id="tl-num">' + r.score + '</span><small> / 100</small></div>' +
       '<div class="tl-label" id="tl-lbl">' + esc(r.label) + '</div>' +
@@ -428,12 +658,14 @@ function paintResults() {
     '</div><div>' +
       '<p class="tl-small" style="margin:0">' + players.toLocaleString() + (players === 1 ? ' person has' : ' people have') + ' played' + (S.mode === 'practice' ? ' (made up)' : tot.final ? '' : ' so far') + '</p>' +
       (r.fixed ? '' : '<div class="tl-hist" aria-hidden="true">' + hb.map((n, i) => '<div class="' + (i === myBin ? 'me' : '') + '" style="height:' + Math.max(2, n / top * 100) + '%"></div>').join('') + '</div><div class="tl-axis"><span>In step with the crowd</span><span>Further from the crowd</span></div>') +
-      '<p class="tl-small" style="margin-top:12px">' + (r.score >= 50 ? 'Your picks are further from the crowd than ' + r.score + '% of players.' : 'Your picks are closer to the crowd than ' + (100 - r.score) + '% of players.') + '</p>' +
+      '<p class="tl-small" style="margin-top:12px">' + (r.fixed ? (alone ? 'Nobody else has played yet, so your score shows how far you are from RoadStar’s own list.' : tot.final ? 'Fewer than ' + EARLY_UNDER + ' other people played, so your score is based on how far you are from them, not a ranking.' : 'Not enough people have played to rank you yet, so your score shows how far you are from RoadStar’s list and the first players.') : r.score >= 50 ? 'Your picks are further from the crowd than ' + r.score + '% of players.' : 'Your picks are closer to the crowd than ' + (100 - r.score) + '% of players.') + '</p>' +
     '</div></div>' +
-    '<div class="tl-takes">' + (hot ? '<div class="tl-take"><div class="k">Your hottest take</div><div class="v">' + esc(hot.c.n) + ' in ' + hot.t + '</div><p class="tl-small">' + (share(hot.c, hot.t) != null ? share(hot.c, hot.t) + '% put it there. ' : '') + 'The crowd has it around ' + cr[hot.c.id].tier + '.</p></div>' +
-      '<div class="tl-take"><div class="k">Where you’re most in step</div><div class="v">' + esc(cool.c.n) + ' in ' + cool.t + '</div><p class="tl-small">' + (share(cool.c, cool.t) != null ? share(cool.c, cool.t) + '% agree with you.' : 'The crowd agrees.') + '</p></div>'
+    (S.mode === 'today' ? thenNow(r, players, fresh) + profPanel() : '') +
+    (S.mode === 'late' && onTime && tot.final ? '<section class="tl-blk tl-then"><h2 class="tl-h2">Final score</h2><p class="tl-small">' + (S.mine.first ? 'You locked in at <b>' + S.mine.first.score + '</b> and finished at <b>' + r.score + '</b>.' : 'You finished at <b>' + r.score + '</b>.') + '</p><div class="tl-actions"><a class="tl-btn" href="' + link('/games/tier-list/mine') + '">My lists</a></div></section>' : '') +
+    '<div class="tl-takes">' + (hot ? '<div class="tl-take"><div class="k">Your hottest take</div><div class="v">' + esc(hot.c.n) + ' in ' + hot.t + '</div><p class="tl-small">' + (share(hot.c, hot.t) != null ? share(hot.c, hot.t) + '% put it there. ' : '') + '' + (alone ? 'RoadStar' : 'The crowd') + ' has it ' + (alone ? 'in ' : 'around ') + cr[hot.c.id].tier + '.</p></div>' +
+      '<div class="tl-take"><div class="k">Where you’re most in step</div><div class="v">' + esc(cool.c.n) + ' in ' + cool.t + '</div><p class="tl-small">' + (share(cool.c, cool.t) != null ? share(cool.c, cool.t) + '% agree with you.' : (alone ? 'Close to RoadStar’s pick.' : 'Close to the crowd’s pick.')) + '</p></div>'
       : '<div class="tl-take"><div class="k">No score</div><div class="v">You hadn’t heard of any of these</div></div>') + '</div>' +
-    '<section class="tl-blk"><h2 class="tl-h2">Your list and everyone’s</h2><p class="tl-small">The community’s list puts each car in the tier closest to its average.</p><div class="tl-lists"><div><h3>Your list</h3>' + listOf(c => picks[c.id], hasN) + '</div><div><h3>Everyone’s list</h3>' + listOf(c => cr[c.id].tier, false) + '</div></div></section>' +
+    '<section class="tl-blk"><h2 class="tl-h2">Your list and everyone’s</h2><p class="tl-small">' + (alone ? 'Nobody else has played yet, so for now this is RoadStar’s list.' : 'The community’s list puts each car in the tier closest to its average.') + '</p><div class="tl-lists"><div><h3>Your list</h3>' + listOf(c => picks[c.id], hasN) + '</div><div><h3>Everyone’s list</h3>' + listOf(c => cr[c.id].tier, false) + '</div></div></section>' +
     '<section class="tl-blk"><h2 class="tl-h2">How everyone split on each car</h2><p class="tl-small">Your pick has the black outline. Cars in “Never heard of it” don’t count toward your score.</p><div class="tl-split">' +
       set.cars.map(c => { const cn = tot.counts[c.id] || {}, real = realTotal(cn), t = picks[c.id], nv = cn.N || 0;
         return '<div class="tl-nm">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<div><b>' + esc(c.n) + '</b><small>You: ' + (t === NEVER ? 'never heard of it' : t) + ' · ' + pct(nv, real + nv) + '% never heard of it</small></div></div>' +
@@ -449,6 +681,9 @@ function paintResults() {
       (S.mode === 'today' ? '<div><p class="tl-small">Streak</p><div class="tl-label tl-label--sm">' + streak() + ' day' + (streak() === 1 ? '' : 's') + '</div></div>' : '') +
       '<div class="tl-actions">' + (S.mode === 'practice' ? '<button type="button" class="tl-btn" id="tl-again">Play the practice list again</button>' : '') + (S.mode !== 'today' ? '<a class="tl-btn" href="' + link('/games/tier-list') + '">Today’s list</a>' : '') + '<a class="tl-btn" href="' + revealHref + '">Watch the reveal</a></div>' +
     '</section></div>';
+  if (S.mode === 'late' && tot.final) saveMine(set.date, { final: snap(r, tot.players), day: set.day, theme: set.theme });
+  if (fresh && S.mode === 'today') askLater();
+  const rc = host.querySelector('#tl-recheck'); if (rc) rc.onclick = recheck;
   const copy = () => { const t = host.querySelector('#tl-sharetext').textContent, ok = () => host.querySelector('#tl-copied').textContent = 'Copied.';
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, sel); else sel();
     function sel() { const rg = document.createRange(); rg.selectNodeContents(host.querySelector('#tl-sharetext')); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); host.querySelector('#tl-copied').textContent = 'Selected. Copy it from here.'; } };
@@ -491,6 +726,23 @@ function statsNode(getData, note) {
     out.querySelector('.tl-actions button').onclick = load;
   }
   load();
+  if (note === undefined) box.appendChild(playersNode());
+  return box;
+}
+// Who has a profile: usernames, emails and streaks, for the owner
+function playersNode() {
+  const box = document.createElement('div'); box.className = 'tl-players';
+  box.innerHTML = '<h2 class="h3">Player profiles</h2><p class="muted">People who made a profile to save their lists. Only email news to the ones marked Yes under Updates; they’re also in your Sign-ups tab.</p><div class="tl-pout"><p class="n-empty">Loading players…</p></div>';
+  const out = box.querySelector('.tl-pout');
+  (async () => {
+    try {
+      const r = await fetch('/api/tier?players=1', { credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'the server answered ' + r.status);
+      const D = d => new Date(d.length > 10 ? d : d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: d.length > 10 ? 'America/Chicago' : 'UTC' });
+      out.innerHTML = !j.total ? '<p class="n-empty">No profiles yet.</p>' : '<p class="tl-small"><b>' + j.total.toLocaleString() + '</b> profile' + (j.total === 1 ? '' : 's') + ', <b>' + j.updates.toLocaleString() + '</b> signed up for updates.</p><div class="tl-stablewrap"><table class="tl-stable"><thead><tr><th>Username</th><th>Email</th><th>Updates</th><th>Joined</th><th>Days played</th><th>Streak</th><th>Best</th><th>Last list</th></tr></thead><tbody>' +
+        j.players.map(p => '<tr><td><b>' + esc(p.username) + '</b></td><td>' + esc(p.email) + '</td><td>' + (p.updates ? 'Yes' : 'No') + '</td><td>' + esc(D(p.joined)) + '</td><td>' + p.played + '</td><td>' + p.streak + '</td><td>' + p.best + '</td><td>' + (p.last ? esc(D(p.last)) : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+        (j.total > j.players.length ? '<p class="tl-small">Showing the newest ' + j.players.length + '. The download has everyone.</p>' : '') + '<div class="tl-actions"><a class="rs-btn rs-btn--sm rs-btn--outline" href="/api/tier?players=1&format=csv" download>Download as a spreadsheet (CSV)</a></div>';
+    } catch (e) { out.innerHTML = '<p class="tl-error" role="alert">Players couldn’t be loaded: ' + esc(e.message || e) + '</p>'; }
+  })();
   return box;
 }
 // The live desk's loader: the staff sign-in cookie goes with the request.

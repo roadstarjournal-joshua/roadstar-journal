@@ -730,6 +730,10 @@ Please don’t:
 - copy content in bulk with automated tools (normal search-engine indexing is fine)
 - use the site for anything unlawful
 
+## Player profiles
+
+You need to be 13 or older to make a player profile. Choose a username that isn’t offensive and doesn’t pretend to be someone else, and keep your sign-in codes to yourself. We can change a username or remove a profile that breaks these terms. You can delete your profile at any time under My lists.
+
 ## Staff accounts
 
 Staff accounts are by invitation from RoadStar. If you have one, keep your password to yourself and tell us right away if you think someone else has used your account. We can change or remove access at any time.
@@ -767,10 +771,10 @@ RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This poli
 
 ## The short version
 
-- You don’t need an account to read RoadStar, and we don’t ask readers for their name.
+- You don’t need an account to read RoadStar or play its games, and we don’t ask readers for their real name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
 - Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
-- The Daily Tier List doesn’t need an account. Your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
+- The Daily Tier List doesn’t need an account. If you choose to make a player profile, we keep your username, your email address and the lists you play. Without one, your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
 - Our videos come from YouTube. Their pictures load from YouTube’s servers, and a video loads from YouTube only when you open it. YouTube’s privacy policy covers what it collects then.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
@@ -792,7 +796,17 @@ To show a “Live now” button, the site checks every minute whether RoadStar i
 - **On your device.** Your browser stores a random game ID, the lists you’ve made and your scores, so you can see your results and streak again. You can clear them by clearing this site’s data in your browser.
 - **On our server.** When you lock in a list, we store your tiers, the game ID, how long you took, and a scrambled (hashed) version of your internet address. We use the scrambled address only to limit how many lists one connection can add to the day’s totals, and it can’t be turned back into your address.
 - **What others see.** Pages and videos show only combined totals for each car, such as how many players put it in S. Your own list and score are shown only to you, unless you share them.
-- **Kept for:** your single list for 90 days. After that only the combined totals stay.
+- **Kept for:** your single list for 90 days. After that only the combined totals stay, unless you have a player profile (below).
+
+### If you make a player profile
+
+A profile is optional. It keeps your Daily Tier List history so it isn’t lost with your browser.
+
+- **What we keep:** the username you choose, your email address, the lists you lock in, your scores, when you made the profile and when you last used it. From these we work out things like streaks. When you make a profile, lists you played in that browser in the last 90 days are added to it.
+- **How you sign in:** we email you a 6-digit code. There’s no password. To stop abuse, we keep a scrambled version of your email and internet address for about a day after you ask for a code.
+- **Who sees it:** you and RoadStar’s owner. Your username and email aren’t shown to other players.
+- **Emails:** we email you sign-in codes when you ask for them. We send RoadStar updates only if you tick the box for them, and you can turn them off under My lists.
+- **Deleting it:** choose Delete my profile under My lists, or email us. That removes your username, email, saved lists and sign-in, and stops update emails.
 
 ### When you email us
 
@@ -810,12 +824,12 @@ Writers and editors have accounts, which RoadStar creates by invitation. For the
 
 ## Cookies and similar technologies
 
-- **Sign-in cookie:** set only when a staff member signs in, and needed for the writer’s desk.
+- **Sign-in cookie:** set only when you sign in to a player profile or a staff account. It keeps you signed in.
 - **Browser storage:** used for staff draft backups and for your Daily Tier List game ID, lists and scores. It stays on your device.
 - **Video player:** when you open a video, YouTube’s player may store information in your browser.
 - **Advertising cookies:** set by Google and other ad companies to show and measure ads. See the next section.
 
-You can block or delete cookies in your browser settings. The site still works for reading if you do, but staff won’t be able to sign in.
+You can block or delete cookies in your browser settings. The site still works for reading if you do, but you won’t be able to sign in.
 
 ## Advertising
 
@@ -838,7 +852,7 @@ An ad on RoadStar isn’t an endorsement of the product or company it promotes.
 We use these companies to run the site. They handle information only to provide their service to us:
 
 - **Vercel** hosts the site and stores its photos.
-- **Neon** runs our database and staff sign-in, and stores Daily Tier List results.
+- **Neon** runs our database and sign-in, emails sign-in codes, and stores Daily Tier List results and player profiles.
 - **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
 - **An email service** such as Mailchimp will hold our email list and send updates on our behalf once we start sending them.
@@ -853,12 +867,13 @@ We may also share information if the law requires it, or if it’s needed to pro
 - **Staff accounts:** while the account is active. When someone leaves, we remove their access, and delete their account if they ask.
 - **Sign-up alerts:** in our email inbox or Discord channel until we delete them.
 - **Daily Tier List:** each list for 90 days, then only the combined totals for each day.
+- **Player profiles:** until you delete yours or ask us to. If you had signed up for update emails, we keep a note that you unsubscribed so we don’t email you again, unless you ask us to delete that too.
 
 ## Your choices and rights
 
 Depending on where you live, including the European Economic Area, the United Kingdom and some US states, you may have the right to ask what personal information we hold about you, to get a copy, to have it corrected or deleted, or to object to how it’s used. Email ${MAILTO} and we’ll respond within the time the law allows. We may need to confirm your identity first.
 
-Because readers don’t give us their names, most of what we hold is staff account details, email sign-ups and emails people send us.
+Most of what we hold is player profiles, staff account details, email sign-ups and emails people send us.
 
 ## Children
 
