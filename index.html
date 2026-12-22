@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/safe-pricing.css">
 <link rel="stylesheet" href="/css/tier.css">
+<link rel="stylesheet" href="/css/profile.css">
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
@@ -39,7 +40,7 @@
           </div>
           <div class="n-mega-side">
             <p class="n-mega-h">Good to know</p>
-            <p>All three tools are free. They run in your browser and save nothing.</p>
+            <p>All three tools are free. Nothing is saved unless you save a report to your profile.</p>
             <a href="#sign-up">Hear about new tools first</a>
             <a href="#privacy">How your numbers are handled</a>
           </div>
@@ -87,24 +88,17 @@
     </nav>
     <div class="n-mast-r">
       <a class="rs-btn rs-btn--sm rs-btn--outline" href="#desk" id="deskLink" hidden>Writer’s desk</a>
-      <div class="n-dd n-acct" hidden><button type="button" aria-expanded="false" aria-controls="dd-acct" data-group="account" aria-label="Sign in">
+      <div class="n-dd n-acct" id="acct"><button type="button" aria-expanded="false" aria-controls="dd-acct" data-group="account" aria-label="Sign in">
           <span class="avatar n-acct-av" id="acctAv"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9.2" r="4.2" fill="currentColor"/><path d="M3.8 21.5c1.3-4.3 4.5-6.6 8.2-6.6s6.9 2.3 8.2 6.6" fill="currentColor"/></svg></span>
           <span class="n-acct-label">Sign in</span><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
         <div class="n-ddmenu n-acctmenu" id="dd-acct" hidden>
-          <p class="h3">Your RoadStar account</p>
-          <p class="n-acct-sub">Reader accounts are on the way. With one, you’ll be able to:</p>
-          <ul class="n-acct-list">
-            <li>Find car meets in your area</li>
-            <li>Choose and filter the stories you see</li>
-            <li>Manage your email updates and settings</li>
-          </ul>
-          <p class="n-acct-sub"><a href="#sign-up">Sign up for updates</a> to hear when they’re ready.</p>
-          <p class="caption muted n-acct-more"><a href="#about">Learn more about RoadStar</a></p>
+          <div id="acctBody"><p class="h3">Your RoadStar profile</p><p class="n-acct-sub">One free profile for your tier lists and saved car reports.</p><p class="n-acct-sub"><a href="#me">Sign in or make a profile</a></p></div>
         </div></div>
       <button class="rs-btn rs-btn--sm rs-btn--outline n-burger" id="burger" aria-expanded="false" aria-controls="sheet">Menu</button>
     </div>
   </div>
   <div class="n-sheet" id="sheet" hidden><div class="n-container">
+    <h4 class="label muted">Profile</h4><a href="#me" id="sheetMe">Sign in or make a profile</a>
     <h4 class="label muted">Tools</h4><a href="#tools-safe-pricing">Automotive Safe Pricing Tool</a><a href="#tools-car-budget">Car Budget Planner</a><a href="#tools-loan-calculator">Loan Calculator</a>
     <h4 class="label muted">Games</h4><a href="#games-tier-list">Daily Tier List</a>
     <h4 class="label muted">Videos &amp; Live</h4><a href="#videos">All videos</a><a href="#live">Dream Car LIVE</a>
@@ -122,6 +116,7 @@
   <section class="page" id="pg-videos" hidden></section>
   <section class="page" id="pg-live" hidden></section>
   <section class="page" id="pg-tier" hidden></section>
+  <section class="page" id="pg-me" hidden></section>
     <section class="page" id="pg-safe-pricing" hidden><div class="n-container" id="stb-host"></div></section>
   <section class="page" id="pg-car-budget" hidden><div class="n-container" id="bp-host"></div></section>
   <section class="page" id="pg-loan" hidden><div class="n-container" id="ln-host"></div></section>
@@ -158,6 +153,7 @@
 <script src="/js/safe-pricing.js"></script>
 <script src="/js/loan.js"></script>
 <script src="/js/tier.js"></script>
+<script src="/js/profile.js"></script>
 <script src="/js/site.js"></script>
 </body>
 </html>

@@ -1,10 +1,13 @@
-// Player profiles for the Daily Tier List. Called by api/tier.js (this is shared code, not a server function).
+// RoadStar profiles: one username and email for the Daily Tier List and saved tool reports. Called by api/tier.js (this is shared code, not a server function).
 //
 //   POST /api/tier?account=code     { email, username? }                    email a 6-digit sign-in code
 //   POST /api/tier?account=verify   { email, code, username?, updates, player }  sign in, make the profile, save lists
 //   POST /api/tier?account=profile  { username, updates, player }            make a profile when already signed in
 //   POST /api/tier?account=sync     { player, notes }                        save this browser's lists, get all saved ones
 //   POST /api/tier?account=updates  { on }                                   turn RoadStar update emails on or off
+//   POST /api/tier?account=reports                                           this person's saved tool reports
+//   POST /api/tier?account=savereport { id?, tool, title, query, figs }      save a report, or update one
+//   POST /api/tier?account=renamereport { id, title } | dropreport { id }
 //   POST /api/tier?account=signout | delete
 //   GET  /api/tier?players=1[&format=csv]                                    the owner's list of players
 //
@@ -14,6 +17,7 @@ import { authBase, forwardHeaders, getSession, verifiedOf } from './auth.js';
 import { ensureSchema } from './db.js';
 import { CONSENT_VERSION, LISTS, CONSENT_STATEMENT } from './consent.js';
 import { sendAlert, signupAlert } from './alerts.js';
+import { randomUUID } from 'node:crypto';
 
 const EMAIL = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[a-z]{2,}$/i;
 const NAME = /^[A-Za-z0-9_]{3,20}$/;
@@ -30,6 +34,8 @@ function setup(sql) {
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_ids (player text PRIMARY KEY, uid text NOT NULL)`);
     await sql(`CREATE INDEX IF NOT EXISTS rs_player_ids_uid ON rs_player_ids (uid)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_lists (uid text NOT NULL, set_date date NOT NULL, player text NOT NULL, picks jsonb NOT NULL, place int, raw real, counted boolean NOT NULL DEFAULT true, at timestamptz NOT NULL, notes jsonb NOT NULL DEFAULT '{}'::jsonb, PRIMARY KEY (uid, set_date))`);
+    await sql(`CREATE TABLE IF NOT EXISTS rs_reports (id text PRIMARY KEY, uid text NOT NULL, tool text NOT NULL, title text NOT NULL, query text NOT NULL, figs jsonb NOT NULL DEFAULT '[]'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`);
+    await sql(`CREATE INDEX IF NOT EXISTS rs_reports_uid ON rs_reports (uid, updated_at)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_codes (key text NOT NULL, at timestamptz NOT NULL DEFAULT now())`);
     await sql(`CREATE INDEX IF NOT EXISTS rs_player_codes_key ON rs_player_codes (key, at)`);
   })().catch(e => { ready = null; throw e; }));
@@ -73,7 +79,7 @@ export async function account(req, action, d) {
     if (o) { let h = ''; try { h = new URL(o).host; } catch (e) {} const mine = [new URL(req.url).host, req.headers.get('host'), req.headers.get('x-forwarded-host')]; if (!mine.includes(h)) throw new Stop(403, 'Not allowed.'); }
     const b = await req.json().catch(() => ({})) || {};
     const sql = await d.getSql(); await d.setup(sql); await setup(sql);
-    const run = { code, verify, profile, sync, updates, signout, delete: remove }[action];
+    const run = { code, verify, profile, sync, updates, signout, delete: remove, reports, savereport, renamereport, dropreport }[action];
     if (!run) throw new Stop(404, 'Not found.');
     return await run(req, b, sql, d);
   } catch (e) {
@@ -208,12 +214,50 @@ async function setUpdates(req, sql, uid, on) {
 }
 async function updates(req, b, sql, d) { const s = await need(req, sql); await setUpdates(req, sql, s.u.id, b.on === true); return d.json({ ok: true, updates: b.on === true }); }
 
+// ---------- saved tool reports ----------
+// A report is the tool's own numbers, in the same form as its Copy link address, plus a few headline figures
+// for the card on the profile page. Only the person who saved it can read or change it.
+const TOOLS = ['safe-pricing', 'car-budget', 'loan-calculator'], MAX_REPORTS = 100;
+const line = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+async function reportList(sql, uid) {
+  const rows = await sql(`SELECT id, tool, title, query, figs, created_at, updated_at FROM rs_reports WHERE uid = $1 ORDER BY updated_at DESC LIMIT ${MAX_REPORTS}`, [uid]);
+  return rows.map(r => ({ id: r.id, tool: r.tool, title: r.title, query: r.query, figs: typeof r.figs === 'string' ? JSON.parse(r.figs) : r.figs || [], created: new Date(r.created_at).toISOString(), updated: new Date(r.updated_at).toISOString() }));
+}
+async function reports(req, b, sql, d) { const s = await need(req, sql); return d.json({ reports: await reportList(sql, s.u.id) }); }
+async function savereport(req, b, sql, d) {
+  const s = await need(req, sql), uid = s.u.id;
+  const title = line(b.title, 80), query = String(b.query || '');
+  if (!TOOLS.includes(b.tool)) throw new Stop(400, 'That tool’s reports can’t be saved.');
+  if (!title) throw new Stop(400, 'Give the report a name.', 'no-title');
+  if (!query || query.length > 2000 || !/^[A-Za-z0-9*\-._+%&=]+$/.test(query)) throw new Stop(400, 'Those numbers couldn’t be saved. Reload the page and try again.');
+  const figs = (Array.isArray(b.figs) ? b.figs : []).slice(0, 4).map(f => Array.isArray(f) ? [line(f[0], 40), line(f[1], 40)] : null).filter(f => f && f[0] && f[1]);
+  let id = String(b.id || '');
+  if (id) {
+    const r = await sql(`UPDATE rs_reports SET title = $3, query = $4, figs = $5::jsonb, updated_at = now() WHERE id = $1 AND uid = $2 AND tool = $6 RETURNING id`, [id, uid, title, query, JSON.stringify(figs), b.tool]);
+    if (!r.length) throw new Stop(404, 'That report was deleted. Save it as a new one.', 'gone');
+  } else {
+    const n = (await sql(`SELECT count(*)::int AS n FROM rs_reports WHERE uid = $1`, [uid]))[0].n;
+    if (n >= MAX_REPORTS) throw new Stop(409, 'You have ' + MAX_REPORTS + ' saved reports, which is the most a profile holds. Delete one first.', 'full');
+    id = randomUUID();
+    await sql(`INSERT INTO rs_reports (id, uid, tool, title, query, figs) VALUES ($1, $2, $3, $4, $5, $6::jsonb)`, [id, uid, b.tool, title, query, JSON.stringify(figs)]);
+  }
+  return d.json({ ok: true, id, title });
+}
+async function renamereport(req, b, sql, d) {
+  const s = await need(req, sql), title = line(b.title, 80); if (!title) throw new Stop(400, 'Give the report a name.', 'no-title');
+  const r = await sql(`UPDATE rs_reports SET title = $3 WHERE id = $1 AND uid = $2 RETURNING id`, [String(b.id || ''), s.u.id, title]);
+  if (!r.length) throw new Stop(404, 'That report was already deleted.', 'gone');
+  return d.json({ ok: true, title });
+}
+async function dropreport(req, b, sql, d) { const s = await need(req, sql); await sql(`DELETE FROM rs_reports WHERE id = $1 AND uid = $2`, [String(b.id || ''), s.u.id]); return d.json({ ok: true }); }
+
 async function signout(req, b, sql, d) { const { r } = await neon(req, 'sign-out', {}); if (!r.ok) throw new Stop(502, 'We couldn’t sign you out. Try again.'); return withCookies(d.json({ ok: true }), r); }
 
 async function remove(req, b, sql, d) {
   const s = await need(req, sql), uid = s.u.id;
   await setUpdates(req, sql, uid, false).catch(e => console.error('updates', e));
   await sql(`DELETE FROM rs_player_lists WHERE uid = $1`, [uid]);
+  await sql(`DELETE FROM rs_reports WHERE uid = $1`, [uid]);
   await sql(`DELETE FROM rs_player_ids WHERE uid = $1`, [uid]);
   await sql(`DELETE FROM rs_players WHERE uid = $1`, [uid]);
   const res = d.json({ ok: true });
@@ -230,14 +274,14 @@ async function remove(req, b, sql, d) {
 // ---------- the owner's list of players ----------
 export async function players(req, d) {
   const sql = await d.getSql(); await d.setup(sql); await setup(sql);
-  const rows = await sql(`SELECT p.username, p.email, EXISTS (SELECT 1 FROM rs_subscribers s WHERE s.email = p.email AND s.status = 'subscribed' AND s.newsletter) AS updates, p.created_at, p.seen_at, coalesce(l.dates, '') AS dates
+  const rows = await sql(`SELECT p.username, p.email, EXISTS (SELECT 1 FROM rs_subscribers s WHERE s.email = p.email AND s.status = 'subscribed' AND s.newsletter) AS updates, p.created_at, p.seen_at, coalesce(l.dates, '') AS dates, (SELECT count(*)::int FROM rs_reports r WHERE r.uid = p.uid) AS reports
     FROM rs_players p LEFT JOIN (SELECT uid, string_agg(set_date::text, ',' ORDER BY set_date DESC) AS dates FROM rs_player_lists GROUP BY uid) l ON l.uid = p.uid ORDER BY p.created_at DESC`);
   const t = d.today(), iso = v => new Date(v).toISOString();
-  const list = rows.map(r => { const ds = r.dates ? r.dates.split(',') : []; return { username: r.username, email: r.email, updates: r.updates, joined: iso(r.created_at), seen: iso(r.seen_at), played: ds.length, last: ds[0] || '', ...streaks(ds, t, d.shiftDay) }; });
+  const list = rows.map(r => { const ds = r.dates ? r.dates.split(',') : []; return { username: r.username, email: r.email, updates: r.updates, joined: iso(r.created_at), seen: iso(r.seen_at), reports: r.reports, played: ds.length, last: ds[0] || '', ...streaks(ds, t, d.shiftDay) }; });
   if (new URL(req.url).searchParams.get('format') === 'csv') {
     const cell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const head = ['Username', 'Email', 'Agreed to RoadStar updates', 'Joined (UTC)', 'Days played', 'Current streak', 'Best streak', 'Last list'];
-    const out = [head, ...list.map(p => [p.username, p.email, p.updates ? 'Yes' : 'No', p.joined.slice(0, 16).replace('T', ' '), p.played, p.streak, p.best, p.last])];
+    const head = ['Username', 'Email', 'Agreed to RoadStar updates', 'Joined (UTC)', 'Days played', 'Current streak', 'Best streak', 'Last list', 'Saved reports'];
+    const out = [head, ...list.map(p => [p.username, p.email, p.updates ? 'Yes' : 'No', p.joined.slice(0, 16).replace('T', ' '), p.played, p.streak, p.best, p.last, p.reports])];
     return new Response('\ufeff' + out.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n', { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'attachment; filename="roadstar-players-' + t + '.csv"' } });
   }
   return d.json({ total: list.length, updates: list.filter(p => p.updates).length, players: list.slice(0, 500) });

@@ -452,7 +452,6 @@ async function paintMine() {
   view.innerHTML = '<div class="n-container tl"><div class="tl-blk tl-mylists"><h1 class="tl-h1">My lists</h1><div id="tl-mine"><p class="tl-small">Loading…</p></div>' +
     (inNow() ? '' : '<p class="tl-small">Your lists are saved in this browser only. Clearing it, or playing on another device, starts a new history.</p>') +
     '<div class="tl-actions"><a class="tl-btn tl-btn--red" href="' + link('/games/tier-list') + '">Today’s list</a></div></div>' + (LIVE ? profSettings() : '') + '</div>';
-  bindSettings();
   const box = host.querySelector('#tl-mine');
   if (!dates.length) { box.innerHTML = '<p class="tl-small">You haven’t locked in a daily list yet. Once you do, it shows up here with your score.</p>'; return; }
   const today = (await api('')).today, rows = {};
@@ -474,6 +473,7 @@ async function paintMine() {
 // ---------- profiles: a username and an email, so lists outlive this browser ----------
 // The server part is api/_lib/players.js. Sign-in is a 6-digit code by email; there is no password.
 const PKEY = 'rs-tier-profile', ASKS = 3; // the pop-up stops after this many "Not now"s; the panel stays
+const setP = p => { store.set(PKEY, p); document.dispatchEvent(new CustomEvent('rs-profile')); };
 const prof = () => { const p = store.get(PKEY); return p && p.username ? p : null; };
 const inNow = () => { const p = prof(); return p && !p.out ? p : null; };
 const notSaved = 'Right now your lists are saved only in this browser. If it gets cleared, or you switch phones, they’ll be gone.';
@@ -491,7 +491,8 @@ const samePicks = (a, b) => a && b && Object.keys(b).every(k => a[k] === b[k]);
 // Bring the profile's saved lists into this browser. True if today's list arrived from another device.
 function takeIn(j) {
   if (j.otherPlayer) forgetLocal(); // this browser's old lists belong to a different profile
-  store.set(PKEY, { username: j.profile.username, updates: j.profile.updates });
+  const was = prof(), now = { username: j.profile.username, updates: j.profile.updates };
+  if (!was || was.out || was.username !== now.username || was.updates !== now.updates) setP(now);
   const days = new Set(store.get('rs-tier-days') || []); let news = false;
   (j.lists || []).forEach(l => {
     const m = store.get(keyOf(l.date)), same = m && !m.late && samePicks(m.picks, l.picks);
@@ -507,7 +508,7 @@ let syncT = null, sent = '';
 async function syncNow() {
   if (!LIVE || !inNow()) return null;
   const j = await acct('sync', { player: playerId(), notes: myNotes() });
-  if (!j.signedIn || j.needUsername) { store.set(PKEY, Object.assign(prof() || {}, { out: true })); return null; }
+  if (!j.signedIn || j.needUsername) { if (prof()) setP(Object.assign(prof(), { out: true })); return null; }
   return takeIn(j) ? 'news' : 'ok';
 }
 function syncSoon() { if (!LIVE || !inNow()) return; clearTimeout(syncT); syncT = setTimeout(() => { const k = JSON.stringify(myNotes()); if (k === sent) return; sent = k; syncNow().catch(() => {}); }, 1500); }
@@ -523,7 +524,7 @@ function profLine() {
 function profPanel() {
   if (!LIVE || inNow()) return '';
   const back = prof();
-  return '<section class="tl-blk tl-savep"><h2 class="tl-h2">' + (back ? 'You’re signed out' : 'Keep your history') + '</h2><p class="tl-small">' + (back ? 'Sign in to keep saving your lists to your profile, ' + esc(back.username) + '.' : notSaved + ' A free profile keeps every list, score and streak.') + '</p>' +
+  return '<section class="tl-blk tl-savep"><h2 class="tl-h2">' + (back ? 'You’re signed out' : 'Keep your history') + '</h2><p class="tl-small">' + (back ? 'Sign in to keep saving your lists to your profile, ' + esc(back.username) + '.' : notSaved + ' A free profile keeps every list, score and streak, plus reports you save from our car tools.') + '</p>' +
     '<div class="tl-actions">' + (back ? '' : '<button type="button" class="tl-btn tl-btn--red" data-prof="new">Make a profile</button>') + '<button type="button" class="tl-btn" data-prof="in">Sign in</button></div></section>';
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-prof]'); if (b && host && host.contains(b)) openProfile(b.dataset.prof); });
@@ -534,10 +535,13 @@ function askLater() {
 }
 const LEGAL = 'By making a profile you confirm you’re 13 or older and agree to RoadStar’s <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a>.';
 const UPD = 'Updates from RoadStar: news about the site, the company, and ways to get involved'; // the exact wording in api/_lib/consent.js
-function openProfile(step, asked) {
+// opts: lead (why we're asking), then (what to do once they're signed in)
+function openProfile(step, asked, opts) {
+  opts = opts || {};
+  const game = !!(host && host.isConnected && host.getClientRects().length), stage = game ? host.querySelector('.tl-stage') : null;
   const old = document.getElementById('tl-prof'); if (old) old.remove();
-  const dlg = document.createElement('dialog'); dlg.id = 'tl-prof'; dlg.className = 'tl-dialog tl-prof'; dlg.setAttribute('aria-labelledby', 'tl-proft');
-  (host.querySelector('.tl-stage') || host).appendChild(dlg);
+  const dlg = document.createElement('dialog'); dlg.id = 'tl-prof'; dlg.className = 'tl-dialog tl-prof' + (stage ? '' : ' tl-prof--site'); dlg.setAttribute('aria-labelledby', 'tl-proft');
+  (stage || document.body).appendChild(dlg);
   const f = { username: '', email: '', updates: false }; let done = false;
   const close = () => { if (dlg.open) dlg.close(); };
   dlg.addEventListener('close', () => { if (asked && !done) store.set('rs-tier-asks', (store.get('rs-tier-asks') || 0) + 1); dlg.remove(); });
@@ -548,9 +552,9 @@ function openProfile(step, asked) {
   function show(st, msg) {
     step = st;
     const V = {
-      new: ['Save your history?', '<p>' + notSaved + '</p><p>Make a free profile to keep every list, score and streak.</p>' + userIn() + mailIn() + updIn() + '<p class="tl-fine">' + LEGAL + '</p>', 'Email me a code', asked ? 'Not now' : 'Close', '<button type="button" class="tl-linkbtn" data-go="in">I already have a profile</button>'],
+      new: [opts.lead ? 'Make a free profile' : game ? 'Save your history?' : 'Make your RoadStar profile', (opts.lead ? '<p>' + opts.lead + '</p>' : game ? '<p>' + notSaved + '</p>' : '') + '<p>One free profile keeps your Daily Tier List history and streak, and reports you save from our car tools.</p>' + userIn() + mailIn() + updIn() + '<p class="tl-fine">' + LEGAL + '</p>', 'Email me a code', asked ? 'Not now' : 'Close', '<button type="button" class="tl-linkbtn" data-go="in">I already have a profile</button>'],
       in: ['Sign in', '<p>Use the email from your profile.</p>' + mailIn(), 'Email me a code', asked ? 'Not now' : 'Close', '<button type="button" class="tl-linkbtn" data-go="new">Make a new profile</button>'],
-      code: ['Check your email', '<p>We sent a 6-digit code to <b>' + esc(f.email) + '</b>. It can take a minute. Check your spam folder too.</p>' + row('Code', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>'), 'Save my history', 'Close', '<button type="button" class="tl-linkbtn" data-go="resend">Send a new code</button> <button type="button" class="tl-linkbtn" data-go="back">Change email</button>'],
+      code: ['Check your email', '<p>We sent a 6-digit code to <b>' + esc(f.email) + '</b>. It can take a minute. Check your spam folder too.</p>' + row('Code', '<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>'), game ? 'Save my history' : 'Sign in', 'Close', '<button type="button" class="tl-linkbtn" data-go="resend">Send a new code</button> <button type="button" class="tl-linkbtn" data-go="back">Change email</button>'],
       name: ['Pick a username', '<p>You’re signed in. Choose the name for your profile.</p>' + userIn() + updIn() + '<p class="tl-fine">' + LEGAL + '</p>', 'Make my profile', 'Close', '']
     }[st];
     dlg.innerHTML = '<form novalidate><h2 class="tl-h2" id="tl-proft">' + V[0] + '</h2>' + V[1] + '<p class="tl-error" role="alert">' + esc(msg || '') + '</p><div class="tl-actions"><button type="submit" class="tl-btn tl-btn--red">' + V[2] + '</button><button type="button" class="tl-btn" data-go="close">' + V[3] + '</button></div><div class="tl-alt">' + V[4] + '</div></form>';
@@ -561,11 +565,13 @@ function openProfile(step, asked) {
   function read() { const g = n => dlg.querySelector('[name=' + n + ']'); ['username', 'email'].forEach(n => { if (g(n)) f[n] = g(n).value.trim(); }); if (g('updates')) f.updates = g('updates').checked; }
   function finish(j) {
     done = true; const hadToday = takeIn(j), p = j.profile;
-    dlg.innerHTML = '<div><h2 class="tl-h2" id="tl-proft">' + (j.made ? 'You’re in, ' : 'Welcome back, ') + esc(p.username) + '</h2><p>' + (j.lists.length ? j.lists.length + (j.lists.length === 1 ? ' list is' : ' lists are') + ' saved to your profile.' : 'Your lists will be saved to your profile from now on.') + ' Sign in with your email on any device to see them.</p><div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" data-go="close">Done</button></div></div>';
-    dlg.addEventListener('close', () => { if (rowsUp()) return; if (S && (S.view === 'results' || hadToday)) render(host, S.mode === 'late' ? 'games-tier-list/' + S.set.day : 'games-tier-list'); else if (S) paint(); }, { once: true });
+    if (window.RS_AUTH) window.RS_AUTH.refresh().catch(() => {});
+    if (opts.then) { close(); opts.then(j); return; }
+    dlg.innerHTML = '<div><h2 class="tl-h2" id="tl-proft">' + (j.made ? 'You’re in, ' : 'Welcome back, ') + esc(p.username) + '</h2><p>' + (j.lists.length ? j.lists.length + (j.lists.length === 1 ? ' tier list is' : ' tier lists are') + ' saved to your profile.' : 'Your profile is ready.') + ' Sign in with your email on any device to see everything you save.</p><div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" data-go="close">Done</button></div></div>';
+    dlg.addEventListener('close', () => { if (!game) return; if (rowsUp()) return; if (S && (S.view === 'results' || hadToday)) render(host, S.mode === 'late' ? 'games-tier-list/' + S.set.day : 'games-tier-list'); else if (S) paint(); }, { once: true });
     const b = dlg.querySelector('button'); b.focus({ preventScroll: true });
   }
-  const rowsUp = () => { if (host.querySelector('.tl-mylists')) { paintMine().catch(() => {}); return true; } return false; };
+  const rowsUp = () => { if (host && host.querySelector('.tl-mylists')) { paintMine().catch(() => {}); return true; } return false; };
   async function send() { await acct('code', flow.made ? { email: f.email, username: f.username } : { email: f.email }); show('code'); }
   dlg.addEventListener('click', async e => {
     const b = e.target.closest('[data-go]'); if (!b) return; const g = b.dataset.go; read();
@@ -589,20 +595,26 @@ function openProfile(step, asked) {
     } catch (x) { err.textContent = x.message; btn.disabled = false; btn.textContent = was; }
   });
   show(step); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  // already signed in (staff, for example)? No code needed: pick a username, or carry on.
+  const A = window.RS_AUTH && window.RS_AUTH.now && window.RS_AUTH.now();
+  if (A && A.signedIn) acct('sync', { player: playerId(), notes: myNotes() }).then(j => { if (!dlg.isConnected) return; if (j.needUsername) show('name'); else if (j.signedIn) finish(j); }).catch(() => {});
 }
-// Profile settings, on My lists
+// On My lists: a link to the profile page, or the offer to make one
 function profSettings() {
   const p = inNow(); if (!p) return profPanel();
-  return '<section class="tl-blk tl-pset"><h2 class="tl-h2">Your profile</h2><p class="tl-small">Playing as <b>' + esc(p.username) + '</b></p><label class="tl-check"><input type="checkbox" id="tl-pupd"' + (p.updates ? ' checked' : '') + '><span>' + UPD + ', by email.</span></label><p class="tl-error" role="alert" id="tl-perr"></p>' +
-    '<div class="tl-actions"><button type="button" class="tl-btn" id="tl-pout">Sign out</button><button type="button" class="tl-linkbtn" id="tl-pdel">Delete my profile</button></div></section>';
+  return '<section class="tl-blk tl-pset"><h2 class="tl-h2">Your profile</h2><p class="tl-small">Playing as <b>' + esc(p.username) + '</b>. Your saved car reports and settings are on your profile page.</p><div class="tl-actions"><a class="tl-btn" href="/me">Open my profile</a></div></section>';
 }
-function bindSettings() {
-  const err = host.querySelector('#tl-perr'), u = host.querySelector('#tl-pupd'), o = host.querySelector('#tl-pout'), x = host.querySelector('#tl-pdel'); if (!o) return;
-  const lost = e => { err.textContent = e.message; if (e.code === 'signed-out') { store.set(PKEY, Object.assign(prof() || {}, { out: true })); paintMine().catch(() => {}); } };
-  u.onchange = async () => { u.disabled = true; err.textContent = ''; try { const j = await acct('updates', { on: u.checked }); store.set(PKEY, Object.assign(prof(), { updates: j.updates })); } catch (e) { u.checked = !u.checked; lost(e); } u.disabled = false; };
-  o.onclick = async () => { if (!confirm('Sign out? Your lists stay in your profile and leave this browser.')) return; try { await syncNow(); await acct('signout'); forgetLocal(); store.set(PKEY, null); S = null; paintMine().catch(() => {}); } catch (e) { lost(e); } };
-  x.onclick = async () => { if (!confirm('Delete your profile? This removes your username, email and saved lists, and stops RoadStar update emails. It can’t be undone.')) return; try { await acct('delete'); forgetLocal(); store.set(PKEY, null); S = null; paintMine().catch(() => {}); } catch (e) { lost(e); } };
-}
+// What the rest of the site uses (js/profile.js)
+const profileApi = {
+  current: inNow, last: prof, call: acct, open: openProfile, sync: syncNow,
+  async signOut() { await syncNow().catch(() => {}); await acct('signout'); forgetLocal(); S = null; setP(null); if (window.RS_AUTH) window.RS_AUTH.refresh().catch(() => {}); },
+  async remove() { await acct('delete'); forgetLocal(); S = null; setP(null); if (window.RS_AUTH) window.RS_AUTH.refresh().catch(() => {}); },
+  async updates(on) { const j = await acct('updates', { on }); setP(Object.assign(prof(), { updates: j.updates })); return j.updates; },
+  signedOut() { if (prof()) setP(Object.assign(prof(), { out: true })); },
+  // the player's lists as this browser knows them, newest first
+  lists: () => playedDates().map(d => { const m = store.get(keyOf(d)) || {}, sc = m.final || m.last || m.first || null; return { date: d, day: m.day || 0, theme: m.theme || '', score: sc && sc.score, label: sc && sc.label, final: !!m.final, late: !!m.late }; }),
+  streak: today => streak(today)
+};
 
 // ---------- results ----------
 function scoreOf(set = S.set, tot = S.tot, mine = S.mine) {
@@ -769,14 +781,14 @@ function picksNode() {
 // Who has a profile: usernames, emails and streaks, for the owner
 function playersNode() {
   const box = document.createElement('div'); box.className = 'tl-players';
-  box.innerHTML = '<h2 class="h3">Player profiles</h2><p class="muted">People who made a profile to save their lists. Only email news to the ones marked Yes under Updates; they’re also in your Sign-ups tab.</p><div class="tl-pout"><p class="n-empty">Loading players…</p></div>';
+  box.innerHTML = '<h2 class="h3">Player profiles</h2><p class="muted">People with a RoadStar profile. You see how many reports each has saved, not what’s in them. Only email news to the ones marked Yes under Updates; they’re also in your Sign-ups tab.</p><div class="tl-pout"><p class="n-empty">Loading players…</p></div>';
   const out = box.querySelector('.tl-pout');
   (async () => {
     try {
       const r = await fetch('/api/tier?players=1', { credentials: 'same-origin', headers: { accept: 'application/json' }, cache: 'no-store' }); const j = await r.json(); if (!r.ok) throw new Error(j.error || 'the server answered ' + r.status);
       const D = d => new Date(d.length > 10 ? d : d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: d.length > 10 ? 'America/Chicago' : 'UTC' });
-      out.innerHTML = !j.total ? '<p class="n-empty">No profiles yet.</p>' : '<p class="tl-small"><b>' + j.total.toLocaleString() + '</b> profile' + (j.total === 1 ? '' : 's') + ', <b>' + j.updates.toLocaleString() + '</b> signed up for updates.</p><div class="tl-stablewrap"><table class="tl-stable"><thead><tr><th>Username</th><th>Email</th><th>Updates</th><th>Joined</th><th>Days played</th><th>Streak</th><th>Best</th><th>Last list</th></tr></thead><tbody>' +
-        j.players.map(p => '<tr><td><b>' + esc(p.username) + '</b></td><td>' + esc(p.email) + '</td><td>' + (p.updates ? 'Yes' : 'No') + '</td><td>' + esc(D(p.joined)) + '</td><td>' + p.played + '</td><td>' + p.streak + '</td><td>' + p.best + '</td><td>' + (p.last ? esc(D(p.last)) : '—') + '</td></tr>').join('') + '</tbody></table></div>' +
+      out.innerHTML = !j.total ? '<p class="n-empty">No profiles yet.</p>' : '<p class="tl-small"><b>' + j.total.toLocaleString() + '</b> profile' + (j.total === 1 ? '' : 's') + ', <b>' + j.updates.toLocaleString() + '</b> signed up for updates.</p><div class="tl-stablewrap"><table class="tl-stable"><thead><tr><th>Username</th><th>Email</th><th>Updates</th><th>Joined</th><th>Days played</th><th>Streak</th><th>Best</th><th>Last list</th><th>Reports</th></tr></thead><tbody>' +
+        j.players.map(p => '<tr><td><b>' + esc(p.username) + '</b></td><td>' + esc(p.email) + '</td><td>' + (p.updates ? 'Yes' : 'No') + '</td><td>' + esc(D(p.joined)) + '</td><td>' + p.played + '</td><td>' + p.streak + '</td><td>' + p.best + '</td><td>' + (p.last ? esc(D(p.last)) : '—') + '</td><td>' + (p.reports || 0) + '</td></tr>').join('') + '</tbody></table></div>' +
         (j.total > j.players.length ? '<p class="tl-small">Showing the newest ' + j.players.length + '. The download has everyone.</p>' : '') + '<div class="tl-actions"><a class="rs-btn rs-btn--sm rs-btn--outline" href="/api/tier?players=1&format=csv" download>Download as a spreadsheet (CSV)</a></div>';
     } catch (e) { out.innerHTML = '<p class="tl-error" role="alert">Players couldn’t be loaded: ' + esc(e.message || e) + '</p>'; }
   })();
@@ -853,5 +865,5 @@ function paintReveal(set, tot) {
   };
 }
 
-window.RSTier = { render, statsNode: (live) => live ? statsNode(liveStats) : statsNode(sampleStats, 'Test version: these numbers are made up.') };
+window.RSTier = { render, profile: profileApi, statsNode: (live) => live ? statsNode(liveStats) : statsNode(sampleStats, 'Test version: these numbers are made up.') };
 })();

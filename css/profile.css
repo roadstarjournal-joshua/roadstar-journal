@@ -1,0 +1,58 @@
+/* RoadStar profiles across the site (js/profile.js): account menu, profile page, saving tool reports. */
+.rsp{padding-top:40px;padding-bottom:64px;max-width:1080px}
+.rsp section{margin-top:44px}
+.rsp .h1,.rsp .h2{margin:0 0 14px}
+.rsp-kick{margin:0 0 4px;font:700 14px/1.4 var(--font-sans);color:#1C1C1E}
+.rsp-lede{max-width:60ch;font-size:18px;line-height:28px;margin:0 0 20px}
+.rsp-acts{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:16px}
+.rsp-link{border:0;background:none;padding:8px 2px;font:600 15px/1.3 var(--font-sans);color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.rsp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.rsp-stats div{background:var(--surface);padding:16px 18px}
+.rsp-stats span{display:block;font-size:14px;color:#1C1C1E}
+.rsp-stats b,.rsp-stats i{font:800 26px/1.3 var(--font-sans);font-style:normal}
+.rsp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.rsp-cards article{border:1px solid var(--border);padding:18px;display:flex;flex-direction:column}
+.rsp-cards h3{margin:2px 0 12px;font:800 18px/1.3 var(--font-sans);overflow-wrap:anywhere}
+.rsp-tool,.rsp-date{margin:0;font-size:13px;color:#1C1C1E}
+.rsp-date{margin-top:12px}
+.rsp-cards .rsp-acts{margin-top:auto;padding-top:12px}
+.rsp dl,.rsp-box dl{margin:0;border-top:1px solid var(--hair)}
+.rsp dl div,.rsp-box dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--hair);font-size:15px}
+.rsp dd,.rsp-box dd{margin:0;font-weight:700;text-align:right}
+.rsp-said:empty{display:none}
+.rsp-rows{list-style:none;margin:0;padding:0;border-top:1px solid var(--hair)}
+.rsp-rows a{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--hair);color:inherit;text-decoration:none}
+.rsp-rows a:hover b{text-decoration:underline}
+.rsp-rows b{display:block;font-weight:700}
+.rsp-rows small{display:block;font:500 13px/1.4 var(--font-sans);color:#1C1C1E}
+.rsp-rows .n{text-align:right;font:800 22px/1.2 var(--font-sans)}
+.rsp-check{display:flex;gap:12px;align-items:flex-start;max-width:60ch;cursor:pointer}
+.rsp-check input{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:#000}
+.rsp-err{color:var(--accent);font-weight:600;margin:10px 0 0}
+.rsp-err:empty{display:none}
+.rsp-box{border:1px solid #000;padding:24px;width:min(460px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:#fff;color:#000;color-scheme:light;font-family:var(--font-sans)}
+.rsp-box::backdrop{background:rgba(0,0,0,.5)}
+.rsp-box .h2{margin:0 0 14px}
+.rsp-field{display:block;margin-top:16px}
+.rsp-field span{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.rsp-field input{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border:1px solid #000;border-radius:0;background:#fff;color:#000;font:500 16px var(--font-sans)}
+.rsp-fine{font-size:14px;line-height:21px;color:#1C1C1E;margin:10px 0 0}
+.rsp :focus-visible,.rsp-box :focus-visible,#acctBody :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* account menu */
+#acct .n-acct-label{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rsp-menu{display:grid;margin-top:10px}
+.n-ddmenu.n-acctmenu .rsp-menu a{display:block;padding:10px 0;border-bottom:1px solid var(--hair);text-decoration:none;font-size:16px;line-height:22px}
+.n-ddmenu.n-acctmenu .rsp-menu a:hover{text-decoration:underline}
+.rsp-menu-out{margin:8px 0 0}
+/* the sign-up box from the game, in the site's own type when it opens on other pages */
+.tl-prof--site{font:500 16px/1.5 var(--font-sans);border:1px solid #000}
+.tl-prof--site .tl-h2{font:800 24px/1.25 var(--font-sans);letter-spacing:0;margin:0}
+.tl-prof--site .tl-field input{font:500 16px var(--font-sans);border:1px solid #000}
+.tl-prof--site .tl-field small,.tl-prof--site .tl-fine{font-size:14px;line-height:21px}
+.tl-prof--site .tl-linkbtn{font:600 15px/1.3 var(--font-sans)}
+.tl-prof--site .tl-btn--red{background:#000;border-color:#000}
+.tl-prof--site .tl-field span{font-weight:700}
+@media (max-width:640px){.rsp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rsp-cards{grid-template-columns:minmax(0,1fr)}.rsp-box .rsp-acts .rs-btn{flex:1 1 100%}}
+@media print{.rsp-save{display:none!important}}
+.rsp-box .rs-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rsp-reports{scroll-margin-top:96px}

@@ -1196,7 +1196,7 @@
     window.addEventListener("resize", updateBar);
 
     // expose the math for testing / reuse
-    var api = { calc: calc, afford: afford, maxPrice: maxPrice, amortize: amortize, compare: compare, read: read, buildReport: buildReport, setMode: setMode, states: STATE, root: root };
+    var api = { shareUrl: shareUrl, calc: calc, afford: afford, maxPrice: maxPrice, amortize: amortize, compare: compare, read: read, buildReport: buildReport, setMode: setMode, states: STATE, root: root };
 
     var initial = fromQuery();
     load(initial || DEFAULTS, true);

@@ -7,7 +7,8 @@
      borrow   What can I borrow?: start from a monthly payment, work back to a loan and a car price
      payoff   Pay it off faster: extra payments, and the time and interest they save
 
-   The charts are SVG drawn here and redraw on every change. Nothing is saved or sent anywhere:
+   The charts are SVG drawn here and redraw on every change. Nothing is saved unless someone saves a report
+   to their profile (js/profile.js, which uses report() below):
    Copy link puts the numbers in the page address, and that's all.
    Colors follow the brand: black and grays for loans and balances, Taillight Red only for interest. */
 (function () {
@@ -151,7 +152,7 @@ function markup() {
    ${MODES.map(m => '<button type="button" data-m="' + m[0] + '" aria-pressed="false"><b>' + m[1] + '</b><small>' + m[2] + '</small></button>').join('')}
   </div>
   <div class="stb-toolbar">
-   <p class="ln-note">Free, and nothing you type is saved or sent anywhere.</p>
+   <p class="ln-note">Free. Nothing you type is saved unless you save a report to your profile.</p>
    <div class="stb-toolbar-actions">
     <button type="button" class="stb-link" id="ln-reset">Reset</button>
     <button type="button" class="stb-btn" id="ln-copy">Copy link</button>
@@ -625,5 +626,17 @@ function mount(host) {
   lastMode = '';
   render();
 }
-window.RSLoan = { mount, _math: { payment, principalFor, schedule, priceFor, financed } };
+// What a saved report needs: the numbers (as in Copy link), a suggested name, and headline figures
+function report() {
+  const v = read(), q = new URL(link(v)).search.slice(1), n = x => x + ' months';
+  if (v.m === 'compare') {
+    const ls = [1, 2, 3].filter(i => i < 3 || v.third);
+    return { query: q, title: 'Comparing ' + ls.length + ' loans', figs: ls.map(i => ['Loan ' + 'ABC'[i - 1], money(payment(v['a' + i], v['r' + i], v['n' + i])) + '/mo']) };
+  }
+  if (v.m === 'borrow') { const L = principalFor(v.pay, v.bapr, v.bn); return { query: q, title: 'What ' + money(v.pay) + ' a month borrows', figs: [['You could borrow', money(L)], ['Rate', pct(v.bapr)], ['Length', n(v.bn)]] }; }
+  if (v.m === 'payoff') { const pm = payment(v.bal, v.papr, v.left), a = schedule(v.bal, v.papr, v.left, pm).length, b = schedule(v.bal, v.papr, v.left, pm, v.extra, v.lump, v.lumpAt).length; return { query: q, title: 'Paying off ' + money(v.bal) + ' faster', figs: [['Still owed', money(v.bal)], ['Payment', money(pm) + '/mo'], ['Extra', money(v.extra) + '/mo'], ['Sooner by', n(Math.max(0, a - b))]] }; }
+  const L = v.fp ? financed(v.price, v.down, v.trade, v.tax, v.fees, v.roll).amt : v.amt, pm = payment(L, v.apr, v.n);
+  return { query: q, title: money(L) + ' loan, ' + n(v.n) + ' at ' + pct(v.apr), figs: [['Monthly payment', money(pm)], ['Borrowed', money(L)], ['Interest', money(Math.max(0, pm * v.n - L))]] };
+}
+window.RSLoan = { mount, report, _math: { payment, principalFor, schedule, priceFor, financed } };
 })();

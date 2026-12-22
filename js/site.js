@@ -8,7 +8,7 @@ const POLLS_ON = false;
 // Articles are off for now (21 Dec 2026). The front page shows videos, the live stream and the tools instead.
 // Story, section, author and tag pages send readers to the front page. The stories stay saved, and signed-in staff can still open them.
 const ARTICLES_ON = false;
-const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live', 'pg-tier'].concat(POLLS_ON ? ['pg-polls'] : []);
+const BASE_PAGES = ['pg-front', 'pg-section', 'pg-story', 'pg-desk', 'pg-write', 'pg-info', 'pg-safe-pricing', 'pg-car-budget', 'pg-loan', 'pg-videos', 'pg-live', 'pg-tier', 'pg-me'].concat(POLLS_ON ? ['pg-polls'] : []);
 const ROLE_NAME = { writer: 'Writer', editor: 'Editor', owner: 'Owner', reader: 'Reader' };
 let db = null, user = null, assets = null;
 let posts = null, staff = {}, staffLoaded = false, loadNote = '';
@@ -491,7 +491,7 @@ function homeTools(){
   const s = el('section', 'v-hero');
   const t = el('div', 'v-hero-t');
   t.appendChild(el('h1', 'd-l', 'Run the numbers before you buy.'));
-  t.appendChild(el('p', 'v-hero-p', 'Three free calculators from the RoadStar videos. Start with a car, a budget or a loan, and see what it really costs. They run in your browser and save nothing.'));
+  t.appendChild(el('p', 'v-hero-p', 'Three free calculators from the RoadStar videos. Start with a car, a budget or a loan, and see what it really costs. They run in your browser, and nothing is saved unless you save a report to your profile.'));
   s.appendChild(t);
   const g = el('div', 'v-toolcards');
   HOME_TOOLS.forEach(([href, ic, name, start, desc, go, tag]) => {
@@ -730,9 +730,9 @@ Please don’t:
 - copy content in bulk with automated tools (normal search-engine indexing is fine)
 - use the site for anything unlawful
 
-## Player profiles
+## RoadStar profiles
 
-You need to be 13 or older to make a player profile. Choose a username that isn’t offensive and doesn’t pretend to be someone else, and keep your sign-in codes to yourself. We can change a username or remove a profile that breaks these terms. You can delete your profile at any time under My lists.
+You need to be 13 or older to make a RoadStar profile. Saved reports are estimates for your own planning, not financial advice. Choose a username that isn’t offensive and doesn’t pretend to be someone else, and keep your sign-in codes to yourself. We can change a username or remove a profile that breaks these terms. You can delete your profile at any time on your profile page.
 
 ## Staff accounts
 
@@ -766,15 +766,15 @@ These terms are governed by the laws of the State of Texas, United States.
 
 Questions about these terms: ${MAILTO}` },
 
-  privacy: { title: 'Privacy policy', updated: 'December 21, 2026', md: `
+  privacy: { title: 'Privacy policy', updated: 'December 22, 2026', md: `
 RoadStar Journal (roadstarjournal.com) is published by RoadStar Media. This policy explains what the site collects, why, who else receives it and the choices you have. If you have a question, email ${MAILTO}.
 
 ## The short version
 
 - You don’t need an account to read RoadStar or play its games, and we don’t ask readers for their real name.
 - If you sign up for updates, we keep your email address to send you RoadStar updates, and we get an alert with your address when you sign up.
-- Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
-- The Daily Tier List doesn’t need an account. If you choose to make a player profile, we keep your username, your email address and the lists you play. Without one, your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
+- Our car tools (the Automotive Safe Pricing Tool, the Car Budget Planner and the Loan Calculator) work entirely in your browser. What you type into them isn’t sent to us or saved, unless you choose Save to my profile. If you use Copy link, your numbers go into that link, so anyone you share it with can see them (the Car Budget Planner leaves out your ZIP code). If you use a Search Google button in the Car Budget Planner, your browser opens Google with those search words, which can include the ZIP code you entered.
+- The Daily Tier List doesn’t need an account. If you choose to make a RoadStar profile, we keep your username, your email address, the lists you play and any tool reports you save. Without one, your browser keeps a random game ID and your past lists. We store each list you lock in with that ID and a scrambled version of your internet address, and we only ever show everyone’s combined totals.
 - Our videos come from YouTube. Their pictures load from YouTube’s servers, and a video loads from YouTube only when you open it. YouTube’s privacy policy covers what it collects then.
 - We show ads from Google. Google and its partners use cookies to choose and measure those ads, including ads based on your visits to this and other websites. You can turn personalized ads off, as explained under Advertising below.
 
@@ -796,17 +796,18 @@ To show a “Live now” button, the site checks every minute whether RoadStar i
 - **On your device.** Your browser stores a random game ID, the lists you’ve made and your scores, so you can see your results and streak again. You can clear them by clearing this site’s data in your browser.
 - **On our server.** When you lock in a list, we store your tiers, the game ID, how long you took, and a scrambled (hashed) version of your internet address. We use the scrambled address only to limit how many lists one connection can add to the day’s totals, and it can’t be turned back into your address.
 - **What others see.** Pages and videos show only combined totals for each car, such as how many players put it in S. Your own list and score are shown only to you, unless you share them.
-- **Kept for:** your single list for 90 days. After that only the combined totals stay, unless you have a player profile (below).
+- **Kept for:** your single list for 90 days. After that only the combined totals stay, unless you have a RoadStar profile (below).
 
-### If you make a player profile
+### If you make a RoadStar profile
 
-A profile is optional. It keeps your Daily Tier List history so it isn’t lost with your browser.
+A profile is optional. It keeps your Daily Tier List history and the car reports you save, so they aren’t lost with your browser.
 
 - **What we keep:** the username you choose, your email address, the lists you lock in, your scores, when you made the profile and when you last used it. From these we work out things like streaks. When you make a profile, lists you played in that browser in the last 90 days are added to it.
+- **Saved tool reports:** a report is saved only when you press Save. It holds the numbers in the tool at that moment, such as a car’s price, your loan rate and your monthly budget, and the name you give it. The Car Budget Planner’s ZIP code isn’t saved. We use reports only to show them back to you, and we don’t use them for ads or share them. Our staff pages show how many reports a profile has, not what’s in them.
 - **How you sign in:** we email you a 6-digit code. There’s no password. To stop abuse, we keep a scrambled version of your email and internet address for about a day after you ask for a code.
-- **Who sees it:** you and RoadStar’s owner. Your username and email aren’t shown to other players.
-- **Emails:** we email you sign-in codes when you ask for them. We send RoadStar updates only if you tick the box for them, and you can turn them off under My lists.
-- **Deleting it:** choose Delete my profile under My lists, or email us. That removes your username, email, saved lists and sign-in, and stops update emails.
+- **Who sees it:** you and RoadStar’s owner. Your username, email and reports aren’t shown to other people.
+- **Emails:** we email you sign-in codes when you ask for them. We send RoadStar updates only if you tick the box for them, and you can turn them off on your profile page.
+- **Deleting it:** choose Delete my profile on your profile page, or email us. That removes your username, email, saved lists, saved reports and sign-in, and stops update emails.
 
 ### When you email us
 
@@ -824,7 +825,7 @@ Writers and editors have accounts, which RoadStar creates by invitation. For the
 
 ## Cookies and similar technologies
 
-- **Sign-in cookie:** set only when you sign in to a player profile or a staff account. It keeps you signed in.
+- **Sign-in cookie:** set only when you sign in to a RoadStar profile or a staff account. It keeps you signed in.
 - **Browser storage:** used for staff draft backups and for your Daily Tier List game ID, lists and scores. It stays on your device.
 - **Video player:** when you open a video, YouTube’s player may store information in your browser.
 - **Advertising cookies:** set by Google and other ad companies to show and measure ads. See the next section.
@@ -852,7 +853,7 @@ An ad on RoadStar isn’t an endorsement of the product or company it promotes.
 We use these companies to run the site. They handle information only to provide their service to us:
 
 - **Vercel** hosts the site and stores its photos.
-- **Neon** runs our database and sign-in, emails sign-in codes, and stores Daily Tier List results and player profiles.
+- **Neon** runs our database and sign-in, emails sign-in codes, and stores Daily Tier List results, RoadStar profiles and saved reports.
 - **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
 - **An email service** such as Mailchimp will hold our email list and send updates on our behalf once we start sending them.
@@ -867,13 +868,13 @@ We may also share information if the law requires it, or if it’s needed to pro
 - **Staff accounts:** while the account is active. When someone leaves, we remove their access, and delete their account if they ask.
 - **Sign-up alerts:** in our email inbox or Discord channel until we delete them.
 - **Daily Tier List:** each list for 90 days, then only the combined totals for each day.
-- **Player profiles:** until you delete yours or ask us to. If you had signed up for update emails, we keep a note that you unsubscribed so we don’t email you again, unless you ask us to delete that too.
+- **RoadStar profiles and saved reports:** until you delete yours or ask us to. If you had signed up for update emails, we keep a note that you unsubscribed so we don’t email you again, unless you ask us to delete that too.
 
 ## Your choices and rights
 
 Depending on where you live, including the European Economic Area, the United Kingdom and some US states, you may have the right to ask what personal information we hold about you, to get a copy, to have it corrected or deleted, or to object to how it’s used. Email ${MAILTO} and we’ll respond within the time the law allows. We may need to confirm your identity first.
 
-Most of what we hold is player profiles, staff account details, email sign-ups and emails people send us.
+Most of what we hold is RoadStar profiles and saved reports, staff account details, email sign-ups and emails people send us.
 
 ## Children
 
@@ -1005,6 +1006,7 @@ function renderSafePricing(){
     // tools_viz.js: the interest figures move into "The Loan"; then Every Loan, Every Budget.
     try { toolLoanInterest(); } catch (e) { console.error(e); }
     try { waysMount(); } catch (e) { console.error(e); }
+    if (window.RSProfile) window.RSProfile.tool('safe-pricing', host);
     if (host.querySelector('.stb')) return;
   }
   if (host.querySelector('.n-empty') || host.querySelector('.stb')) return;
@@ -1020,6 +1022,7 @@ const BP_DESC = 'Start with what you can spend on a car each month. See what’s
 function renderCarBudget(){
   document.title = BP_TITLE; setDesc(BP_DESC);
   try { bpMount($('bp-host')); } catch (e) { console.error(e); }
+  if (window.RSProfile) window.RSProfile.tool('car-budget', $('bp-host'));
 }
 
 // The Loan Calculator (/tools/loan-calculator, 21 Dec 2026): its own file, js/loan.js (window.RSLoan).
@@ -1028,7 +1031,7 @@ const LN_DESC = 'Free car loan calculator: monthly payment, total interest and p
 function renderLoan(){
   document.title = LN_TITLE; setDesc(LN_DESC);
   const host = $('ln-host');
-  if (window.RSLoan) { try { window.RSLoan.mount(host); return; } catch (e) { console.error(e); } }
+  if (window.RSLoan) { try { window.RSLoan.mount(host); if (window.RSProfile) window.RSProfile.tool('loan-calculator', host); return; } catch (e) { console.error(e); } }
   if (host.querySelector('.n-empty, .ln')) return;
   const d = el('div', 'n-empty'); d.appendChild(el('h2', 'h2', 'The Loan Calculator didn’t load')); d.appendChild(el('p', '', 'Reload the page to try again.')); host.appendChild(d);
 }
@@ -2038,6 +2041,12 @@ function bpLink(v) {
   Object.keys(BP_KEYS).forEach(k => { const val = v[k]; q.set(BP_KEYS[k], typeof val === 'boolean' ? (val ? '1' : '0') : Array.isArray(val) ? val.join(',') : String(val)); });
   return location.origin + location.pathname + '?' + q.toString() + location.hash;
 }
+
+// What a saved report needs (js/profile.js). The ZIP code is never part of it.
+window.RSBudget = { report() {
+  const v = bpRead(), c = bpCalc(v);
+  return { query: new URL(bpLink(v)).search.slice(1), title: bpMoney(v.budget) + ' a month budget', figs: [['Shop up to', bpMoney(c.price)], ['Car payment', bpMoney(c.pay) + '/mo'], ['Interest', bpMoney(c.interest)]] };
+} };
 
 /* ---------- rendering ---------- */
 function bpSchedule() { if (!bpRaf) bpRaf = requestAnimationFrame(bpRender); }
@@ -3480,6 +3489,7 @@ function route(){
   else if (h === 'tools-car-budget' || h === 'car-budget') { current = 'tools-budget'; show('pg-car-budget', 'tool', 'tools'); renderCarBudget(); }
   else if (h === 'tools-loan-calculator' || h === 'loan-calculator' || h === 'tools-loan') { current = 'tools-loan'; show('pg-loan', 'tool', 'tools'); renderLoan(); }
   else if (h === 'tools-safe-pricing' || h === 'safe-pricing' || h === 'tools') { current = 'tools'; show('pg-safe-pricing', 'tool', 'tools'); renderSafePricing(); }
+  else if (h === 'me') { current = 'me'; show('pg-me', null, 'account'); if (window.RSProfile) window.RSProfile.page($('pg-me')); }
   else if (h === 'games' || h.indexOf('games-') === 0) { current = 'games'; show('pg-tier', 'game', 'games'); if (window.RSTier) window.RSTier.render($('pg-tier'), h === 'games' ? 'games-tier-list' : h); }
   else if (h.indexOf('poll-') === 0) { current = 'poll:' + h.slice(5); show('pg-polls', null, 'polls'); renderPolls(h.slice(5)); }
   else if (Object.prototype.hasOwnProperty.call(INFO, h)) { current = 'info:' + h; show('pg-info', null, ''); renderInfo(h); }
@@ -3498,6 +3508,7 @@ function rerender(){
   else if (current.indexOf('info:') === 0) { /* fixed text, nothing to refresh */ }
   else if (current === 'polls' || current.indexOf('poll:') === 0) { /* loads its own data; redrawing would lose a half-made vote */ }
   else if (current === 'tools' || current === 'tools-budget' || current === 'tools-loan') { /* the tools keep their own state */ }
+  else if (current === 'me') { /* js/profile.js keeps this page up to date */ }
   else if (current === 'games') { /* the tier list keeps its own state; redrawing would lose a half-made list */ }
   else if (window.CMS) window.CMS.rerender(current);
 }
