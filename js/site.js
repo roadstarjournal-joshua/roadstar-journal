@@ -918,6 +918,7 @@ We use these companies to run the site. They handle information only to provide 
 - **Vercel** hosts the site, stores its photos and counts page visits.
 - **Neon** runs our database and sign-in, emails sign-in codes, and stores Daily Tier List results, RoadStar profiles and saved reports.
 - **Google** serves ads, as described above, and provides our email. Its **YouTube** service hosts and plays our videos.
+- **Wikimedia Commons** hosts some of the car photos in the Daily Tier List. Your browser loads those straight from Wikimedia, which sees your visit the way any website would.
 - **Resend** sends us an email alert when someone signs up for updates, and **Discord** may carry the same alert to a private RoadStar channel.
 - **An email service** such as Mailchimp will hold our email list and send updates on our behalf once we start sending them.
 

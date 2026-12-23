@@ -393,3 +393,6 @@ body.tlr-recording .n-mast,body.tlr-recording .n-footer{display:none}
 .tl-arw{display:inline-block;flex:none;position:relative;top:-.1em;width:.5em;height:.875em;background:currentColor;clip-path:polygon(0 0,25% 0,25% 14.29%,50% 14.29%,50% 28.57%,75% 28.57%,75% 42.86%,100% 42.86%,100% 57.14%,75% 57.14%,75% 71.43%,50% 71.43%,50% 85.71%,25% 85.71%,25% 100%,0 100%)}
 #tl-start,#tl-go{gap:.9em}
 .tl-tn>i{display:flex;align-items:center}
+
+/* Everyone's list (23 Dec 2026): the share of players who picked each car's tier */
+.tl-pc{color:#6c757d;font-size:.85em;white-space:nowrap}

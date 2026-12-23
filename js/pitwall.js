@@ -308,7 +308,7 @@ function overview(ctx) {
     }).catch(e => { top.replaceWith(mk('<p class="pw-err" role="alert">Tier list stats couldn’t be loaded: ' + esc(e.message || e) + '</p>')); failed(body(perDay), 'Players per day', e); });
     // to do: days that need your picks, lists running out, stories waiting
     data.picks().then(pk => {
-      const items = [], t = pk.today, need = pk.days.filter(d => !d.picks), last = pk.days.length ? pk.days[pk.days.length - 1].date : null;
+      const items = [], t = pk.today, need = pk.days.filter(d => !picksDone(d)), last = pk.days.length ? pk.days[pk.days.length - 1].date : null;
       need.slice(0, 4).forEach(d => items.push(['Set your picks for ' + when(d.date, t), 'Day #' + d.day + ' · ' + esc(d.theme), 'picks', true]));
       if (need.length > 4) items.push([plural(need.length - 4, 'more day') + (need.length - 4 === 1 ? ' needs' : ' need') + ' your picks', '', 'picks', true]);
       if (!last || last < shiftDate(t, 3)) items.push(['Lists run out ' + (last ? 'after ' + Dw(last) : 'today'), 'Players see the practice list when there’s no list for the day. Ask for the next week of lists to be added.', null, true]);
@@ -349,8 +349,8 @@ const thumb = (c, cls) => c.img ? '<img class="' + (cls || 'pw-thumb') + '" src=
 function cmpChip(r) {
   if (!r.rs) return '<span class="pw-mute">No pick</span>';
   if (!r.s) return tierChip(r.rs);
-  const d = TIERS.indexOf(r.rs) - TIERS.indexOf(r.s.tier);
-  return tierChip(r.rs) + '<span class="pw-cmp">' + (d === 0 ? 'Same as players' : d < 0 ? plural(-d, 'tier') + ' higher' : plural(d, 'tier') + ' lower') + '</span>';
+  const d = TIERS.indexOf(r.rs) - TIERS.indexOf(r.mode);
+  return tierChip(r.rs) + '<span class="pw-cmp">' + (d === 0 ? 'Same as most players' : d < 0 ? plural(-d, 'tier') + ' higher' : plural(d, 'tier') + ' lower') + '</span>';
 }
 const pc = x => x == null || !isFinite(x) ? '—' : Math.round(100 * x) + '%';
 function toMidnightCT() {
@@ -392,7 +392,7 @@ function readDay(R, P, row, prevRow, t) {
   const unknown = rows.slice().sort((a, b) => b.nv - a.nv)[0];
   const gem = ok.filter(r => r.nv >= 0.15 && r.hi >= 0.5 && r !== unknown).sort((a, b) => b.hi - a.hi)[0] || null;
   const mine = ok.filter(r => r.rs);
-  const gap = r => Math.abs(TIERS.indexOf(r.rs) - TIERS.indexOf(r.s.tier));
+  const gap = r => Math.abs(TIERS.indexOf(r.rs) - TIERS.indexOf(r.mode)); // against the tier most players picked
   const clash = mine.filter(r => gap(r) > 0).sort((a, b) => gap(b) - gap(a) || b.real - a.real)[0] || null;
   const agreeAvg = ok.length ? sum(ok.map(r => r.modeShare)) / ok.length : null;
   const prevAgree = P ? (() => { const o = P.rows.filter(r => r.s && r.real >= 3); return o.length ? sum(o.map(r => Math.max(...r.votes) / r.real)) / o.length : null; })() : null;
@@ -442,9 +442,9 @@ function callouts(X) {
     line: 'Those who knew the ' + X.gem.c.n + ' loved it: ' + pc(X.gem.hi) + ' put it in S or A, though ' + pc(X.gem.nv) + ' had never heard of it.',
     foot: 'Average ' + X.gem.s.m.toFixed(1) + ' out of 5 from the players who knew it' });
   if (X.mine.length) {
-    const m = X.mine.filter(r => r.rs === r.s.tier).length, c = X.clash;
+    const m = X.mine.filter(r => r.rs === r.mode).length, c = X.clash;
     out.push({ k: 'Me vs you', h: m + ' of ' + X.mine.length + ' matched',
-      line: 'My picks matched yours on ' + m + ' of ' + X.mine.length + ' cars.' + (c ? ' The big one: I put the ' + c.c.n + ' in ' + c.rs + '. You all put it in ' + c.s.tier + '.' : ''),
+      line: 'My picks matched yours on ' + m + ' of ' + X.mine.length + ' cars.' + (c ? ' The big one: I put the ' + c.c.n + ' in ' + c.rs + '. Most of you put it in ' + c.mode + '.' : ''),
       foot: 'Your list against the players’ own votes' });
   }
   return out;
@@ -461,7 +461,7 @@ function caption(X, list) {
     if (X.unknown) L.push('Least known: ' + X.unknown.c.n + ' (' + pc(X.unknown.nv) + ' never heard of it)');
     if (X.last) L.push('Bottom of the list: ' + X.last.c.n);
   }
-  if (get('Me vs you')) L.push('Me vs you: my picks matched yours on ' + X.mine.filter(r => r.rs === r.s.tier).length + ' of ' + X.mine.length + '.');
+  if (get('Me vs you')) L.push('Me vs you: my picks matched yours on ' + X.mine.filter(r => r.rs === r.mode).length + ' of ' + X.mine.length + '.');
   L.push('');
   if (X.isToday && R.set.hint) L.push('Tomorrow’s hint: ' + R.set.hint);
   L.push('Play the next list at roadstarjournal.com/games');
@@ -519,7 +519,7 @@ function scatter(X, hiCar) {
   function show(i) {
     if (!G || i < 0 || i >= pts.length) return; idx = i; const p = pts[i];
     box.querySelector('.pw-hov').innerHTML = '<circle cx="' + G.x(p.x) + '" cy="' + G.y(p.y) + '" r="11" fill="none" stroke="' + STEEL + '" stroke-width="1.5"/>';
-    tip.innerHTML = '<div class="pw-tipt">' + esc(p.r.c.n) + '</div><div class="pw-tiprow"><span>Players’ tier</span><b>' + p.r.s.tier + '</b></div><div class="pw-tiprow"><span>Average</span><b>' + p.r.s.m.toFixed(1) + ' of 5</b></div><div class="pw-tiprow"><span>Spread</span><b>' + p.r.s.sd.toFixed(2) + ' tiers</b></div><div class="pw-tiprow"><span>In its tier</span><b>' + pc(p.r.top) + '</b></div>';
+    tip.innerHTML = '<div class="pw-tipt">' + esc(p.r.c.n) + '</div><div class="pw-tiprow"><span>Most picked</span><b>' + p.r.mode + ' (' + pc(p.r.modeShare) + ')</b></div><div class="pw-tiprow"><span>Average</span><b>' + p.r.s.m.toFixed(1) + ' of 5</b></div><div class="pw-tiprow"><span>Spread</span><b>' + p.r.s.sd.toFixed(2) + ' tiers</b></div><div class="pw-tiprow"><span>In its tier</span><b>' + pc(p.r.top) + '</b></div>';
     tip.hidden = false;
     const tw = tip.offsetWidth, px = G.x(p.x), left = px + 16 + tw > W ? px - tw - 16 : px + 16;
     tip.style.left = Math.max(4, left) + 'px'; tip.style.top = Math.max(4, G.y(p.y) - 20) + 'px';
@@ -625,7 +625,7 @@ function reportBody(X, days, go) {
     ['Time to lock in', X.row && X.row.avgSecs ? Math.round(X.row.avgSecs) + 's' : '—', X.prevRow && X.prevRow.avgSecs && X.row && X.row.avgSecs ? delta(X.row.avgSecs, X.prevRow.avgSecs, v => Math.round(v) + 's', 'the day before') : 'Average, start screen to Lock in'],
     ['Never heard of it', pc(R.neverShare), X.P ? delta(R.neverShare, X.P.neverShare, pc, 'the day before') : 'Share of all votes'],
     ['Agreement', agreeF(X.agreeAvg), 'Average share of votes in each car’s most-picked tier' + (X.prevAgree != null ? '. Day before: ' + pc(X.prevAgree) : '')],
-    ['Your picks matched', X.mine.length ? X.mine.filter(r => r.rs === r.s.tier).length + ' of ' + X.mine.length : '—', X.mine.length ? 'Cars where you and the players chose the same tier' : 'No picks for this day']
+    ['Your picks matched', X.mine.length ? X.mine.filter(r => r.rs === r.mode).length + ' of ' + X.mine.length : '—', X.mine.length ? 'Cars where your pick is the tier most players chose' : 'No picks for this day']
   ].map(x => '<div class="pw-kpi"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div><div class="f">' + esc(x[2]) + '</div></div>').join('');
   root.appendChild(k);
   // 3. callouts and the caption
@@ -650,18 +650,18 @@ function reportBody(X, days, go) {
   }
   root.appendChild(cc);
   // 4. everyone's list and yours
-  const lc = card('Everyone’s list and yours', 'Everyone’s list puts each car in the tier closest to its average, from the players’ own votes. Cars with a red outline are where your pick differs; hover one to see both.');
-  body(lc).innerHTML = '<div class="pw-boards"><div><h3>Everyone’s list</h3>' + board(X, r => r.s && r.s.tier) + '</div><div><h3>Your list</h3>' +
-    (X.rows.some(r => r.rs) ? board(X, r => r.rs, r => r.s && r.rs && r.rs !== r.s.tier ? '<div class="pw-tiprow"><span>Your pick</span><b>' + r.rs + '</b></div><div class="pw-tiprow"><span>Players</span><b>' + r.s.tier + '</b></div>' : '') : '<p class="pw-empty">No picks for this day. <a href="' + href('/desk/picks') + '">Set your picks</a> to compare.</p>') + '</div></div>';
+  const lc = card('Everyone’s list and yours', 'Everyone’s list puts each car in the tier most players picked, the same as players see after they lock in. Cars with a red outline are where your pick differs; hover one to see both.');
+  body(lc).innerHTML = '<div class="pw-boards"><div><h3>Everyone’s list</h3>' + board(X, r => r.real ? r.mode : null) + '</div><div><h3>Your list</h3>' +
+    (X.rows.some(r => r.rs) ? board(X, r => r.rs, r => r.real && r.rs && r.rs !== r.mode ? '<div class="pw-tiprow"><span>Your pick</span><b>' + r.rs + '</b></div><div class="pw-tiprow"><span>Most players</span><b>' + r.mode + ' (' + pc(r.modeShare) + ')</b></div>' : '') : '<p class="pw-empty">No picks for this day. <a href="' + href('/desk/picks') + '">Set your picks</a> to compare.</p>') + '</div></div>';
   root.appendChild(lc);
   // 5. each car's split
   const sc = card('How everyone split on each car', 'Best to worst by the players’ average. Each bar is 100% of that car’s votes; the red outline is your pick.');
   const sw = mk('<div class="pw-seg pw-seg--sm" role="group" aria-label="Show as"><button type="button" aria-pressed="true">Bars</button><button type="button" aria-pressed="false">Table</button></div>');
   sc.querySelector('.pw-cacts').appendChild(sw);
   const bars = mk('<div><div class="pw-legend pw-legend--tiers">' + TIERS.map(t => '<span>' + tierChip(t) + '</span>').join('') + '<span><i class="pw-sw pw-sw--nv"></i>Never heard of it</span><span><i class="pw-sw pw-sw--rs"></i>Your pick</span></div>' +
-    '<div class="pw-splits">' + X.rows.map(r => '<div class="pw-srow"><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + (r.s ? 'Players: ' + r.s.tier + ' · ' + r.s.m.toFixed(1) + ' of 5' : 'No votes yet') + (r.rs ? ' · You: ' + r.rs : '') + '</small></span></div>' + splitBar(r) + '<div class="pw-snv" data-tip="' + esc('<div class="pw-tipt">' + esc(r.c.n) + '</div><div class="pw-tiprow"><span>Never heard of it</span><b>' + pc(r.nv) + '</b></div><div class="pw-tiprow"><span>Players</span><b>' + N(r.never) + '</b></div>') + '"><i style="width:' + Math.round(100 * r.nv) + '%"></i><span>' + pc(r.nv) + '</span></div></div>').join('') + '</div></div>');
-  const tbl = mk('<div class="pw-tblwrap" hidden><table class="pw-tbl pw-tbl--cars"><thead><tr><th>Car</th><th>Players’ tier</th><th>Your pick</th>' + TIERS.map(t => '<th class="num">' + t + '</th>').join('') + '<th class="num">Never heard</th><th class="num pw-hide-s">Spread</th><th class="num pw-hide-s">Votes</th></tr></thead><tbody>' +
-    X.rows.map(r => '<tr><td><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + esc(r.c.y || '') + '</small></span></div></td><td data-l="Players’ tier">' + tierChip(r.s && r.s.tier) + (r.s ? '<span class="pw-cmp">' + r.s.m.toFixed(1) + ' of 5</span>' : '') + '</td><td data-l="Your pick">' + cmpChip(r) + '</td>' + TIERS.map((t, i) => '<td class="num" data-l="' + t + '">' + pc(r.share[i]) + '</td>').join('') + '<td class="num" data-l="Never heard">' + pc(r.nv) + '</td><td class="num pw-hide-s">' + (r.s ? r.s.sd.toFixed(2) : '—') + '</td><td class="num pw-hide-s">' + N(r.seen) + '</td></tr>').join('') + '</tbody></table></div>');
+    '<div class="pw-splits">' + X.rows.map(r => '<div class="pw-srow"><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + (r.s ? 'Most picked: ' + r.mode + ' (' + pc(r.modeShare) + ') · average ' + r.s.m.toFixed(1) + ' of 5' : 'No votes yet') + (r.rs ? ' · You: ' + r.rs : '') + '</small></span></div>' + splitBar(r) + '<div class="pw-snv" data-tip="' + esc('<div class="pw-tipt">' + esc(r.c.n) + '</div><div class="pw-tiprow"><span>Never heard of it</span><b>' + pc(r.nv) + '</b></div><div class="pw-tiprow"><span>Players</span><b>' + N(r.never) + '</b></div>') + '"><i style="width:' + Math.round(100 * r.nv) + '%"></i><span>' + pc(r.nv) + '</span></div></div>').join('') + '</div></div>');
+  const tbl = mk('<div class="pw-tblwrap" hidden><table class="pw-tbl pw-tbl--cars"><thead><tr><th>Car</th><th>Most picked</th><th>Your pick</th>' + TIERS.map(t => '<th class="num">' + t + '</th>').join('') + '<th class="num">Never heard</th><th class="num pw-hide-s">Spread</th><th class="num pw-hide-s">Votes</th></tr></thead><tbody>' +
+    X.rows.map(r => '<tr><td><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + esc(r.c.y || '') + '</small></span></div></td><td data-l="Most picked">' + tierChip(r.real ? r.mode : null) + (r.s ? '<span class="pw-cmp">' + pc(r.modeShare) + ' · average ' + r.s.m.toFixed(1) + '</span>' : '') + '</td><td data-l="Your pick">' + cmpChip(r) + '</td>' + TIERS.map((t, i) => '<td class="num" data-l="' + t + '">' + pc(r.share[i]) + '</td>').join('') + '<td class="num" data-l="Never heard">' + pc(r.nv) + '</td><td class="num pw-hide-s">' + (r.s ? r.s.sd.toFixed(2) : '—') + '</td><td class="num pw-hide-s">' + N(r.seen) + '</td></tr>').join('') + '</tbody></table></div>');
   body(sc).append(bars, tbl);
   sw.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const table = b.textContent === 'Table'; sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); bars.hidden = table; tbl.hidden = !table; });
   root.appendChild(sc);
@@ -747,6 +747,8 @@ function trendsBody(st, days, res) {
 }
 
 // ---------- Your picks: RoadStar's list for each day ----------
+// A day's picks are done only when every car has one (lists grew to 15 cars on 24 Dec 2026).
+const picksDone = d => !!(d.picks && (d.cars || []).every(c => d.picks[c.id]));
 function picks() {
   const root = mk('<div class="pw-page"></div>');
   const c = card('Your picks', 'Your own list for each day, shown to players as RoadStar’s list after they lock in. Do tomorrow’s, or several days at once.');
@@ -760,8 +762,8 @@ function picks() {
     if (!J.days.length) { out.innerHTML = '<p class="pw-err">No lists are scheduled for today or later. Players see the practice list until more are added.</p>'; return; }
     const d = day(), p = draft[cur], left = d.cars.filter(x => !p[x.id]).length, dirty = !same(p, d.picks), last = J.days[J.days.length - 1].date;
     const gap = (() => { let x = J.today; while (J.days.some(q => q.date === x)) x = shiftDate(x, 1); return x; })();
-    const next = J.days.find(q => q.date !== cur && !q.picks);
-    out.innerHTML = '<div class="pw-pkdays" role="group" aria-label="Day">' + J.days.map(q => '<button type="button" data-day="' + q.date + '" aria-pressed="' + (q.date === cur) + '" class="' + (q.picks ? 'done' : 'todo') + '"><b>' + esc(when(q.date, J.today)) + '</b><span>' + esc(q.theme) + '</span><em>' + (q.picks ? 'Picks are in' : 'Needs your picks') + '</em></button>').join('') + '</div>' +
+    const next = J.days.find(q => q.date !== cur && !picksDone(q));
+    out.innerHTML = '<div class="pw-pkdays" role="group" aria-label="Day">' + J.days.map(q => '<button type="button" data-day="' + q.date + '" aria-pressed="' + (q.date === cur) + '" class="' + (picksDone(q) ? 'done' : 'todo') + '"><b>' + esc(when(q.date, J.today)) + '</b><span>' + esc(q.theme) + '</span><em>' + (picksDone(q) ? 'Picks are in' : q.picks ? 'New cars need picks' : 'Needs your picks') + '</em></button>').join('') + '</div>' +
       '<h3 class="pw-pkh">' + esc(when(d.date, J.today)) + ' · Day #' + d.day + ' · ' + esc(d.theme) + '</h3>' +
       (cur === J.today && J.playersToday ? '<p class="pw-note">' + plural(J.playersToday, 'person has', 'people have') + ' played today. If you change your picks now, early scores can shift a little.</p>' : '') +
       '<div class="pw-pkcars">' + d.cars.map(x => '<div class="pw-pkcar">' + (x.img ? '<img src="' + esc(x.img) + '" alt="" loading="lazy">' : '<span></span>') + '<div class="n"><b>' + esc(x.n) + '</b><small>' + esc(x.y || '') + '</small></div><div class="t" role="group" aria-label="Tier for ' + esc(x.n) + '">' + TIERS.map(t => '<button type="button" data-car="' + esc(x.id) + '" data-t="' + t + '" aria-pressed="' + (p[x.id] === t) + '">' + t + '</button>').join('') + '</div></div>').join('') + '</div>' +
@@ -779,7 +781,7 @@ function picks() {
     }
   });
   window.addEventListener('beforeunload', e => { if (root.isConnected && J && J.days.some(q => draft[q.date] && Object.keys(draft[q.date]).length && !same(draft[q.date], q.picks))) e.preventDefault(); });
-  data.picks().then(j => { J = j; if (j.days.length) use(j.days.find(d => !d.picks) || j.days[0]); render(); }).catch(x => failed(out, 'Your lists', x));
+  data.picks().then(j => { J = j; if (j.days.length) use(j.days.find(d => !picksDone(d)) || j.days[0]); render(); }).catch(x => failed(out, 'Your lists', x));
   return root;
 }
 
@@ -828,7 +830,7 @@ function players() {
 let badgeEl = null;
 function badge(el) {
   if (el) badgeEl = el; if (!badgeEl) return;
-  data.picks().then(pk => { const n = pk.days.filter(d => !d.picks).length; badgeEl.textContent = n ? String(n) : ''; badgeEl.hidden = !n; badgeEl.setAttribute('aria-label', n ? plural(n, 'day needs', 'days need') + ' your picks' : ''); }).catch(() => { badgeEl.hidden = true; });
+  data.picks().then(pk => { const n = pk.days.filter(d => !picksDone(d)).length; badgeEl.textContent = n ? String(n) : ''; badgeEl.hidden = !n; badgeEl.setAttribute('aria-label', n ? plural(n, 'day needs', 'days need') + ' your picks' : ''); }).catch(() => { badgeEl.hidden = true; });
 }
 
 const PAGES = { overview, results: report, trends, picks, players };

@@ -2,11 +2,12 @@
 // so future sets and RoadStar's own picks stay hidden until their day.
 //
 // How to add a day: copy a set below, give it the next date (YYYY-MM-DD, US Central),
-// a theme, 10-15 cars and RoadStar's own list (rs). Upload this one file.
+// a theme, 15 cars (the rule from 24 Dec 2026 on) and RoadStar's own list (rs). Upload this one file.
 //
 // Car fields: id (short, lowercase, unique and reused for the same car in later sets,
 // so its past results carry over), n (full name), s (short name for the card),
 // y (years), f (one fast fact), img (photo path or full https address), by and lic (photo credit).
+// Cars added on 23 Dec 2026 (to bring the 24th–28th to 15) load their photos straight from Wikimedia Commons.
 //
 // If a day has no set, nothing is served for that day and the page says the next list is coming.
 
@@ -90,10 +91,13 @@ export const SETS = [
       { id: 'oldsmobile-442', n: 'Oldsmobile 442', s: 'Olds 442', y: '1964–1980', f: 'The name first stood for four-barrel carb, four-speed and dual exhaust.', img: '/photos/tier/442.jpg', by: 'dave_7', lic: 'CC BY-SA 2.0' },
       { id: 'shelby-gt350', n: 'Shelby Mustang GT350', s: 'Shelby GT350', y: '1965–1970', f: 'Carroll Shelby’s tuned Mustang, built for SCCA racing.', img: '/photos/tier/gt350.jpg', by: 'Sicnag', lic: 'CC BY 2.0' },
       { id: 'ford-mustang-boss-429', n: 'Ford Mustang Boss 429', s: 'Boss 429', y: '1969–1970', f: 'Built so Ford could race its 429 engine in NASCAR.', img: '/photos/tier/boss429.jpg', by: 'CJ DUB', lic: 'CC BY-SA 2.0 ca' },
-      { id: 'chevrolet-camaro-1g', n: 'Chevrolet Camaro (1st gen)', s: 'Camaro 1st gen', y: '1967–1969', f: 'Chevrolet’s answer to the Ford Mustang.', img: '/photos/tier/camaro.jpg', by: 'Sicnag', lic: 'CC BY 2.0' }
+      { id: 'chevrolet-camaro-1g', n: 'Chevrolet Camaro (1st gen)', s: 'Camaro 1st gen', y: '1967–1969', f: 'Chevrolet’s answer to the Ford Mustang.', img: '/photos/tier/camaro.jpg', by: 'Sicnag', lic: 'CC BY 2.0' },
+      { id: 'pontiac-gto', n: 'Pontiac GTO', s: 'GTO', y: '1964–1974', f: 'Often called the first muscle car: a big 389 V8 in a mid-size Tempest.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/03/1969_Pontiac_GTO_hardtop_coupe%2C_front_left%2C_07-19-2025.jpg/960px-1969_Pontiac_GTO_hardtop_coupe%2C_front_left%2C_07-19-2025.jpg', by: 'MercurySable99', lic: 'CC BY-SA 4.0' },
+      { id: 'dodge-challenger-rt-1g', n: 'Dodge Challenger R/T', s: 'Challenger R/T', y: '1970–1974', f: 'Offered with the 426 Hemi V8 in 1970 and 1971.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/1970_Dodge_Challenger_R_T.jpg/960px-1970_Dodge_Challenger_R_T.jpg', by: 'Calreyn88', lic: 'CC BY-SA 4.0' },
+      { id: 'buick-gsx', n: 'Buick GSX', s: 'GSX', y: '1970–1972', f: 'Its 455 V8 was rated at 510 lb-ft of torque, a record that stood for decades.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Buick_GSX_1970_%287475488714%29.jpg/960px-Buick_GSX_1970_%287475488714%29.jpg', by: 'nakhon100', lic: 'CC BY 2.0' }
     ],
     // PLACEHOLDER picks written by Claude, not RoadStar's. Replace with your own before this day goes live.
-    rs: { 'plymouth-road-runner': 'A', 'plymouth-superbird': 'S', 'chevrolet-chevelle-ss': 'S', 'pontiac-trans-am-2g': 'A', 'amc-amx': 'B', 'plymouth-cuda': 'S', 'ford-torino-talladega': 'C', 'dodge-charger-daytona': 'S', 'oldsmobile-442': 'B', 'shelby-gt350': 'S', 'ford-mustang-boss-429': 'A', 'chevrolet-camaro-1g': 'A' }
+    rs: { 'plymouth-road-runner': 'A', 'plymouth-superbird': 'S', 'chevrolet-chevelle-ss': 'S', 'pontiac-trans-am-2g': 'A', 'amc-amx': 'B', 'plymouth-cuda': 'S', 'ford-torino-talladega': 'C', 'dodge-charger-daytona': 'S', 'oldsmobile-442': 'B', 'shelby-gt350': 'S', 'ford-mustang-boss-429': 'A', 'chevrolet-camaro-1g': 'A', 'pontiac-gto': 'A', 'dodge-challenger-rt-1g': 'S', 'buick-gsx': 'B' }
   },
   {
     date: '2026-12-25',
@@ -111,10 +115,13 @@ export const SETS = [
       { id: 'datsun-720', n: 'Datsun 720 Pickup', s: 'Datsun 720', y: '1979–1986', f: 'Small Datsun trucks helped make compact pickups popular in the US.', img: '/photos/tier/datsun.jpg', by: 'Lee Mills', lic: 'CC BY-SA 3.0' },
       { id: 'tesla-cybertruck', n: 'Tesla Cybertruck', s: 'Cybertruck', y: 'from 2023', f: 'A stainless-steel body with no paint.', img: '/photos/tier/cybertruck.jpg', by: 'Mr.choppers', lic: 'CC BY-SA 3.0' },
       { id: 'dodge-ram-srt10', n: 'Dodge Ram SRT-10', s: 'Ram SRT-10', y: '2004–2006', f: 'Powered by the Viper’s 8.3-litre V10.', img: '/photos/tier/ram-srt10.jpg', by: 'Steve', lic: 'CC BY 2.0' },
-      { id: 'ford-f150-lightning', n: 'Ford F-150 Lightning', s: 'F-150 Lightning', y: '2022–2025', f: 'An electric F-150 that can power a house during an outage.', img: '/photos/tier/lightning.jpg', by: 'Elise240SX', lic: 'CC BY-SA 4.0' }
+      { id: 'ford-f150-lightning', n: 'Ford F-150 Lightning', s: 'F-150 Lightning', y: '2022–2025', f: 'An electric F-150 that can power a house during an outage.', img: '/photos/tier/lightning.jpg', by: 'Elise240SX', lic: 'CC BY-SA 4.0' },
+      { id: 'chevrolet-c10-3g', n: 'Chevrolet C10 (1967–1972)', s: 'C10', y: '1967–1972', f: 'Chevy called this generation the “Action Line.”', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/1970_Chevrolet_C10_Pickup_%28cropped%29.jpg/960px-1970_Chevrolet_C10_Pickup_%28cropped%29.jpg', by: 'Sicnag', lic: 'CC BY 2.0' },
+      { id: 'ford-f150-svt-raptor', n: 'Ford F-150 SVT Raptor', s: 'SVT Raptor', y: '2010–2014', f: 'Built for desert running, with long-travel Fox Racing shocks.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/2013_Ford_F-150_Raptor_SVT_Roush.jpg/960px-2013_Ford_F-150_Raptor_SVT_Roush.jpg', by: 'Calreyn88', lic: 'CC BY-SA 4.0' },
+      { id: 'honda-acty-truck', n: 'Honda Acty Truck', s: 'Acty', y: '1977–2021', f: 'A Japanese kei truck with its tiny engine under the bed, ahead of the rear wheels.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Honda_Acty_Truck_HA9.jpg/960px-Honda_Acty_Truck_HA9.jpg', by: 'TTTNIS', lic: 'CC0' }
     ],
     // PLACEHOLDER picks written by Claude, not RoadStar's. Replace with your own before this day goes live.
-    rs: { 'chevrolet-el-camino': 'A', 'gmc-syclone': 'S', 'rivian-r1t': 'B', 'toyota-hilux': 'A', 'subaru-brat': 'B', 'ram-1500-trx': 'A', 'honda-ridgeline': 'C', 'toyota-tacoma': 'B', 'datsun-720': 'B', 'tesla-cybertruck': 'D', 'dodge-ram-srt10': 'A', 'ford-f150-lightning': 'C' }
+    rs: { 'chevrolet-el-camino': 'A', 'gmc-syclone': 'S', 'rivian-r1t': 'B', 'toyota-hilux': 'A', 'subaru-brat': 'B', 'ram-1500-trx': 'A', 'honda-ridgeline': 'C', 'toyota-tacoma': 'B', 'datsun-720': 'B', 'tesla-cybertruck': 'D', 'dodge-ram-srt10': 'A', 'ford-f150-lightning': 'C', 'chevrolet-c10-3g': 'S', 'ford-f150-svt-raptor': 'A', 'honda-acty-truck': 'B' }
   },
   {
     date: '2026-12-26',
@@ -131,10 +138,14 @@ export const SETS = [
       { id: 'ford-escort-rs2000-mk1', n: 'Ford Escort RS2000 (Mk1)', s: 'Escort RS2000', y: '1973–1975', f: 'Rally Escorts won the RAC Rally year after year in the 1970s.', img: '/photos/tier/escort-rs2000.jpg', by: 'Brian Snelson', lic: 'CC BY 2.0' },
       { id: 'alpine-a110', n: 'Alpine A110', s: 'Alpine A110', y: '1961–1977', f: 'Won the first World Rally Championship for makes, in 1973.', img: '/photos/tier/alpine-a110.jpg', by: 'Lothar Spurzem', lic: 'CC BY-SA 2.0 de' },
       { id: 'saab-96', n: 'Saab 96', s: 'Saab 96', y: '1960–1980', f: 'Erik Carlsson won the Monte Carlo Rally in one twice.', img: '/photos/tier/saab96.jpg', by: 'Vauxford', lic: 'CC BY-SA 4.0' },
-      { id: 'mitsubishi-galant-vr4', n: 'Mitsubishi Galant VR-4', s: 'Galant VR-4', y: '1987–1992', f: 'Mitsubishi’s all-wheel-drive rally car before the Lancer Evolution.', img: '/photos/tier/galant-vr4.jpg', by: 'Ypy31', lic: 'public domain' }
+      { id: 'mitsubishi-galant-vr4', n: 'Mitsubishi Galant VR-4', s: 'Galant VR-4', y: '1987–1992', f: 'Mitsubishi’s all-wheel-drive rally car before the Lancer Evolution.', img: '/photos/tier/galant-vr4.jpg', by: 'Ypy31', lic: 'public domain' },
+      { id: 'peugeot-205-t16', n: 'Peugeot 205 Turbo 16', s: '205 T16', y: '1984–1986', f: 'Won the World Rally Championship in 1985 and 1986.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Peugeot_205_Turbo_16_1X7A6557.jpg/960px-Peugeot_205_Turbo_16_1X7A6557.jpg', by: 'Alexander Migl', lic: 'CC BY-SA 4.0' },
+      { id: 'lancia-fulvia-hf', n: 'Lancia Fulvia Coupé HF', s: 'Fulvia HF', y: '1965–1976', f: 'Won the 1972 Monte Carlo Rally with Sandro Munari.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Lancia_Fulvia_HF_1.6.jpg/960px-Lancia_Fulvia_HF_1.6.jpg', by: 'Calreyn88', lic: 'CC BY-SA 4.0' },
+      { id: 'datsun-240z', n: 'Datsun 240Z', s: '240Z', y: '1969–1973', f: 'Won the East African Safari Rally in 1971.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/1973_Datsun_240Z_white.jpg/960px-1973_Datsun_240Z_white.jpg', by: 'Calreyn88', lic: 'CC BY 4.0' },
+      { id: 'opel-manta-400', n: 'Opel Manta 400', s: 'Manta 400', y: '1981–1984', f: 'One of the last rear-wheel-drive Group B rally cars.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/1988_Opel_Manta_400_Rally.jpg/960px-1988_Opel_Manta_400_Rally.jpg', by: 'Calreyn88', lic: 'CC BY 4.0' }
     ],
     // PLACEHOLDER picks written by Claude, not RoadStar's. Replace with your own before this day goes live.
-    rs: { 'lancia-stratos': 'S', 'audi-quattro': 'S', 'lancia-037': 'S', 'ford-rs200': 'B', 'toyota-celica-gt4-st185': 'A', 'citroen-bx-4tc': 'D', 'lancia-delta-s4': 'S', 'ford-escort-rs2000-mk1': 'A', 'alpine-a110': 'A', 'saab-96': 'B', 'mitsubishi-galant-vr4': 'C' }
+    rs: { 'lancia-stratos': 'S', 'audi-quattro': 'S', 'lancia-037': 'S', 'ford-rs200': 'B', 'toyota-celica-gt4-st185': 'A', 'citroen-bx-4tc': 'D', 'lancia-delta-s4': 'S', 'ford-escort-rs2000-mk1': 'A', 'alpine-a110': 'A', 'saab-96': 'B', 'mitsubishi-galant-vr4': 'C', 'peugeot-205-t16': 'S', 'lancia-fulvia-hf': 'A', 'datsun-240z': 'A', 'opel-manta-400': 'B' }
   },
   {
     date: '2026-12-27',
@@ -152,10 +163,13 @@ export const SETS = [
       { id: 'hummer-h1', n: 'Hummer H1', s: 'Hummer H1', y: '1992–2006', f: 'The civilian version of the military Humvee.', img: '/photos/tier/hummer-h1.jpg', by: 'MercurySable99', lic: 'CC BY-SA 4.0' },
       { id: 'jeep-wrangler-yj', n: 'Jeep Wrangler (YJ)', s: 'Wrangler YJ', y: '1987–1995', f: 'The only Wrangler with square headlights.', img: '/photos/tier/wrangler-yj.jpg', by: 'Greg Gjerdingen', lic: 'CC BY 2.0' },
       { id: 'mercedes-g-class', n: 'Mercedes-Benz G-Class', s: 'G-Class', y: 'from 1979', f: 'Started life as a military vehicle.', img: '/photos/tier/g-class.jpg', by: 'Julian Herzog', lic: 'CC BY 4.0' },
-      { id: 'range-rover-classic', n: 'Range Rover (classic)', s: 'Range Rover Classic', y: '1970–1996', f: 'Brought comfort to a serious off-roader.', img: '/photos/tier/range-rover.jpg', by: 'Vauxford', lic: 'CC BY-SA 4.0' }
+      { id: 'range-rover-classic', n: 'Range Rover (classic)', s: 'Range Rover Classic', y: '1970–1996', f: 'Brought comfort to a serious off-roader.', img: '/photos/tier/range-rover.jpg', by: 'Vauxford', lic: 'CC BY-SA 4.0' },
+      { id: 'ford-bronco-1g', n: 'Ford Bronco (first generation)', s: 'Bronco', y: '1966–1977', f: 'Ford’s first SUV, built to take on the Jeep CJ and International Scout.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/1966_Ford_Bronco_Sports_Utility%2C_front_right%2C_09-07-2024.jpg/960px-1966_Ford_Bronco_Sports_Utility%2C_front_right%2C_09-07-2024.jpg', by: 'MercurySable99', lic: 'CC BY-SA 4.0' },
+      { id: 'land-rover-defender-90', n: 'Land Rover Defender 90', s: 'Defender 90', y: '1983–2016', f: 'Its name comes from its wheelbase: about 90 inches.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Land_Rover_90_im_Lavaux.jpg/960px-Land_Rover_90_im_Lavaux.jpg', by: 'JoachimKohler-HB', lic: 'CC BY-SA 4.0' },
+      { id: 'chevrolet-k5-blazer-1g', n: 'Chevrolet K5 Blazer', s: 'K5 Blazer', y: '1969–1972', f: 'The whole roof comes off.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/1972_Chevrolet_K10_Blazer_%286849729305%29.jpg/960px-1972_Chevrolet_K10_Blazer_%286849729305%29.jpg', by: 'dave_7 from Lethbridge, Canada', lic: 'CC BY-SA 2.0' }
     ],
     // PLACEHOLDER picks written by Claude, not RoadStar's. Replace with your own before this day goes live.
-    rs: { 'land-rover-series-1': 'A', 'toyota-land-cruiser-fj40': 'S', 'jeep-cherokee-xj': 'A', 'international-scout-ii': 'B', 'lada-niva': 'B', 'suzuki-jimny-jb74': 'A', 'toyota-fj-cruiser': 'B', 'mitsubishi-pajero': 'B', 'hummer-h1': 'C', 'jeep-wrangler-yj': 'C', 'mercedes-g-class': 'A', 'range-rover-classic': 'S' }
+    rs: { 'land-rover-series-1': 'A', 'toyota-land-cruiser-fj40': 'S', 'jeep-cherokee-xj': 'A', 'international-scout-ii': 'B', 'lada-niva': 'B', 'suzuki-jimny-jb74': 'A', 'toyota-fj-cruiser': 'B', 'mitsubishi-pajero': 'B', 'hummer-h1': 'C', 'jeep-wrangler-yj': 'C', 'mercedes-g-class': 'A', 'range-rover-classic': 'S', 'ford-bronco-1g': 'S', 'land-rover-defender-90': 'S', 'chevrolet-k5-blazer-1g': 'A' }
   },
   {
     date: '2026-12-28',
@@ -173,9 +187,12 @@ export const SETS = [
       { id: 'dmc-delorean', n: 'DMC DeLorean', s: 'DeLorean', y: '1981–1983', f: 'Brushed stainless-steel panels and gullwing doors.', img: '/photos/tier/delorean.jpg', by: 'Kevin Abato', lic: 'CC BY-SA 3.0' },
       { id: 'tatra-87', n: 'Tatra 87', s: 'Tatra 87', y: '1936–1950', f: 'A rear-mounted air-cooled V8 in a streamlined body.', img: '/photos/tier/tatra87.jpg', by: 'Hilarmont', lic: 'CC BY-SA 3.0 de' },
       { id: 'nissan-s-cargo', n: 'Nissan S-Cargo', s: 'S-Cargo', y: '1989–1992', f: 'A small van shaped like a snail. The name is a pun on escargot.', img: '/photos/tier/s-cargo.jpg', by: 'Tennen-Gas', lic: 'CC BY-SA 3.0' },
-      { id: 'amphicar-770', n: 'Amphicar 770', s: 'Amphicar', y: '1961–1968', f: 'It drives on roads and floats on water.', img: '/photos/tier/amphicar.jpg', by: 'Alf van Beem', lic: 'CC0' }
+      { id: 'amphicar-770', n: 'Amphicar 770', s: 'Amphicar', y: '1961–1968', f: 'It drives on roads and floats on water.', img: '/photos/tier/amphicar.jpg', by: 'Alf van Beem', lic: 'CC0' },
+      { id: 'peel-p50', n: 'Peel P50', s: 'P50', y: '1962–1965', f: 'Guinness lists it as the smallest production car ever made.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/1964_Peel_P50_Blue.jpg/960px-1964_Peel_P50_Blue.jpg', by: 'MrWalkr', lic: 'CC BY-SA 4.0' },
+      { id: 'lamborghini-lm002', n: 'Lamborghini LM002', s: 'LM002', y: '1986–1993', f: 'An off-roader powered by the Countach’s V12.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/1991_Lamborghini_LM002_LC23.jpg/960px-1991_Lamborghini_LM002_LC23.jpg', by: 'MrWalkr', lic: 'CC BY-SA 4.0' },
+      { id: 'isuzu-vehicross', n: 'Isuzu VehiCROSS', s: 'VehiCROSS', y: '1997–2001', f: 'It went on sale looking almost exactly like the 1993 concept car.', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/1999_Isuzu_VehiCROSS_Ironman_Edition_in_Victory_White%2C_front_right%2C_08-17-2026.jpg/960px-1999_Isuzu_VehiCROSS_Ironman_Edition_in_Victory_White%2C_front_right%2C_08-17-2026.jpg', by: 'Cutlass', lic: 'CC0' }
     ],
     // PLACEHOLDER picks written by Claude, not RoadStar's. Replace with your own before this day goes live.
-    rs: { 'amc-pacer': 'C', 'pontiac-aztek': 'D', 'bmw-isetta': 'B', 'citroen-ds': 'S', 'fiat-multipla': 'C', 'reliant-robin': 'F', 'nissan-figaro': 'A', 'chrysler-pt-cruiser': 'D', 'dmc-delorean': 'A', 'tatra-87': 'S', 'nissan-s-cargo': 'B', 'amphicar-770': 'A' }
+    rs: { 'amc-pacer': 'C', 'pontiac-aztek': 'D', 'bmw-isetta': 'B', 'citroen-ds': 'S', 'fiat-multipla': 'C', 'reliant-robin': 'F', 'nissan-figaro': 'A', 'chrysler-pt-cruiser': 'D', 'dmc-delorean': 'A', 'tatra-87': 'S', 'nissan-s-cargo': 'B', 'amphicar-770': 'A', 'peel-p50': 'A', 'lamborghini-lm002': 'S', 'isuzu-vehicross': 'B' }
   }
 ];
