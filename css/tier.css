@@ -396,3 +396,9 @@ body.tlr-recording .n-mast,body.tlr-recording .n-footer{display:none}
 
 /* Everyone's list (23 Dec 2026): the share of players who picked each car's tier */
 .tl-pc{color:#6c757d;font-size:.85em;white-space:nowrap}
+
+/* Order inside a tier (23 Dec 2026): each car's place in its tier, and where a dragged car will land */
+.tl-rk{position:absolute;top:0;left:0;z-index:2;min-width:18px;height:18px;padding:0 3px;box-sizing:border-box;background:#212529;color:#fff;font:400 9px/18px 'Press Start 2P',monospace;text-align:center;pointer-events:none}
+.tl-chip.tl-ins-b{box-shadow:-5px 0 0 var(--accent,#AD0304)}
+.tl-chip.tl-ins-a{box-shadow:5px 0 0 var(--accent,#AD0304)}
+@media (max-width:720px){.tl-rk{min-width:15px;height:15px;font-size:8px;line-height:15px;padding:0 2px}}

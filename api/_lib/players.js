@@ -34,6 +34,7 @@ function setup(sql) {
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_ids (player text PRIMARY KEY, uid text NOT NULL)`);
     await sql(`CREATE INDEX IF NOT EXISTS rs_player_ids_uid ON rs_player_ids (uid)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_lists (uid text NOT NULL, set_date date NOT NULL, player text NOT NULL, picks jsonb NOT NULL, place int, raw real, counted boolean NOT NULL DEFAULT true, at timestamptz NOT NULL, notes jsonb NOT NULL DEFAULT '{}'::jsonb, PRIMARY KEY (uid, set_date))`);
+    await sql(`ALTER TABLE rs_player_lists ADD COLUMN IF NOT EXISTS ord_off jsonb`); // order inside tiers (24 Dec 2026)
     await sql(`CREATE TABLE IF NOT EXISTS rs_reports (id text PRIMARY KEY, uid text NOT NULL, tool text NOT NULL, title text NOT NULL, query text NOT NULL, figs jsonb NOT NULL DEFAULT '[]'::jsonb, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`);
     await sql(`CREATE INDEX IF NOT EXISTS rs_reports_uid ON rs_reports (uid, updated_at)`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_player_codes (key text NOT NULL, at timestamptz NOT NULL DEFAULT now())`);
@@ -62,8 +63,8 @@ export async function keep(sql, uid, pid) {
   await sql(`INSERT INTO rs_player_ids (player, uid) VALUES ($1, $2) ON CONFLICT (player) DO NOTHING`, [pid, uid]);
   const own = await sql(`SELECT uid FROM rs_player_ids WHERE player = $1`, [pid]);
   if (!own[0] || own[0].uid !== uid) return false;
-  await sql(`INSERT INTO rs_player_lists (uid, set_date, player, picks, place, raw, counted, at)
-    SELECT $1::text, l.set_date, l.player, l.picks,
+  await sql(`INSERT INTO rs_player_lists (uid, set_date, player, picks, ord_off, place, raw, counted, at)
+    SELECT $1::text, l.set_date, l.player, l.picks, l.ord_off,
       (SELECT count(*)::int FROM rs_tier_lists x WHERE x.set_date = l.set_date AND (x.at < l.at OR (x.at = l.at AND x.player <= l.player))),
       l.raw, NOT l.flagged, l.at
     FROM rs_tier_lists l WHERE l.player = $2 ON CONFLICT (uid, set_date) DO NOTHING`, [uid, pid]);
@@ -189,10 +190,10 @@ async function state(sql, d, p, b) {
     await sql(`UPDATE rs_player_lists SET notes = notes || $3::jsonb || (CASE WHEN notes ? 'first' THEN jsonb_build_object('first', notes->'first') ELSE '{}'::jsonb END) WHERE uid = $1 AND set_date = $2`, [p.uid, date, JSON.stringify(n)]);
   }
   await sql(`UPDATE rs_players SET seen_at = now() WHERE uid = $1`, [p.uid]);
-  const rows = await sql(`SELECT set_date::text AS date, picks, place, raw, counted, notes FROM rs_player_lists WHERE uid = $1 ORDER BY set_date DESC LIMIT 400`, [p.uid]);
+  const rows = await sql(`SELECT set_date::text AS date, picks, ord_off, place, raw, counted, notes FROM rs_player_lists WHERE uid = $1 ORDER BY set_date DESC LIMIT 400`, [p.uid]);
   const obj = v => typeof v === 'string' ? JSON.parse(v) : v || {};
   return { signedIn: true, otherPlayer: other, profile: { username: p.username, updates: !!p.updates },
-    lists: rows.map(r => { const s = d.setFor(r.date), n = obj(r.notes); return { date: r.date, day: s ? d.dayNo(r.date) : 0, theme: s ? s.theme : '', picks: obj(r.picks), place: r.place || 0, counted: r.counted, bin: r.counted ? d.binOf(r.raw || 0) : -1, first: n.first, last: n.last, final: n.final }; }) };
+    lists: rows.map(r => { const s = d.setFor(r.date), n = obj(r.notes); return { date: r.date, day: s ? d.dayNo(r.date) : 0, theme: s ? s.theme : '', picks: obj(r.picks), off: obj(r.ord_off), place: r.place || 0, counted: r.counted, bin: r.counted ? d.binOf(r.raw || 0) : -1, first: n.first, last: n.last, final: n.final }; }) };
 }
 
 // RoadStar updates use the site's one email list (writer's desk, Sign-ups), with the same consent record as the sign-up form.

@@ -3,14 +3,15 @@
 //   GET  /api/tier                 today's set (no RoadStar list), or the practice set before launch
 //   GET  /api/tier?date=YYYY-MM-DD  that day's set plus everyone's results (public totals only)
 //   GET  /api/tier?day=N           the same, by day number (#1 is launch day)
-//   POST /api/tier                 lock in a list: { date, player, picks, took }
+//   POST /api/tier                 lock in a list: { date, player, picks, order, took } (order: { S: [ids best first], ... })
 //   POST /api/tier?account=...     player profiles (see _lib/players.js); GET ?players=1 is the owner's list of them
 //   GET  /api/tier?picks=1         the owner's own picks for today and the days ahead; POST { date, rs } saves a day
 //   GET  /api/tier?stats=1         owner stats (players per day) for the staff desk; needs the owner signed in
 //
 // Storage (Neon Postgres, tables made on first use):
 //   rs_tier_lists   one row per list: date, scrambled player ID, picks, scrambled connection, raw score, time taken
-//   rs_tier_counts  running totals: how many put each car in each tier that day
+//   rs_tier_counts  running totals: how many put each car in each tier that day, plus the sum (and sum of squares)
+//                   of their order-inside-the-tier offsets (see ORDER_W in _lib/tier-core.js)
 //   rs_tier_hist    running totals: how many raw scores fell in each band (for the percentile)
 //   rs_tier_picks   RoadStar's own list for a day, saved by the owner in the staff desk
 //   rs_tier_days    a day's final results, written once after midnight Central
@@ -18,7 +19,7 @@
 import './_lib/env.js'; // finds the database setting under its Vercel name (RSJ_DATABASE_URL); must stay first
 import { createHash } from 'node:crypto';
 import { SETS } from './_lib/tier-sets.js';
-import { TIERS, NEVER, BINS, crowd, rawScore, binOf } from './_lib/tier-core.js';
+import { TIERS, NEVER, BINS, crowd, rawScore, binOf, offsetsOf, orderCounts } from './_lib/tier-core.js';
 const profiles = () => import('./_lib/players.js'); // loaded only when needed, so a problem there can't stop the game
 
 const MIN_MS = 15000;        // a list that took under 15 seconds is refused
@@ -58,6 +59,9 @@ function setup(sql) {
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_hist (set_date date NOT NULL, bin int NOT NULL, n int NOT NULL DEFAULT 0, PRIMARY KEY (set_date, bin))`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_picks (set_date date PRIMARY KEY, rs jsonb NOT NULL, at timestamptz NOT NULL DEFAULT now())`);
     await sql(`CREATE TABLE IF NOT EXISTS rs_tier_days (set_date date PRIMARY KEY, players int, closed_at timestamptz NOT NULL DEFAULT now())`);
+    // order inside tiers (24 Dec 2026): each list's offsets, and running sums per car and tier
+    await sql(`ALTER TABLE rs_tier_lists ADD COLUMN IF NOT EXISTS ord_off jsonb`);
+    await sql(`ALTER TABLE rs_tier_counts ADD COLUMN IF NOT EXISTS ord_sum double precision NOT NULL DEFAULT 0, ADD COLUMN IF NOT EXISTS ord_sq double precision NOT NULL DEFAULT 0`);
   })().catch(e => { ready = null; throw e; }));
 }
 
@@ -98,17 +102,17 @@ const PUBLIC_CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=60'
 async function totals(sql, s) {
   const ids = s.cars.map(c => c.id);
   const [cnt, hist, prior, day] = await Promise.all([
-    sql(`SELECT car, tier, n FROM rs_tier_counts WHERE set_date = $1`, [s.date]),
+    sql(`SELECT car, tier, n, ord_sum, ord_sq FROM rs_tier_counts WHERE set_date = $1`, [s.date]),
     sql(`SELECT bin, n FROM rs_tier_hist WHERE set_date = $1`, [s.date]),
     sql(`SELECT car, tier, sum(n)::int AS n FROM rs_tier_counts WHERE set_date < $1 AND car = ANY($2) GROUP BY car, tier`, [s.date, ids]),
     sql(`SELECT players FROM rs_tier_days WHERE set_date = $1`, [s.date])
   ]);
-  const counts = {}, pri = {};
-  cnt.forEach(r => { (counts[r.car] = counts[r.car] || {})[r.tier] = r.n; });
+  const counts = {}, pri = {}, pos = {};
+  cnt.forEach(r => { (counts[r.car] = counts[r.car] || {})[r.tier] = r.n; if (r.ord_sum || r.ord_sq) (pos[r.car] = pos[r.car] || {})[r.tier] = [Number(r.ord_sum) || 0, Number(r.ord_sq) || 0]; });
   prior.forEach(r => { (pri[r.car] = pri[r.car] || {})[r.tier] = r.n; });
   const h = new Array(BINS).fill(0); hist.forEach(r => { if (r.bin >= 0 && r.bin < BINS) h[r.bin] = r.n; });
   const players = h.reduce((a, b) => a + b, 0);
-  return { counts, prior: pri, hist: h, players, final: day.length > 0 };
+  return { counts, prior: pri, pos, hist: h, players, final: day.length > 0 };
 }
 
 // After midnight Central, close any earlier day that hasn't been closed: score every list
@@ -123,10 +127,10 @@ async function closeOldDays(sql) {
     if (!claim.length) continue; // another request is closing it
     const s = await withPicks(sql, setFor(d)); if (!s) continue;
     const tt = await totals(sql, s);
-    const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null);
-    const rows = await sql(`SELECT player, picks FROM rs_tier_lists WHERE set_date = $1 AND NOT flagged`, [d]);
-    const h = new Array(BINS).fill(0);
-    rows.forEach(r => { h[binOf(rawScore(typeof r.picks === 'string' ? JSON.parse(r.picks) : r.picks, cr))]++; });
+    const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null, tt.pos);
+    const rows = await sql(`SELECT player, picks, ord_off FROM rs_tier_lists WHERE set_date = $1 AND NOT flagged`, [d]);
+    const h = new Array(BINS).fill(0), obj = v => typeof v === 'string' ? JSON.parse(v) : v || {};
+    rows.forEach(r => { h[binOf(rawScore(obj(r.picks), cr, obj(r.ord_off)))]++; });
     await sql(`DELETE FROM rs_tier_hist WHERE set_date = $1`, [d]);
     const bins = [], ns = [];
     h.forEach((n, i) => { if (n) { bins.push(i); ns.push(n); } });
@@ -152,7 +156,7 @@ async function getDay(d) {
   s = await withPicks(sql, s);
   if (d < t) await closeOldDays(sql).catch(() => {});
   const tt = await totals(sql, s);
-  return json({ today: t, set: publicSet(s, true), counts: tt.counts, prior: tt.prior, hist: tt.hist, players: tt.players, final: tt.final }, 200, PUBLIC_CACHE);
+  return json({ today: t, set: publicSet(s, true), counts: tt.counts, prior: tt.prior, pos: tt.pos, hist: tt.hist, players: tt.players, final: tt.final }, 200, PUBLIC_CACHE);
 }
 async function lockIn(req) {
   let b; try { b = await req.json(); } catch (e) { return json({ error: 'That list could not be read.' }, 400); }
@@ -163,6 +167,8 @@ async function lockIn(req) {
   const picks = {};
   for (const c of s.cars) { const v = b.picks && b.picks[c.id]; if (!TIERS.includes(v) && v !== NEVER) return json({ error: 'Every car needs a tier.' }, 400); picks[c.id] = v; }
   if (Object.keys(b.picks || {}).length !== s.cars.length) return json({ error: 'That list doesn’t match today’s cars.' }, 400);
+  // order inside each tier: offsets of up to a quarter tier (lists before ORDER_FROM are scored by tier alone)
+  const off = orderCounts(t) ? offsetsOf(s.cars, picks, b.order && typeof b.order === 'object' ? b.order : {}) : {};
   const took = Math.max(0, Math.min(36e5, Number(b.took) || 0));
   if (took < MIN_MS) return json({ error: 'That was quick. Take a little longer with your list and try again.' }, 400);
 
@@ -179,29 +185,30 @@ async function lockIn(req) {
   s = await withPicks(sql, s);
   // score against everyone so far (the player's list isn't in yet)
   const tt = await totals(sql, s);
-  const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null);
-  const raw = rawScore(picks, cr), bin = binOf(raw);
+  const cr = crowd(s.cars, tt.counts, tt.prior, tt.players, s.rs || {}, null, tt.pos);
+  const raw = rawScore(picks, cr, off), bin = binOf(raw);
 
   // one statement: save the list, and add it to the running totals only if it's new and not flagged
   const res = await sql(`
     WITH ins AS (
-      INSERT INTO rs_tier_lists (set_date, player, picks, conn, raw, took_ms, flagged)
-      VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7) ON CONFLICT (set_date, player) DO NOTHING
-      RETURNING picks, flagged),
+      INSERT INTO rs_tier_lists (set_date, player, picks, conn, raw, took_ms, flagged, ord_off)
+      VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7, $9::jsonb) ON CONFLICT (set_date, player) DO NOTHING
+      RETURNING picks, flagged, ord_off),
     c AS (
-      INSERT INTO rs_tier_counts (set_date, car, tier, n)
-      SELECT $1, e.key, e.value, 1 FROM ins, jsonb_each_text(ins.picks) AS e WHERE NOT ins.flagged
-      ON CONFLICT (set_date, car, tier) DO UPDATE SET n = rs_tier_counts.n + 1 RETURNING 1),
+      INSERT INTO rs_tier_counts (set_date, car, tier, n, ord_sum, ord_sq)
+      SELECT $1, e.key, e.value, 1, coalesce((ins.ord_off->>e.key)::double precision, 0), coalesce((ins.ord_off->>e.key)::double precision, 0) ^ 2
+      FROM ins, jsonb_each_text(ins.picks) AS e WHERE NOT ins.flagged
+      ON CONFLICT (set_date, car, tier) DO UPDATE SET n = rs_tier_counts.n + 1, ord_sum = rs_tier_counts.ord_sum + excluded.ord_sum, ord_sq = rs_tier_counts.ord_sq + excluded.ord_sq RETURNING 1),
     h AS (
       INSERT INTO rs_tier_hist (set_date, bin, n) SELECT $1, $8, 1 FROM ins WHERE NOT ins.flagged
       ON CONFLICT (set_date, bin) DO UPDATE SET n = rs_tier_hist.n + 1 RETURNING 1)
-    SELECT (SELECT count(*) FROM ins)::int AS saved`, [t, pid, JSON.stringify(picks), conn, raw, took, flagged, bin]);
+    SELECT (SELECT count(*) FROM ins)::int AS saved`, [t, pid, JSON.stringify(picks), conn, raw, took, flagged, bin, JSON.stringify(off)]);
   const saved = res[0] && res[0].saved > 0;
-  let already = false, ownBin = bin, ownPicks = picks;
+  let already = false, ownBin = bin, ownPicks = picks, ownOff = off;
   if (!saved) {
     already = true;
-    const prev = await sql(`SELECT picks, raw, flagged FROM rs_tier_lists WHERE set_date = $1 AND player = $2`, [t, pid]);
-    if (prev[0]) { ownPicks = typeof prev[0].picks === 'string' ? JSON.parse(prev[0].picks) : prev[0].picks; ownBin = prev[0].flagged ? -1 : binOf(prev[0].raw || 0); }
+    const prev = await sql(`SELECT picks, raw, flagged, ord_off FROM rs_tier_lists WHERE set_date = $1 AND player = $2`, [t, pid]);
+    if (prev[0]) { const obj = v => typeof v === 'string' ? JSON.parse(v) : v || {}; ownPicks = obj(prev[0].picks); ownOff = obj(prev[0].ord_off); ownBin = prev[0].flagged ? -1 : binOf(prev[0].raw || 0); }
   }
   // place in line: this browser's list was the Nth locked in today (every list counts, in the order they arrived)
   const pl = await sql(`SELECT count(*)::int AS n FROM rs_tier_lists l, (SELECT at FROM rs_tier_lists WHERE set_date = $1 AND player = $2) me
@@ -209,8 +216,8 @@ async function lockIn(req) {
   const place = pl[0] ? pl[0].n : 0;
   if (who) await profiles().then(p => p.keep(sql, who.uid, pid)).catch(e => console.error('profile save', e));
   const after = await totals(sql, s);
-  return json({ ok: true, already, place, picks: ownPicks, bin: already ? ownBin : flagged ? -1 : ownBin, counted: already ? ownBin >= 0 : !flagged,
-    set: publicSet(s, true), counts: after.counts, prior: after.prior, hist: after.hist, players: after.players, final: false });
+  return json({ ok: true, already, place, picks: ownPicks, off: ownOff, bin: already ? ownBin : flagged ? -1 : ownBin, counted: already ? ownBin >= 0 : !flagged,
+    set: publicSet(s, true), counts: after.counts, prior: after.prior, pos: after.pos, hist: after.hist, players: after.players, final: false });
 }
 
 // ---------- owner stats ----------

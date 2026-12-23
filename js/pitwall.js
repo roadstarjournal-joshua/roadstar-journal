@@ -25,10 +25,12 @@ const plural = (n, one, many) => N(n) + ' ' + (n === 1 ? one : (many || one + 's
 const href = p => LIVE ? p : '#' + p.replace(/^\//, '').replace('/', '-');
 const when = (d, t) => d === t ? 'Today' : d === shiftDate(t, 1) ? 'Tomorrow' : d === shiftDate(t, -1) ? 'Yesterday' : Dw(d);
 // one day's votes for a car (S..F) -> the players' own average, spread and tier (RoadStar's list left out)
-function stat(votes) {
-  const n = sum(votes); if (!n) return null;
-  const m = sum(votes.map((v, i) => v * (5 - i))) / n;
-  const sd = Math.sqrt(sum(votes.map((v, i) => v * (5 - i - m) ** 2)) / n);
+// ps: per tier [sum of order-inside-the-tier offsets, sum of their squares] (from 24 Dec 2026; none before)
+function stat(votes, ps) {
+  const n = sum(votes); if (!n) return null; ps = ps || [];
+  const so = i => (ps[i] && ps[i][0]) || 0, so2 = i => (ps[i] && ps[i][1]) || 0;
+  const m = (sum(votes.map((v, i) => v * (5 - i))) + sum(votes.map((v, i) => so(i)))) / n;
+  const sd = Math.sqrt(Math.max(0, sum(votes.map((v, i) => v * (5 - i - m) ** 2 + 2 * (5 - i - m) * so(i) + so2(i)))) / n);
   return { n, m, sd, tier: TIERS[Math.min(5, Math.max(0, Math.round(5 - m)))] };
 }
 
@@ -115,9 +117,10 @@ async function pool(items, n, f) { const out = new Array(items.length); let i = 
 function summarize(j) {
   const set = j.set, rs = set.rs || {}, counts = j.counts || {};
   const rows = set.cars.map(c => {
-    const cn = counts[c.id] || {}, votes = TIERS.map(t => cn[t] || 0), never = cn[NEVER] || 0, s = stat(votes);
+    const cn = counts[c.id] || {}, ps = (j.pos || {})[c.id] || {}, votes = TIERS.map(t => cn[t] || 0), never = cn[NEVER] || 0, s = stat(votes, TIERS.map(t => ps[t]));
     return { c, votes, never, real: sum(votes), seen: sum(votes) + never, s, rs: rs[c.id] || null };
   }).sort((a, b) => (b.s ? b.s.m : -1) - (a.s ? a.s.m : -1));
+  rows.forEach((r, i) => { r.rank = r.s ? i + 1 : null; }); // the community's 1-to-15 order (averages include order inside tiers)
   const real = sum(rows.map(r => r.real)), never = sum(rows.map(r => r.never)), rated = rows.filter(r => r.s), mine = rated.filter(r => r.rs);
   return {
     date: set.date, day: set.day, theme: set.theme, set, rows, players: j.players || 0, final: !!j.final, hist: j.hist || [],
@@ -655,11 +658,11 @@ function reportBody(X, days, go) {
     (X.rows.some(r => r.rs) ? board(X, r => r.rs, r => r.real && r.rs && r.rs !== r.mode ? '<div class="pw-tiprow"><span>Your pick</span><b>' + r.rs + '</b></div><div class="pw-tiprow"><span>Most players</span><b>' + r.mode + ' (' + pc(r.modeShare) + ')</b></div>' : '') : '<p class="pw-empty">No picks for this day. <a href="' + href('/desk/picks') + '">Set your picks</a> to compare.</p>') + '</div></div>';
   root.appendChild(lc);
   // 5. each car's split
-  const sc = card('How everyone split on each car', 'Best to worst by the players’ average. Each bar is 100% of that car’s votes; the red outline is your pick.');
+  const sc = card('How everyone split on each car', 'The community’s order, best to worst: each car’s average, counting where players put it inside its tier (from 24 Dec). Each bar is 100% of that car’s votes; the red outline is your pick.');
   const sw = mk('<div class="pw-seg pw-seg--sm" role="group" aria-label="Show as"><button type="button" aria-pressed="true">Bars</button><button type="button" aria-pressed="false">Table</button></div>');
   sc.querySelector('.pw-cacts').appendChild(sw);
   const bars = mk('<div><div class="pw-legend pw-legend--tiers">' + TIERS.map(t => '<span>' + tierChip(t) + '</span>').join('') + '<span><i class="pw-sw pw-sw--nv"></i>Never heard of it</span><span><i class="pw-sw pw-sw--rs"></i>Your pick</span></div>' +
-    '<div class="pw-splits">' + X.rows.map(r => '<div class="pw-srow"><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + (r.s ? 'Most picked: ' + r.mode + ' (' + pc(r.modeShare) + ') · average ' + r.s.m.toFixed(1) + ' of 5' : 'No votes yet') + (r.rs ? ' · You: ' + r.rs : '') + '</small></span></div>' + splitBar(r) + '<div class="pw-snv" data-tip="' + esc('<div class="pw-tipt">' + esc(r.c.n) + '</div><div class="pw-tiprow"><span>Never heard of it</span><b>' + pc(r.nv) + '</b></div><div class="pw-tiprow"><span>Players</span><b>' + N(r.never) + '</b></div>') + '"><i style="width:' + Math.round(100 * r.nv) + '%"></i><span>' + pc(r.nv) + '</span></div></div>').join('') + '</div></div>');
+    '<div class="pw-splits">' + X.rows.map(r => '<div class="pw-srow"><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + (r.s ? '#' + r.rank + ' overall · most picked: ' + r.mode + ' (' + pc(r.modeShare) + ') · average ' + r.s.m.toFixed(2) + ' of 5' : 'No votes yet') + (r.rs ? ' · You: ' + r.rs : '') + '</small></span></div>' + splitBar(r) + '<div class="pw-snv" data-tip="' + esc('<div class="pw-tipt">' + esc(r.c.n) + '</div><div class="pw-tiprow"><span>Never heard of it</span><b>' + pc(r.nv) + '</b></div><div class="pw-tiprow"><span>Players</span><b>' + N(r.never) + '</b></div>') + '"><i style="width:' + Math.round(100 * r.nv) + '%"></i><span>' + pc(r.nv) + '</span></div></div>').join('') + '</div></div>');
   const tbl = mk('<div class="pw-tblwrap" hidden><table class="pw-tbl pw-tbl--cars"><thead><tr><th>Car</th><th>Most picked</th><th>Your pick</th>' + TIERS.map(t => '<th class="num">' + t + '</th>').join('') + '<th class="num">Never heard</th><th class="num pw-hide-s">Spread</th><th class="num pw-hide-s">Votes</th></tr></thead><tbody>' +
     X.rows.map(r => '<tr><td><div class="pw-car">' + thumb(r.c) + '<span><b>' + esc(r.c.n) + '</b><small>' + esc(r.c.y || '') + '</small></span></div></td><td data-l="Most picked">' + tierChip(r.real ? r.mode : null) + (r.s ? '<span class="pw-cmp">' + pc(r.modeShare) + ' · average ' + r.s.m.toFixed(1) + '</span>' : '') + '</td><td data-l="Your pick">' + cmpChip(r) + '</td>' + TIERS.map((t, i) => '<td class="num" data-l="' + t + '">' + pc(r.share[i]) + '</td>').join('') + '<td class="num" data-l="Never heard">' + pc(r.nv) + '</td><td class="num pw-hide-s">' + (r.s ? r.s.sd.toFixed(2) : '—') + '</td><td class="num pw-hide-s">' + N(r.seen) + '</td></tr>').join('') + '</tbody></table></div>');
   body(sc).append(bars, tbl);

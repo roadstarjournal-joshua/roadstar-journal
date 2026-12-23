@@ -10,7 +10,20 @@ const VAL = { S: 5, A: 4, B: 3, C: 2, D: 1, F: 0 };
 const FLOOR = 0.6, STARTER = 20, FADE_AT = 200, EARLY_UNDER = 50, BIN_W = 0.04, BINS = 100;
 const KNOTS = [[0, 0], [0.45, 1], [0.58, 10], [0.67, 25], [0.79, 50], [0.92, 75], [1.04, 90], [1.17, 97], [1.3, 99], [1.6, 100]];
 const SPREAD = [0.05, 0.2, 0.5, 0.2, 0.05];
-function crowd(cars, counts, prior, players, rs, minus) {
+// Order inside a tier (from 24 Dec 2026): first car +ORDER_W of a tier, last -ORDER_W, the rest evenly between.
+const ORDER_W = 0.25, ORDER_FROM = '2026-12-24';
+const orderCounts = date => !date || date >= ORDER_FROM;
+function offsetsOf(cars, picks, order) {
+  const off = {};
+  for (const t of TIERS) {
+    const inT = cars.filter(c => picks[c.id] === t).map(c => c.id);
+    const given = Array.isArray(order && order[t]) ? order[t].filter((id, i, a) => inT.includes(id) && a.indexOf(id) === i) : [];
+    const ids = given.concat(inT.filter(id => !given.includes(id))), k = ids.length;
+    ids.forEach((id, i) => { off[id] = k > 1 ? Math.round(10000 * ORDER_W * (k - 1 - 2 * i) / (k - 1)) / 10000 : 0; });
+  }
+  return off;
+}
+function crowd(cars, counts, prior, players, rs, minus, pos, minusOff) {
   const w0 = STARTER * Math.max(0, 1 - players / FADE_AT);
   const out = {};
   for (const c of cars) {
@@ -23,10 +36,13 @@ function crowd(cars, counts, prior, players, rs, minus) {
     const share = TIERS.map((t, i) => pt ? 0.5 * starter[i] / sum0 + 0.5 * (pr[t] || 0) / pt : starter[i] / sum0);
     const w = TIERS.map((t, i) => Math.max(0, (cn[t] || 0) - (minus && minus[id] === t ? 1 : 0)) + w0 * share[i]);
     const tot = w.reduce((a, b) => a + b, 0);
+    const ps = (pos && pos[id]) || {}, so = TIERS.map(() => 0), so2 = TIERS.map(() => 0);
+    TIERS.forEach((t, i) => { const p = ps[t]; if (!p) return; so[i] = p[0] || 0; so2[i] = p[1] || 0;
+      if (minus && minus[id] === t && minusOff) { const m = minusOff[id] || 0; so[i] -= m; so2[i] -= m * m; } });
     let mean = 2.5, sd = 1;
     if (tot > 0) {
-      mean = w.reduce((a, x, i) => a + x * (5 - i), 0) / tot;
-      sd = Math.sqrt(w.reduce((a, x, i) => a + x * ((5 - i - mean) ** 2), 0) / tot);
+      mean = (w.reduce((a, x, i) => a + x * (5 - i), 0) + so.reduce((a, b) => a + b, 0)) / tot;
+      sd = Math.sqrt(Math.max(0, w.reduce((a, x, i) => a + x * ((5 - i - mean) ** 2) + 2 * (5 - i - mean) * so[i] + so2[i], 0)) / tot);
     }
     const real = TIERS.reduce((a, t) => a + Math.max(0, (cn[t] || 0) - (minus && minus[id] === t ? 1 : 0)), 0);
     const never = Math.max(0, (cn.N || 0) - (minus && minus[id] === NEVER ? 1 : 0));
@@ -34,9 +50,9 @@ function crowd(cars, counts, prior, players, rs, minus) {
   }
   return out;
 }
-function rawScore(picks, cr) {
+function rawScore(picks, cr, off) {
   let s = 0, n = 0;
-  for (const id in cr) { const t = picks[id]; if (t && t !== NEVER && VAL[t] != null) { s += Math.abs(VAL[t] - cr[id].mean) / Math.max(cr[id].sd, FLOOR); n++; } }
+  for (const id in cr) { const t = picks[id]; if (t && t !== NEVER && VAL[t] != null) { s += Math.abs(VAL[t] + ((off && off[id]) || 0) - cr[id].mean) / Math.max(cr[id].sd, FLOOR); n++; } }
   return n ? s / n : 0;
 }
 const binOf = r => Math.min(BINS - 1, Math.max(0, Math.floor(r / BIN_W)));
@@ -294,7 +310,7 @@ function startPlay() { if (S.screen === 'title') S.started = Date.now(); S.scree
 function paintHow() {
   view.innerHTML = '<div class="n-container tl"><div class="tl-how tl-panel"><h2 class="tl-h2">How to play</h2><div class="tl-steps">' +
     '<div class="tl-step"><div class="n">1</div><p>Tap a car to pick it up.</p></div>' +
-    '<div class="tl-step"><div class="n">2</div><p>Tap anywhere in a tier to park it, even on top of other cars. S is the best, F the worst.</p><div class="tl-demo">' + TIERS.map(t => '<i class="tl-' + t + '">' + t + '</i>').join('') + '</div></div>' +
+    '<div class="tl-step"><div class="n">2</div><p>Tap a tier to park it. S is the best, F the worst. Inside a tier, put your favorite first: tap the left or right side of a parked car to slot in front of or behind it.' + (orderCounts(S.set && S.set.date) ? ' The order counts a little toward your score, never as much as a whole tier.' : '') + '</p><div class="tl-demo">' + TIERS.map(t => '<i class="tl-' + t + '">' + t + '</i>').join('') + '</div></div>' +
     '<div class="tl-step"><div class="n">3</div><p>Lock in to see your Niche Score.</p></div></div>' +
     '<p class="tl-note">Never heard of a car? Park it in ??? and it won’t count. The further your list is from everyone else’s, the higher your score. A new list comes every day at midnight Central.</p>' +
     '<div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" id="tl-go"><span class="tl-arw" aria-hidden="true"></span>' + (S.back === 'play' ? 'Back to my list' : 'Start') + '</button>' + (S.back === 'play' ? '' : '<button type="button" class="tl-btn" id="tl-back">Back</button>') + '</div></div></div>';
@@ -304,7 +320,7 @@ function paintHow() {
 
 // ---------- playing ----------
 const pic = c => c.img ? '<img src="' + esc(c.img) + '" alt="" width="1280" height="720" draggable="false" loading="lazy" decoding="async">' : '<span class="tl-noimg"></span>';
-const chip = c => '<button type="button" class="tl-chip' + (S.sel === c.id ? ' sel' : '') + (S.just === c.id ? ' tl-in' : '') + '" draggable="true" data-car="' + esc(c.id) + '" aria-pressed="' + (S.sel === c.id) + '" aria-label="' + esc(c.n) + '" title="' + esc(c.n + ' · ' + c.y) + '">' + pic(c) + '<b>' + esc(c.s || c.n) + '</b></button>';
+const chip = (c, rank) => '<button type="button" class="tl-chip' + (S.sel === c.id ? ' sel' : '') + (S.just === c.id ? ' tl-in' : '') + '" draggable="true" data-car="' + esc(c.id) + '" aria-pressed="' + (S.sel === c.id) + '" aria-label="' + esc(c.n + (rank ? ', number ' + rank + ' in this tier' : '')) + '" title="' + esc(c.n + ' · ' + c.y) + '">' + pic(c) + (rank ? '<span class="tl-rk" aria-hidden="true">' + rank + '</span>' : '') + '<b>' + esc(c.s || c.n) + '</b></button>';
 const credit = c => c.by ? 'Photo: ' + esc(c.by) + (c.lic ? ', ' + esc(c.lic) : '') + ', via Wikimedia Commons' : '';
 function pills(onTime) {
   if (S.mode === 'practice') return '<span class="tl-pill tl-pill--red">Practice</span><span class="tl-pill">' + S.set.cars.length + ' cars</span><span class="tl-pill">' + (S.next ? 'Day #1 starts ' + esc(fmtDay(S.next)) : 'Daily lists coming soon') + '</span>';
@@ -328,9 +344,19 @@ function paintPlay() {
     '<dialog class="tl-dialog" id="tl-confirm"><h2 class="tl-h2">Lock in your list?</h2><p>' + (S.mode === 'today' ? 'A locked list can’t change. You’ll see your Niche Score and how everyone else ranked these cars.' : 'This list won’t count toward the results, but you’ll see how you compare.') + '</p><div class="tl-actions"><button type="button" class="tl-btn tl-btn--red" id="tl-yes">Lock it in</button><button type="button" class="tl-btn" id="tl-no">Keep ranking</button></div></dialog>';
   drawBoard(); bindPlay();
 }
+// Order inside a tier (23 Dec 2026): S.rank[tier] lists that tier's cars, best first. It's sent with the list
+// as "order" and kept in this browser; scoring and Everyone's list will use it once the server side is updated.
+function ranked(t) {
+  const R = S.rank || (S.rank = {});
+  const r = R[t] = (R[t] || []).filter(id => S.picks[id] === t);
+  S.set.cars.forEach(c => { if (S.picks[c.id] === t && !r.includes(c.id)) r.push(c.id); });
+  return r;
+}
+const orderNow = () => Object.fromEntries(TIERS.map(t => [t, ranked(t).slice()]).filter(([, r]) => r.length));
+const carOf = id => S.set.cars.find(c => c.id === id);
 function drawBoard() {
-  host.querySelectorAll('.tl-row').forEach(r => { r.querySelector('.tl-drop').innerHTML = S.set.cars.filter(c => S.picks[c.id] === r.dataset.tier).map(chip).join(''); });
-  host.querySelector('#tl-pool').innerHTML = S.set.cars.filter(c => !S.picks[c.id]).map(chip).join('');
+  host.querySelectorAll('.tl-row').forEach(r => { const t = r.dataset.tier, ids = ranked(t); r.querySelector('.tl-drop').innerHTML = ids.map((id, i) => chip(carOf(id), t !== NEVER && ids.length > 1 ? i + 1 : 0)).join(''); });
+  host.querySelector('#tl-pool').innerHTML = S.set.cars.filter(c => !S.picks[c.id]).map(c => chip(c)).join('');
   const left = S.set.cars.filter(c => !S.picks[c.id]).length;
   host.querySelector('#tl-lock').disabled = left > 0;
   host.querySelector('#tl-left').textContent = left ? left + ' to park' : 'Ready! Lock it in';
@@ -338,33 +364,46 @@ function drawBoard() {
   S.just = null;
   const c = S.sel && S.set.cars.find(x => x.id === S.sel);
   host.querySelector('#tl-hint').innerHTML = c
-    ? '<div class="tl-hl">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<div><b>' + esc(c.n) + '</b><span class="tl-y">' + esc(c.y) + '</span><span>' + esc(c.f) + '</span><span class="tl-cred">' + credit(c) + '</span><span class="tl-next">Now tap a tier, or drag it there. Cars already in a tier won’t get in the way.</span></div></div>'
-    : '<div><b>Pick a car</b><span>Tap a car, then tap a tier to park it.<span class="tl-long"> On a computer you can drag cars too. Cars can move until you lock in.</span></span></div>';
+    ? '<div class="tl-hl">' + (c.img ? '<img src="' + esc(c.img) + '" alt="">' : '') + '<div><b>' + esc(c.n) + '</b><span class="tl-y">' + esc(c.y) + '</span><span>' + esc(c.f) + '</span><span class="tl-cred">' + credit(c) + '</span><span class="tl-next">Now tap a tier, or drag it there. To put it in order, tap the left or right side of a car already in that tier.</span></div></div>'
+    : '<div><b>Pick a car</b><span>Tap a car, then tap a tier to park it.<span class="tl-long"> On a computer you can drag cars too.</span> Inside a tier, the first car is your favorite' + (orderCounts(S.set.date) ? ', and the order counts a little' : '') + ': tap a parked car, then tap where it should go.</span></div>';
 }
-function place(t, ev) {
+function place(t, ev, near, after) {
   if (!S.sel) return; const id = S.sel;
-  if (t) { S.picks[id] = t; blip({ S: 880, A: 784, B: 659, C: 523, D: 440, F: 330, N: 262 }[t]); } else { delete S.picks[id]; blip(220); }
+  Object.keys(S.rank || {}).forEach(k => { S.rank[k] = S.rank[k].filter(x => x !== id); });
+  if (t) {
+    delete S.picks[id]; const r = ranked(t); S.picks[id] = t; // the tier's order without this car, then slot it in
+    const at = near && near !== id ? r.indexOf(near) : -1;
+    if (at >= 0) r.splice(at + (after ? 1 : 0), 0, id); else r.push(id);
+    blip({ S: 880, A: 784, B: 659, C: 523, D: 440, F: 330, N: 262 }[t]);
+  } else { delete S.picks[id]; blip(220); }
   S.sel = null; S.just = id; drawBoard();
   const row = t && host.querySelector('.tl-row[data-tier="' + t + '"]');
   if (row) { const r = row.getBoundingClientRect(); pop(t, ev && ev.clientX ? ev.clientX : r.left + 90, ev && ev.clientY ? ev.clientY : r.top + 30); row.classList.add('tl-flash'); setTimeout(() => row.classList.remove('tl-flash'), 320); }
 }
 let dragId = null;
+// true when the tap or drop landed on the right half of a car (keyboard: left, so it goes in front)
+const afterHalf = (ch, e) => { if (!e || !e.clientX) return false; const b = ch.getBoundingClientRect(); return e.clientX > b.left + b.width / 2; };
 function bindPlay() {
   const root = host.querySelector('.tl');
   root.addEventListener('click', e => {
     const ch = e.target.closest('.tl-chip');
     if (e.target.closest('.tl-hud')) return;
     const inRow = ch && ch.closest('.tl-row');
-    if (ch && inRow && S.sel && S.sel !== ch.dataset.car) { e.stopPropagation(); place(inRow.dataset.tier, e); return; }
+    if (ch && inRow && S.sel && S.sel !== ch.dataset.car) { e.stopPropagation(); place(inRow.dataset.tier, e, ch.dataset.car, afterHalf(ch, e)); return; }
     if (ch) { e.stopPropagation(); S.sel = S.sel === ch.dataset.car ? null : ch.dataset.car; blip(S.sel ? 600 : 300, .04); drawBoard(); const again = S.sel && host.querySelector('.tl-chip[data-car="' + CSS.escape(S.sel) + '"]'); if (again) again.focus(); return; }
     const row = e.target.closest('.tl-row'); if (row) { place(row.dataset.tier, e); return; }
     if (e.target.closest('#tl-pool')) place(null);
   });
   root.addEventListener('keydown', e => { const row = e.target.closest('.tl-row'); if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); place(row.dataset.tier); } });
   root.addEventListener('dragstart', e => { const ch = e.target.closest('.tl-chip'); if (!ch) return; dragId = ch.dataset.car; e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; });
-  root.addEventListener('dragover', e => { const z = e.target.closest('.tl-row,#tl-pool'); if (!z || !dragId) return; e.preventDefault(); root.querySelectorAll('.tl-target').forEach(x => x !== z && x.classList.remove('tl-target')); z.classList.add('tl-target'); });
-  root.addEventListener('drop', e => { const z = e.target.closest('.tl-row,#tl-pool'); if (!z || !dragId) return; e.preventDefault(); S.sel = dragId; dragId = null; place(z.dataset.tier || null, e); });
-  root.addEventListener('dragend', () => { dragId = null; root.querySelectorAll('.tl-target').forEach(x => x.classList.remove('tl-target')); });
+  const clearIns = () => root.querySelectorAll('.tl-ins-b,.tl-ins-a').forEach(x => x.classList.remove('tl-ins-b', 'tl-ins-a'));
+  root.addEventListener('dragover', e => {
+    const z = e.target.closest('.tl-row,#tl-pool'); if (!z || !dragId) return; e.preventDefault();
+    root.querySelectorAll('.tl-target').forEach(x => x !== z && x.classList.remove('tl-target')); z.classList.add('tl-target');
+    clearIns(); const ch = e.target.closest('.tl-row .tl-chip'); if (ch && ch.dataset.car !== dragId) ch.classList.add(afterHalf(ch, e) ? 'tl-ins-a' : 'tl-ins-b');
+  });
+  root.addEventListener('drop', e => { const z = e.target.closest('.tl-row,#tl-pool'); if (!z || !dragId) return; e.preventDefault(); const ch = e.target.closest('.tl-row .tl-chip'); S.sel = dragId; dragId = null; clearIns(); place(z.dataset.tier || null, e, ch && ch.dataset.car, ch && afterHalf(ch, e)); });
+  root.addEventListener('dragend', () => { dragId = null; clearIns(); root.querySelectorAll('.tl-target').forEach(x => x.classList.remove('tl-target')); });
   host.querySelector('#tl-help').onclick = () => { blip(440); S.screen = 'how'; S.back = 'play'; paint(); window.scrollTo(0, 0); };
   host.querySelector('#tl-snd').onclick = e => { store.set('rs-tier-sound', !soundOn()); e.currentTarget.textContent = 'Sound: ' + (soundOn() ? 'on' : 'off'); e.currentTarget.setAttribute('aria-pressed', soundOn()); tune([523, 784]); };
   const dlg = host.querySelector('#tl-confirm');
@@ -375,11 +414,12 @@ function bindPlay() {
 async function lockIn() {
   const err = host.querySelector('#tl-err'), btn = host.querySelector('#tl-lock');
   err.textContent = '';
-  if (S.mode !== 'today') { S.mine = { picks: Object.assign({}, S.picks), counted: false, bin: -1, late: S.mode === 'late', place: S.mode === 'practice' ? S.tot.players + 1 : 0 }; if (S.mode === 'late') store.set('rs-tier-' + S.set.date, S.mine); S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0); return; }
+  const order = orderNow();
+  if (S.mode !== 'today') { S.mine = { picks: Object.assign({}, S.picks), order, off: orderCounts(S.set.date) ? offsetsOf(S.set.cars, S.picks, order) : {}, counted: false, bin: -1, late: S.mode === 'late', place: S.mode === 'practice' ? S.tot.players + 1 : 0 }; if (S.mode === 'late') store.set('rs-tier-' + S.set.date, S.mine); S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0); return; }
   btn.disabled = true; btn.textContent = 'Locking in…';
   try {
-    const j = await api('', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ date: S.set.date, player: playerId(), picks: S.picks, took: Date.now() - S.started }) });
-    S.mine = { picks: j.picks, counted: j.counted, bin: j.bin, place: j.place || 0 };
+    const j = await api('', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ date: S.set.date, player: playerId(), picks: S.picks, order, took: Date.now() - S.started }) });
+    S.mine = { picks: j.picks, order: j.off && Object.keys(j.off).length ? orderFromOff(j.picks, j.off) : order, off: j.off || {}, counted: j.counted, bin: j.bin, place: j.place || 0 };
     store.set('rs-tier-' + S.set.date, S.mine);
     const days = store.get('rs-tier-days') || []; if (!days.includes(S.set.date)) { days.push(S.set.date); store.set('rs-tier-days', days.slice(-400)); }
     S.picks = j.picks; S.set = j.set; S.tot = j; S.view = 'results'; S.fresh = true; paint(); window.scrollTo(0, 0);
@@ -499,6 +539,7 @@ function takeIn(j) {
   (j.lists || []).forEach(l => {
     const m = store.get(keyOf(l.date)), same = m && !m.late && samePicks(m.picks, l.picks);
     const n = { picks: l.picks, counted: l.counted, bin: l.bin, place: l.place, day: l.day || (same && m.day) || 0, theme: l.theme || (same && m.theme) || '' };
+    if (l.off && Object.keys(l.off).length) { n.off = l.off; n.order = orderFromOff(l.picks, l.off); } else if (same && m.order) n.order = m.order;
     ['first', 'last', 'final'].forEach(k => { const v = (k === 'last' && same && m.last) || l[k] || (same && m[k]); if (v) n[k] = v; });
     if (!same && S && l.date === S.today) news = true;
     store.set(keyOf(l.date), n); days.add(l.date);
@@ -623,6 +664,18 @@ const profileApi = {
 };
 
 // ---------- results ----------
+// A list's offsets from order inside tiers: the server's copy when it sent one, otherwise from the order kept here.
+function offOf(set, mine) {
+  if (!mine || !orderCounts(set.date)) return {};
+  if (mine.off && Object.keys(mine.off).length) return mine.off;
+  return mine.order ? offsetsOf(set.cars, mine.picks, mine.order) : {};
+}
+// The order inside each tier from offsets (lists synced from a profile carry offsets, not the order itself)
+function orderFromOff(picks, off) {
+  const o = {}; Object.keys(picks).forEach(id => { const t = picks[id]; if (t === NEVER) return; (o[t] = o[t] || []).push(id); });
+  Object.keys(o).forEach(t => o[t].sort((a, b) => ((off && off[b]) || 0) - ((off && off[a]) || 0)));
+  return o;
+}
 // Everyone's list: each car sits in the tier most players picked (players' own votes; RoadStar's list only
 // stands in before anyone has played), with the share who picked it. Ties go to the tier nearest the car's
 // average. Inside a tier, cars run from the highest average down. The Niche Score still uses crowd() above.
@@ -631,7 +684,8 @@ function everyone(set, tot) {
   for (const c of set.cars) {
     const cn = (tot.counts || {})[c.id] || {}, real = realTotal(cn);
     if (!real) { out[c.id] = null; continue; }
-    const mean = TIERS.reduce((a, t) => a + (cn[t] || 0) * VAL[t], 0) / real;
+    const ps = (tot.pos || {})[c.id] || {};
+    const mean = TIERS.reduce((a, t) => a + (cn[t] || 0) * VAL[t] + ((ps[t] || [0])[0] || 0), 0) / real; // order inside tiers included
     let best = null;
     TIERS.forEach(t => { const n = cn[t] || 0; if (n && (!best || n > best.n || (n === best.n && Math.abs(VAL[t] - mean) < Math.abs(VAL[best.t] - mean)))) best = { t, n }; });
     out[c.id] = { tier: best.t, share: best.n / real, mean, real };
@@ -642,14 +696,16 @@ const seedOf = set => set.rsMine !== false ? 'RoadStar’s' : 'our starter';
 const listRows = (names, withNever) => [...TIERS, ...(withNever ? [NEVER] : [])].map(t => '<div class="tl-mini"><div class="tl-lab tl-' + t + '">' + (t === NEVER ? 'Never' : t) + '</div><div>' + (names(t) || '<span class="tl-small">—</span>') + '</div></div>').join('');
 function everyoneSec(set, tot, picks, others) {
   const ev = everyone(set, tot), seed = !others && set.rs;
-  const yours = t => set.cars.filter(c => picks[c.id] === t).map(c => esc(c.s || c.n)).join(', ');
+  const mo = (S.mine && (S.mine.order || (S.mine.off && orderFromOff(picks, S.mine.off)))) || {};
+  const yours = t => { const ids = (mo[t] || []).filter(id => picks[id] === t); set.cars.forEach(c => { if (picks[c.id] === t && !ids.includes(c.id)) ids.push(c.id); });
+    return ids.map((id, i) => { const c = set.cars.find(x => x.id === id); return c ? (ids.length > 1 && t !== NEVER ? (i + 1) + '. ' : '') + esc(c.s || c.n) : ''; }).filter(Boolean).join(', '); };
   const theirs = t => seed ? set.cars.filter(c => set.rs[c.id] === t).map(c => esc(c.s || c.n)).join(', ')
     : set.cars.filter(c => ev[c.id] ? ev[c.id].tier === t : set.rs && set.rs[c.id] === t)
         .sort((a, b) => (ev[b.id] ? ev[b.id].mean : -9) - (ev[a.id] ? ev[a.id].mean : -9))
-        .map(c => esc(c.s || c.n) + (ev[c.id] ? ' <span class="tl-pc">' + pct(ev[c.id].share * 1000, 1000) + '%</span>' : '')).join(', ');
+        .map((c, i, all) => (all.length > 1 ? (i + 1) + '. ' : '') + esc(c.s || c.n) + (ev[c.id] ? ' <span class="tl-pc">' + pct(ev[c.id].share * 1000, 1000) + '%</span>' : '')).join(', ');
   const live = S.mode === 'today' && !tot.final;
   const note = seed ? 'Nobody else has played yet, so for now this is ' + seedOf(set) + ' list.'
-    : 'Each car sits in the tier most players picked, with the share who picked it. Inside a tier, the highest average comes first.' + (live ? ' It updates every minute while this page is open.' : '');
+    : 'Each car sits in the tier most players picked, with the share who picked it. Inside a tier, cars are in everyone’s combined order.' + (live ? ' It updates every minute while this page is open.' : '');
   return '<section class="tl-blk" id="tl-every"><h2 class="tl-h2">Your list and everyone’s</h2><p class="tl-small">' + note + '</p><div class="tl-lists"><div><h3>Your list</h3>' + listRows(yours, set.cars.some(c => picks[c.id] === NEVER)) + '</div><div><h3>Everyone’s list</h3>' + listRows(theirs, false) + '</div></div></section>';
 }
 function splitSec(set, tot, picks) {
@@ -680,14 +736,14 @@ async function liveRefresh() {
 }
 function scoreOf(set = S.set, tot = S.tot, mine = S.mine) {
   const counted = !!(mine && mine.counted);
-  const minus = counted ? mine.picks : null;
+  const minus = counted ? mine.picks : null, off = offOf(set, mine);
   const others = Math.max(0, tot.players - (counted ? 1 : 0));
-  const cr = crowd(set.cars, tot.counts, tot.prior || {}, others, set.rs || {}, minus);
-  const raw = rawScore(mine.picks, cr);
+  const cr = crowd(set.cars, tot.counts, tot.prior || {}, others, set.rs || {}, minus, tot.pos, counted ? off : null);
+  const raw = rawScore(mine.picks, cr, off);
   let ownBin = -1;
-  if (counted) ownBin = tot.final ? binOf(rawScore(mine.picks, crowd(set.cars, tot.counts, tot.prior || {}, tot.players, set.rs || {}, null))) : mine.bin;
+  if (counted) ownBin = tot.final ? binOf(rawScore(mine.picks, crowd(set.cars, tot.counts, tot.prior || {}, tot.players, set.rs || {}, null, tot.pos), off)) : mine.bin;
   const ns = nicheScore(raw, tot.hist, others, ownBin);
-  return { cr, raw, others, score: ns.score, fixed: ns.fixed, label: labelOf(ns.score) };
+  return { cr, raw, off, others, score: ns.score, fixed: ns.fixed, label: labelOf(ns.score) };
 }
 function streak(on) {
   const days = (store.get('rs-tier-days') || []).slice().sort(); if (!days.length) return 0;
@@ -698,7 +754,7 @@ function streak(on) {
 }
 function paintResults() {
   const set = S.set, tot = S.tot, picks = S.mine.picks, r = scoreOf(), cr = r.cr;
-  const ranked = set.cars.filter(c => picks[c.id] && picks[c.id] !== NEVER).map(c => ({ c, t: picks[c.id], d: Math.abs(VAL[picks[c.id]] - cr[c.id].mean) / Math.max(cr[c.id].sd, FLOOR) }));
+  const ranked = set.cars.filter(c => picks[c.id] && picks[c.id] !== NEVER).map(c => ({ c, t: picks[c.id], d: Math.abs(VAL[picks[c.id]] + (r.off[c.id] || 0) - cr[c.id].mean) / Math.max(cr[c.id].sd, FLOOR) }));
   const share = (c, t) => { const cn = tot.counts[c.id] || {}; const m = S.mine.counted ? 1 : 0; const real = realTotal(cn) - m; return real > 0 ? pct(Math.max(0, (cn[t] || 0) - (S.mine.counted && picks[c.id] === t ? 1 : 0)), real) : null; };
   const hot = ranked.length ? ranked.reduce((a, b) => b.d > a.d ? b : a) : null;
   const cool = ranked.length ? ranked.reduce((a, b) => b.d < a.d ? b : a) : null;
@@ -760,7 +816,7 @@ function paintResults() {
     function sel() { const rg = document.createRange(); rg.selectNodeContents(host.querySelector('#tl-sharetext')); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); host.querySelector('#tl-copied').textContent = 'Selected. Copy it from here.'; } };
   host.querySelector('#tl-copy').onclick = copy;
   host.querySelector('#tl-share').onclick = () => { if (navigator.share) navigator.share({ text: shareText }).catch(() => {}); else copy(); };
-  const ag = host.querySelector('#tl-again'); if (ag) ag.onclick = () => { S.picks = {}; S.mine = null; S.view = 'play'; S.screen = 'play'; S.started = Date.now(); paint(); window.scrollTo(0, 0); };
+  const ag = host.querySelector('#tl-again'); if (ag) ag.onclick = () => { S.picks = {}; S.rank = {}; S.mine = null; S.view = 'play'; S.screen = 'play'; S.started = Date.now(); paint(); window.scrollTo(0, 0); };
   // the score counts up and the little car drives to it, only right after locking in
   const car = host.querySelector('.tl-tripcar'), num = host.querySelector('#tl-num'), lbl = host.querySelector('#tl-lbl'), dest = Math.min(r.score, 100) * .85 + '%';
   if (S.fresh && !STILL) {
@@ -835,5 +891,5 @@ function paintReveal(set, tot) {
 }
 
 // js/pitwall.js (the owner's Pit Wall) uses the same scoring, so the dashboards match what players see
-window.RSTier = { render, profile: profileApi, core: { TIERS, NEVER, VAL, FLOOR, STARTER, FADE_AT, BINS, BIN_W, crowd, rawScore, binOf, fixedScale, labelOf, shiftDate, simulate, SAMPLE, esc } };
+window.RSTier = { render, profile: profileApi, core: { TIERS, NEVER, VAL, FLOOR, STARTER, FADE_AT, BINS, BIN_W, ORDER_W, ORDER_FROM, offsetsOf, crowd, rawScore, binOf, fixedScale, labelOf, shiftDate, simulate, SAMPLE, esc } };
 })();
